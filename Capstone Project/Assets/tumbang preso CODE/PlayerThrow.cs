@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro; // Para sa TextMeshPro mo
+using TMPro; // tmp
+using System.Collections; // BAGONG DAGDAG: Kailangan para sa timer (Coroutine)
 
 public class PlayerThrow : MonoBehaviour
 {
@@ -9,7 +10,8 @@ public class PlayerThrow : MonoBehaviour
 
     [Header("UI Elements")]
     public Slider powerBar;
-    public TextMeshProUGUI angleText; // Naka-setup na para sa TMP
+    public TextMeshProUGUI angleText;
+    public TextMeshProUGUI tsinelasTextUI; // BAGONG DAGDAG: Para sa UI ng limit
 
     [Header("Trajectory Line")]
     public LineRenderer trajectoryLine;
@@ -25,6 +27,23 @@ public class PlayerThrow : MonoBehaviour
     [Header("Environment")]
     public Vector3 windForce = new Vector3(2.3f, 0, 0);
     private bool isThrown = false;
+
+    [Header("Game Flow")]
+    public GameManager gameManager; // Para makausap ang tagabilang
+    public int maxTsinelas = 3;
+    private int tsinelasLeft;
+
+    // Para matandaan kung saan babalik ang tsinelas
+    private Vector3 tsinelasStartPos;
+    private Quaternion tsinelasStartRot;
+
+    void Start()
+    {
+        tsinelasLeft = maxTsinelas;
+        // I-save ang orihinal na pwesto ng tsinelas sa kamay mo
+        tsinelasStartPos = tsinelasTransform.localPosition;
+        tsinelasStartRot = tsinelasTransform.localRotation;
+    }
 
     void Update()
     {
@@ -52,8 +71,11 @@ public class PlayerThrow : MonoBehaviour
         if (powerBar != null) powerBar.value = currentPower / maxPower;
         if (angleText != null) angleText.text = Mathf.RoundToInt(throwAngle).ToString() + "°";
 
+        // BAGONG DAGDAG: I-update ang text sa screen bawat frame
+        if (tsinelasTextUI != null) tsinelasTextUI.text = "Tsinelas: " + tsinelasLeft + " / " + maxTsinelas;
+
         // --- TRAJECTORY UPDATE ---
-        DrawTrajectory(); // Ibinalik natin yung pag-drawing ng linya!
+        DrawTrajectory();
 
         // 4. Throw (Release Space)
         if (Input.GetKeyUp(KeyCode.Space) && isCharging)
@@ -88,7 +110,10 @@ public class PlayerThrow : MonoBehaviour
         isThrown = true;
         isCharging = false;
 
-        trajectoryLine.enabled = false; // Itatago ang linya pag naihagis na
+        trajectoryLine.enabled = false;
+
+        // BAGONG DAGDAG: Bawasan ang limit at simulan ang timer
+        tsinelasLeft--;
 
         tsinelasTransform.SetParent(null);
         tsinelasRb.isKinematic = false;
@@ -97,6 +122,40 @@ public class PlayerThrow : MonoBehaviour
         Vector3 throwDirection = transform.forward * Mathf.Cos(angleRad) + transform.up * Mathf.Sin(angleRad);
 
         tsinelasRb.AddForce(throwDirection.normalized * currentPower, ForceMode.Impulse);
+
+        // BAGONG DAGDAG: Tawagin ang Coroutine para sa pag-reset
+        StartCoroutine(ResetTsinelasTimer());
+    }
+
+    // BAGONG DAGDAG: Ang mismong Timer at Reset Logic
+    IEnumerator ResetTsinelasTimer()
+    {
+        // Maghintay ng 3 segundo para lumipad at tumama ang tsinelas
+        yield return new WaitForSeconds(3f);
+
+        if (tsinelasLeft > 0)
+        {
+            // Ibalik ang tsinelas sa kamay ng player
+            tsinelasRb.isKinematic = true;
+            tsinelasRb.velocity = Vector3.zero;
+            tsinelasRb.angularVelocity = Vector3.zero;
+
+            tsinelasTransform.SetParent(this.transform);
+            tsinelasTransform.localPosition = tsinelasStartPos;
+            tsinelasTransform.localRotation = tsinelasStartRot;
+
+            currentPower = 0f;
+            isThrown = false;
+            if (trajectoryLine != null) trajectoryLine.enabled = true; // Ipakita ulit ang linya
+        }
+        else
+        {
+            // Ubos na ang tsinelas! Sabihan ang GameManager
+            if (gameManager != null)
+            {
+                gameManager.CheckGameOver();
+            }
+        }
     }
 
     void FixedUpdate()
