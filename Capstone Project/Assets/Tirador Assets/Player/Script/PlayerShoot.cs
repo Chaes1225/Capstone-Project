@@ -1,70 +1,111 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI; // Required to control UI elements like the Slider
 
 public class PlayerShoot : MonoBehaviour
 {
     [Header("References")]
-    public GameObject bullet; //[cite: 2]
-    [SerializeField] public Transform firePoint; //[cite: 2]
+    public GameObject bullet;
+    [SerializeField] public Transform firePoint;
+    [SerializeField] private Camera mainCamera;
+
+    [Header("UI References")]
+    [SerializeField] private Slider forceBar; // Drag your UI Slider here
 
     [Header("Slingshot Settings")]
-    [SerializeField] private float minForce = 10f;    // The power if you just click and let go instantly
-    [SerializeField] private float maxForce = 40f;    // The absolute maximum power limit
-    [SerializeField] private float chargeSpeed = 15f; // How fast the power builds up while holding the button
-    [SerializeField] private float upwardArc = 2f;    // The upward lob for the gravity curve
+    [SerializeField] private float minForce = 10f;
+    [SerializeField] private float maxForce = 40f;
+    [SerializeField] private float chargeSpeed = 15f;
+    [SerializeField] private float upwardArc = 2f;
 
-    // Variables to track the current state of the shot
     private float currentForce;
     private bool isCharging = false;
 
+    void Start()
+    {
+        if (mainCamera == null) mainCamera = Camera.main;
+
+        // Sync the UI Slider's limits to match your force settings
+        if (forceBar != null)
+        {
+            forceBar.minValue = minForce;
+            forceBar.maxValue = maxForce;
+            forceBar.value = minForce;
+            forceBar.gameObject.SetActive(false); // Hide the bar when not aiming
+        }
+    }
+
     void Update()
     {
-        // 1. START CHARGING: When the left mouse button is first pressed down[cite: 2]
-        if (Input.GetMouseButtonDown(0)) //[cite: 2]
+        AimFirePoint();
+
+        if (Input.GetMouseButtonDown(0))
         {
             isCharging = true;
-            currentForce = minForce; // Reset the power to the minimum
+            currentForce = minForce;
+
+            // Show the bar and reset its fill amount
+            if (forceBar != null)
+            {
+                forceBar.gameObject.SetActive(true);
+                forceBar.value = currentForce;
+            }
         }
 
-        // 2. BUILD POWER: While the left mouse button is being held down
         if (Input.GetMouseButton(0) && isCharging)
         {
-            // Increase the force over time
             currentForce += chargeSpeed * Time.deltaTime;
-
-            // Mathf.Clamp guarantees the force never goes below minForce or above maxForce
             currentForce = Mathf.Clamp(currentForce, minForce, maxForce);
+
+            // Update the visible bar to match the exact mathematical force
+            if (forceBar != null)
+            {
+                forceBar.value = currentForce;
+            }
         }
 
-        // 3. SHOOT: When the left mouse button is finally released
         if (Input.GetMouseButtonUp(0) && isCharging)
         {
             Shoot(currentForce);
-            isCharging = false; // Stop charging until the next click
+            isCharging = false;
+
+            // Hide the bar after the shot is fired
+            if (forceBar != null)
+            {
+                forceBar.gameObject.SetActive(false);
+            }
         }
+    }
+
+    private void AimFirePoint()
+    {
+        Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        Vector3 targetPoint;
+
+        if (Physics.Raycast(ray, out RaycastHit hit))
+        {
+            targetPoint = hit.point;
+        }
+        else
+        {
+            targetPoint = ray.GetPoint(75f);
+        }
+
+        firePoint.LookAt(targetPoint);
     }
 
     private void Shoot(float forceToApply)
     {
-        // Spawn the bullet[cite: 2]
-        GameObject newBullet = Instantiate(bullet, firePoint.position, firePoint.rotation); //[cite: 2]
+        GameObject newBullet = Instantiate(bullet, firePoint.position, firePoint.rotation);
         Rigidbody rb = newBullet.GetComponent<Rigidbody>();
 
         if (rb != null)
         {
-            // Calculate direction using the charged-up force
             Vector3 forceDirection = (firePoint.forward * forceToApply) + (firePoint.up * upwardArc);
-
-            // Apply the physics force
             rb.AddForce(forceDirection, ForceMode.Impulse);
         }
-        else
-        {
-            Debug.LogWarning("Your bullet prefab is missing a Rigidbody!");
-        }
 
-        // Destroy the bullet after 5 seconds to clear memory[cite: 2]
         Destroy(newBullet, 5f);
     }
 }

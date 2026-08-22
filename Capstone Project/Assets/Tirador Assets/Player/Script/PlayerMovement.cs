@@ -8,42 +8,37 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float moveSpeed = 5f;
 
     [Header("Camera Reference")]
-    [SerializeField] private Transform playerCamera; // Drag your Main Camera here in the Inspector
+    [SerializeField] private Transform playerCamera; // Drag your Main Camera here
 
     private float xInput;
     private float yInput;
     private Vector3 moveDirection;
-
     private Rigidbody rb;
 
     void Start()
     {
-        rb = GetComponent<Rigidbody>(); //[cite: 1]
-
-        // Prevents the player from tipping over
+        rb = GetComponent<Rigidbody>();
         rb.freezeRotation = true;
 
-        // Locks the mouse cursor to the center of the screen for aiming
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
 
     void Update()
     {
-        // 1. Get raw input[cite: 1]
-        xInput = Input.GetAxisRaw("Horizontal"); //[cite: 1]
-        yInput = Input.GetAxisRaw("Vertical"); //[cite: 1]
+        xInput = Input.GetAxisRaw("Horizontal");
+        yInput = Input.GetAxisRaw("Vertical");
 
-        // 2. Rotate the player to match the camera's horizontal (Y-axis) rotation
+        // 1. Snap the player's body to match the camera's horizontal spin (yaw)
         transform.rotation = Quaternion.Euler(0f, playerCamera.eulerAngles.y, 0f);
 
-        // 3. Calculate movement relative to where the player is now facing
+        // 2. Calculate strafing relative to the player's new rotation
         moveDirection = (transform.forward * yInput + transform.right * xInput).normalized;
     }
 
     private void FixedUpdate()
     {
-        // Apply the calculated movement to the Rigidbody[cite: 1]
-        rb.velocity = new Vector3(moveDirection.x * moveSpeed, rb.velocity.y, moveDirection.z * moveSpeed); //[cite: 1]
+        // 3. Apply physics velocity
+        rb.velocity = new Vector3(moveDirection.x * moveSpeed, rb.velocity.y, moveDirection.z * moveSpeed);
     }
 }

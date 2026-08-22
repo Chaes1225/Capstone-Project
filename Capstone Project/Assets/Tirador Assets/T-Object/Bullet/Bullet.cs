@@ -4,6 +4,7 @@ using UnityEngine;
 
 public class Bullet : MonoBehaviour
 {
+    
     Rigidbody rb;
     // Start is called before the first frame update
     void Start()
@@ -19,9 +20,10 @@ public class Bullet : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (gameObject.CompareTag("Target"))
+        if (collision.gameObject.CompareTag("Target"))
         {
             Destroy(gameObject);
+            Destroy(collision.gameObject);
         }
     }
 }
