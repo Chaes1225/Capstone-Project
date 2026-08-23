@@ -9,17 +9,16 @@ public class LataDetector : MonoBehaviour
     {
         if (!isTumba)
         {
-            // Titignan kung tumagilid nang higit 45 degrees ang lata sa X o Z axis
             float tiltX = Mathf.Abs(transform.eulerAngles.x);
             float tiltZ = Mathf.Abs(transform.eulerAngles.z);
 
             if ((tiltX > 45f && tiltX < 315f) || (tiltZ > 45f && tiltZ < 315f))
             {
-                isTumba = true; // Markahan na tumumba na para isang beses lang bumilang
+                isTumba = true; 
 
                 if (gameManager != null)
                 {
-                    gameManager.LataTumumba(); // Sabihan ang tagabilang na may tumumba!
+                    gameManager.LataTumumba(); 
                 }
             }
         }
