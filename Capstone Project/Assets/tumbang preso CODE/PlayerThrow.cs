@@ -143,7 +143,7 @@ public class PlayerThrow : MonoBehaviour
             tsinelasTransform.localRotation = tsinelasStartRot;
 
             currentPower = 0f;
-            isThrown = false
+            isThrown = false;
         }
         else
         {
