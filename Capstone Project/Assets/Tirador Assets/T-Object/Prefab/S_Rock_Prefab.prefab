@@ -14,8 +14,10 @@ GameObject:
   - component: {fileID: 1940823949885347904}
   - component: {fileID: 8187856212388722563}
   - component: {fileID: 8089344744988133056}
+  - component: {fileID: -2338041521245723596}
+  - component: {fileID: -6461443429302180699}
   m_Layer: 0
-  m_Name: Bullet
+  m_Name: S_Rock_Prefab
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -116,7 +118,7 @@ Rigidbody:
   m_GameObject: {fileID: 1256011854675933744}
   serializedVersion: 4
   m_Mass: 1
-  m_Drag: 0
+  m_Drag: 0.1
   m_AngularDrag: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
@@ -146,3 +148,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f216392137e36dd45aa7ed0b7cbc54ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &-2338041521245723596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1256011854675933744}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 06c5e94852b63b74c9af0bd7d25e654c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ammoType: {fileID: 11400000, guid: 183d3afffccd80049805e27e4d591792, type: 2}
+--- !u!135 &-6461443429302180699
+SphereCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1256011854675933744}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Radius: 0.55
+  m_Center: {x: 0, y: 0, z: 0}

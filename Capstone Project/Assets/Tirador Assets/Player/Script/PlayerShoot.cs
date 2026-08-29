@@ -1,23 +1,31 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI; // Required to control UI elements like the Slider
+using UnityEngine.UI;
 
 public class PlayerShoot : MonoBehaviour
 {
     [Header("References")]
-    public GameObject bullet;
     [SerializeField] public Transform firePoint;
     [SerializeField] private Camera mainCamera;
-
-    [Header("UI References")]
-    [SerializeField] private Slider forceBar; // Drag your UI Slider here
+    [SerializeField] private Slider forceBar;
 
     [Header("Slingshot Settings")]
     [SerializeField] private float minForce = 10f;
     [SerializeField] private float maxForce = 40f;
     [SerializeField] private float chargeSpeed = 15f;
     [SerializeField] private float upwardArc = 2f;
+
+    [Header("Trajectory Visuals")]
+    [SerializeField] private LineRenderer trajectoryLine;
+    [SerializeField] private int trajectoryPointCount = 30;
+    [SerializeField] private float timeBetweenPoints = 0.05f;
+    [SerializeField] private LayerMask trajectoryCollisionMask;
+
+    [Header("Inventory")]
+    // NEW: Keeps track of what is currently loaded
+    [SerializeField] private AmmoData currentAmmo;
+    [SerializeField] private int ammoCount = 0; // Starts with 0 ammo
 
     private float currentForce;
     private bool isCharging = false;
@@ -26,18 +34,30 @@ public class PlayerShoot : MonoBehaviour
     {
         if (mainCamera == null) mainCamera = Camera.main;
 
-        // Sync the UI Slider's limits to match your force settings
         if (forceBar != null)
         {
             forceBar.minValue = minForce;
             forceBar.maxValue = maxForce;
             forceBar.value = minForce;
-            forceBar.gameObject.SetActive(false); // Hide the bar when not aiming
+            forceBar.gameObject.SetActive(false);
         }
+
+        if (trajectoryLine != null) trajectoryLine.enabled = false;
+    }
+
+    // NEW: Called by the AmmoPickup script when you walk over an item
+    public void LoadAmmo(AmmoData pickedUpAmmo)
+    {
+        currentAmmo = pickedUpAmmo;
+        ammoCount++;
+        Debug.Log("Picked up: " + currentAmmo.ammoName + " | Mass: " + currentAmmo.mass);
     }
 
     void Update()
     {
+        // NEW: Don't allow shooting if there is no ammo
+        if (ammoCount <= 0 || currentAmmo == null) return;
+
         AimFirePoint();
 
         if (Input.GetMouseButtonDown(0))
@@ -45,12 +65,13 @@ public class PlayerShoot : MonoBehaviour
             isCharging = true;
             currentForce = minForce;
 
-            // Show the bar and reset its fill amount
             if (forceBar != null)
             {
                 forceBar.gameObject.SetActive(true);
                 forceBar.value = currentForce;
             }
+
+            if (trajectoryLine != null) trajectoryLine.enabled = true;
         }
 
         if (Input.GetMouseButton(0) && isCharging)
@@ -58,11 +79,9 @@ public class PlayerShoot : MonoBehaviour
             currentForce += chargeSpeed * Time.deltaTime;
             currentForce = Mathf.Clamp(currentForce, minForce, maxForce);
 
-            // Update the visible bar to match the exact mathematical force
-            if (forceBar != null)
-            {
-                forceBar.value = currentForce;
-            }
+            if (forceBar != null) forceBar.value = currentForce;
+
+            DrawTrajectory(currentForce);
         }
 
         if (Input.GetMouseButtonUp(0) && isCharging)
@@ -70,16 +89,14 @@ public class PlayerShoot : MonoBehaviour
             Shoot(currentForce);
             isCharging = false;
 
-            // Hide the bar after the shot is fired
-            if (forceBar != null)
-            {
-                forceBar.gameObject.SetActive(false);
-            }
+            if (forceBar != null) forceBar.gameObject.SetActive(false);
+            if (trajectoryLine != null) trajectoryLine.enabled = false;
         }
     }
 
     private void AimFirePoint()
     {
+        // (Keep your existing AimFirePoint logic here)
         Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         Vector3 targetPoint;
 
@@ -95,17 +112,62 @@ public class PlayerShoot : MonoBehaviour
         firePoint.LookAt(targetPoint);
     }
 
+    private void DrawTrajectory(float forceToApply)
+    {
+        if (trajectoryLine == null) return;
+
+        Vector3 startPosition = firePoint.position;
+        Vector3 forceVector = (firePoint.forward * forceToApply) + (firePoint.up * upwardArc);
+
+        // UPDATED: Now divides force by the custom mass of the loaded ammo!
+        Vector3 initialVelocity = forceVector / currentAmmo.mass;
+
+        trajectoryLine.positionCount = trajectoryPointCount;
+        Vector3 previousPosition = startPosition;
+        trajectoryLine.SetPosition(0, previousPosition);
+
+        for (int i = 1; i < trajectoryPointCount; i++)
+        {
+            float time = i * timeBetweenPoints;
+            Vector3 currentPosition = startPosition + (initialVelocity * time) + (Physics.gravity * 0.5f * Mathf.Pow(time, 2));
+
+            Vector3 direction = currentPosition - previousPosition;
+            float distance = direction.magnitude;
+
+            if (Physics.Raycast(previousPosition, direction.normalized, out RaycastHit hit, distance, trajectoryCollisionMask))
+            {
+                trajectoryLine.positionCount = i + 1;
+                trajectoryLine.SetPosition(i, hit.point);
+                break;
+            }
+
+            trajectoryLine.SetPosition(i, currentPosition);
+            previousPosition = currentPosition;
+        }
+    }
+
     private void Shoot(float forceToApply)
     {
-        GameObject newBullet = Instantiate(bullet, firePoint.position, firePoint.rotation);
+        // UPDATED: Spawns the specific prefab linked to the currently loaded ammo
+        GameObject newBullet = Instantiate(currentAmmo.ammoPrefab, firePoint.position, firePoint.rotation);
         Rigidbody rb = newBullet.GetComponent<Rigidbody>();
 
         if (rb != null)
         {
+            // IMPORTANT: Sync the Rigidbody's mass to our ScriptableObject's mass so they match perfectly
+            rb.mass = currentAmmo.mass;
+
             Vector3 forceDirection = (firePoint.forward * forceToApply) + (firePoint.up * upwardArc);
             rb.AddForce(forceDirection, ForceMode.Impulse);
         }
 
         Destroy(newBullet, 5f);
+
+        // NEW: Deduct ammo after shooting
+        ammoCount--;
+        if (ammoCount <= 0)
+        {
+            currentAmmo = null; // Clear the chamber if out of ammo
+        }
     }
 }
