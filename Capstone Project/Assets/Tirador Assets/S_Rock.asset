@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: S_Rock
   m_EditorClassIdentifier: 
   ammoName: Data_SmallRock
-  ammoPrefab: {fileID: 1256011854675933744, guid: 1abb89c42bb06794dabf4a0c279096d8, type: 3}
+  ammoPrefab: {fileID: 1256011854675933744, guid: 08bd041008b5cab47a4fbc0651385d3a, type: 3}
   mass: 0.8

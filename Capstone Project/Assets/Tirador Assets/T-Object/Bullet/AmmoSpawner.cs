@@ -39,6 +39,22 @@ public class AmmoSpawner : MonoBehaviour
         }
     }
 
+    // Call this to wipe remaining unpicked ammo and spawn a fresh random batch
+    public void RespawnAllAmmo()
+    {
+        // 1. Find all remaining ammo on the map using the tag
+        GameObject[] remainingAmmo = GameObject.FindGameObjectsWithTag("Ammo");
+
+        // 2. Delete them
+        foreach (GameObject ammo in remainingAmmo)
+        {
+            Destroy(ammo);
+        }
+
+        // 3. Scatter a new batch
+        SpawnRandomAmmo();
+    }
+
     // This draws a visual red sphere in the Unity Editor so you can easily see the spawn area size!
     private void OnDrawGizmosSelected()
     {
