@@ -17,9 +17,9 @@ public class LevelData
     public int amountOfAmmoToSpawn = 15;
 }
 
-public class GameManager : MonoBehaviour
+public class GameManagerTirador : MonoBehaviour
 {
-    public static GameManager Instance;
+    public static GameManagerTirador Instance;
 
     [Header("Level Configuration")]
     public LevelData[] levels;
