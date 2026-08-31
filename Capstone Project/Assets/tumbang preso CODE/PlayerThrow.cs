@@ -8,6 +8,8 @@ public class PlayerThrow : MonoBehaviour
     public Rigidbody tsinelasRb;
     public Transform tsinelasTransform;
 
+    [Header("Wind UI Elements")]
+    public GameObject windUIPanel;
     public TextMeshProUGUI windTextUI;
     public RectTransform windArrowUI;
 
@@ -28,8 +30,9 @@ public class PlayerThrow : MonoBehaviour
     public float throwAngle = 45f;
 
     [Header("Environment")]
-    public Vector3 windForce = new Vector3(0f, 0, 0); // Random na ito ngayon
+    public Vector3 windForce = new Vector3(0f, 0, 0);
     private bool isThrown = false;
+    private Coroutine dynamicWindCoroutine; // Para sa Level 10 timer
 
     [Header("Game Flow")]
     public GameManager gameManager;
@@ -39,32 +42,30 @@ public class PlayerThrow : MonoBehaviour
     private Vector3 tsinelasStartPos;
     private Quaternion tsinelasStartRot;
 
-    void Start()
+    void Awake()
     {
-        tsinelasLeft = maxTsinelas;
         tsinelasStartPos = tsinelasTransform.localPosition;
         tsinelasStartRot = tsinelasTransform.localRotation;
+    }
 
+    void Start()
+    {
         if (trajectoryLine != null) trajectoryLine.enabled = false;
-
-        // Ito na ang tatawagin para may random na hangin agad pag-load ng laro
-        RandomizeWind();
     }
 
     void Update()
     {
         if (isThrown) return;
 
-        // Aiming Kaliwa Kanan
         if (Input.GetKey(KeyCode.A)) transform.Rotate(0, -45f * Time.deltaTime, 0);
         if (Input.GetKey(KeyCode.D)) transform.Rotate(0, 45f * Time.deltaTime, 0);
 
-        // Adjust Angle
         if (Input.GetKey(KeyCode.W)) throwAngle += 30f * Time.deltaTime;
         if (Input.GetKey(KeyCode.S)) throwAngle -= 30f * Time.deltaTime;
-        throwAngle = Mathf.Clamp(throwAngle, 10f, 80f);
 
-        // Start Charge
+        // BAGO: Binaba natin ang limit mula 10f papuntang 0f para sa low pass
+        throwAngle = Mathf.Clamp(throwAngle, 0f, 80f);
+
         if (Input.GetKeyDown(KeyCode.Space))
         {
             isCharging = true;
@@ -72,21 +73,18 @@ public class PlayerThrow : MonoBehaviour
             if (trajectoryLine != null) trajectoryLine.enabled = true;
         }
 
-        // Holding Charge
         if (Input.GetKey(KeyCode.Space) && isCharging)
         {
             currentPower += 15f * Time.deltaTime;
             currentPower = Mathf.Clamp(currentPower, 5f, maxPower);
-
             DrawTrajectory();
         }
 
-        // Update UI
         if (powerBar != null) powerBar.value = currentPower / maxPower;
         if (angleText != null) angleText.text = Mathf.RoundToInt(throwAngle).ToString() + "°";
-        if (tsinelasTextUI != null) tsinelasTextUI.text = "Tsinelas: " + tsinelasLeft + " / " + maxTsinelas;
+        if (tsinelasTextUI != null) tsinelasTextUI.text = "Tsinelas: " + tsinelasLeft + " / " + (gameManager.currentLevelIndex == 9 ? 1 : maxTsinelas);
+        // Note: Sa Level 10 (index 9), 1 tsinelas lang!
 
-        // Release Throw
         if (Input.GetKeyUp(KeyCode.Space) && isCharging)
         {
             ThrowTsinelas();
@@ -97,15 +95,10 @@ public class PlayerThrow : MonoBehaviour
     {
         trajectoryLine.positionCount = linePoints;
         Vector3 startPosition = tsinelasTransform.position;
-
         float angleRad = throwAngle * Mathf.Deg2Rad;
         Vector3 throwDirection = transform.forward * Mathf.Cos(angleRad) + transform.up * Mathf.Sin(angleRad);
-
         Vector3 initialVelocity = (throwDirection.normalized * currentPower) / tsinelasRb.mass;
-        Vector3 gravity = Physics.gravity;
-
-        // TINANGGAL ANG WIND DITO PARA MANATILING TUWID ANG LINYA
-        Vector3 totalAcceleration = gravity;
+        Vector3 totalAcceleration = Physics.gravity;
 
         for (int i = 0; i < linePoints; i++)
         {
@@ -119,7 +112,6 @@ public class PlayerThrow : MonoBehaviour
     {
         isThrown = true;
         isCharging = false;
-
         trajectoryLine.enabled = false;
         tsinelasLeft--;
 
@@ -128,7 +120,6 @@ public class PlayerThrow : MonoBehaviour
 
         float angleRad = throwAngle * Mathf.Deg2Rad;
         Vector3 throwDirection = transform.forward * Mathf.Cos(angleRad) + transform.up * Mathf.Sin(angleRad);
-
         tsinelasRb.AddForce(throwDirection.normalized * currentPower, ForceMode.Impulse);
 
         StartCoroutine(ResetTsinelasTimer());
@@ -150,58 +141,104 @@ public class PlayerThrow : MonoBehaviour
 
             currentPower = 0f;
             isThrown = false;
-
-            // Mag-iiba ang hangin bawat bagong hagis
-            RandomizeWind();
         }
         else
         {
-            if (gameManager != null)
-            {
-                gameManager.CheckGameOver();
-            }
+            if (gameManager != null) gameManager.CheckGameOver();
         }
     }
 
     void FixedUpdate()
     {
-        // ITO ANG MAGTUTULAK SA TSINELAS HABANG NASA ERE
         if (isThrown && tsinelasRb != null && tsinelasRb.velocity.sqrMagnitude > 0.1f)
         {
             tsinelasRb.AddForce(windForce, ForceMode.Force);
         }
     }
 
-    // --- MGA WIND FUNCTIONS ---
+    public void ResetPlayerForNewLevel()
+    {
+        // 1 Tsinelas lang kung Level 10 (index 9)
+        tsinelasLeft = (gameManager.currentLevelIndex == 9) ? 1 : maxTsinelas;
+
+        tsinelasRb.isKinematic = true;
+        tsinelasRb.velocity = Vector3.zero;
+        tsinelasRb.angularVelocity = Vector3.zero;
+
+        tsinelasTransform.SetParent(this.transform);
+        tsinelasTransform.localPosition = tsinelasStartPos;
+        tsinelasTransform.localRotation = tsinelasStartRot;
+
+        currentPower = 0f;
+        isThrown = false;
+
+        // I-stop ang dynamic wind kung umalis na sa Level 10
+        if (dynamicWindCoroutine != null) StopCoroutine(dynamicWindCoroutine);
+
+        if (gameManager != null && gameManager.currentLevelIndex <= 2)
+        {
+            windForce = Vector3.zero;
+            UpdateWindUI();
+        }
+        else if (gameManager != null && gameManager.currentLevelIndex == 9)
+        {
+            // Level 10 Dynamic Wind
+            dynamicWindCoroutine = StartCoroutine(DynamicWindRoutine());
+        }
+        else
+        {
+            RandomizeWind();
+        }
+    }
 
     void RandomizeWind()
     {
-        // Random lakas mula -10 (sagad kaliwa) hanggang 10 (sagad kanan)
-        float randomLakas = Random.Range(-10f, 10f);
-        windForce = new Vector3(randomLakas, 0, 0);
+        int level = gameManager.currentLevelIndex;
+        float randomLakas = 0f;
 
+        if (level == 5 || level == 8 || level == 9)
+        {
+            // Heavy Wind (Level 6, 9, 10)
+            randomLakas = Random.Range(15f, 25f);
+        }
+        else
+        {
+            // Moderate Wind (Level 4, 5, 7)
+            randomLakas = Random.Range(5f, 12f);
+        }
+
+        // 50/50 chance kung pakanan o pakaliwa ang hangin
+        if (Random.value > 0.5f) randomLakas = -randomLakas;
+
+        windForce = new Vector3(randomLakas, 0, 0);
         UpdateWindUI();
+    }
+
+    // Timer para sa Final Boss (Level 10)
+    IEnumerator DynamicWindRoutine()
+    {
+        while (true)
+        {
+            RandomizeWind();
+            yield return new WaitForSeconds(3f); // Mag-iiba hangin bawat 3 seconds
+        }
     }
 
     void UpdateWindUI()
     {
-        if (windTextUI != null)
+        if (gameManager != null && gameManager.currentLevelIndex <= 2)
         {
-            windTextUI.text = Mathf.Abs(windForce.x).ToString("F1") + " m/s";
+            if (windUIPanel != null) windUIPanel.SetActive(false);
         }
-
-        if (windArrowUI != null)
+        else
         {
-            // Dahil nakaturo pakaliwa ang original Arrow.png mo:
-            if (windForce.x > 0)
+            if (windUIPanel != null) windUIPanel.SetActive(true);
+            if (windTextUI != null) windTextUI.text = Mathf.Abs(windForce.x).ToString("F1") + " m/s";
+
+            if (windArrowUI != null)
             {
-                // Kung positive (pakanan ang hangin), iikot natin ng 180 degrees para humarap sa kanan
-                windArrowUI.localEulerAngles = new Vector3(0, 0, 180);
-            }
-            else
-            {
-                // Kung negative (pakaliwa ang hangin), 0 degrees lang kasi pakaliwa naman talaga siya
-                windArrowUI.localEulerAngles = Vector3.zero;
+                if (windForce.x > 0) windArrowUI.localEulerAngles = new Vector3(0, 0, 180);
+                else windArrowUI.localEulerAngles = Vector3.zero;
             }
         }
     }
