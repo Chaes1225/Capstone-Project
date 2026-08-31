@@ -7,9 +7,9 @@ public class Bullet : MonoBehaviour
         if (collision.gameObject.CompareTag("Target"))
         {
             // Alert the GameManager that a target was destroyed
-            if (GameManager.Instance != null)
+            if (GameManagerTirador.Instance != null)
             {
-                GameManager.Instance.TargetHit();
+                GameManagerTirador.Instance.TargetHit();
             }
 
             Destroy(collision.gameObject);

@@ -87,7 +87,7 @@ public class GameManagerTirador : MonoBehaviour
 
     public void Button_MainMenu()
     {
-        SceneManager.LoadScene("MainMenu");
+        SceneManager.LoadScene("PLAZA HUB");
     }
 
     private void LoadLevel(int index)
