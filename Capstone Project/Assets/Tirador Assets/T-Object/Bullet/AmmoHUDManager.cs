@@ -1,16 +1,20 @@
 using UnityEngine;
-using UnityEngine.UI; // Required for Image
+using UnityEngine.UI;
+using System.Collections.Generic;
 
 public class AmmoHUDManager : MonoBehaviour
 {
     public static AmmoHUDManager Instance;
 
-    [Header("HUD References")]
-    [Tooltip("Drag the AmmoHUD_Panel here")]
-    public GameObject ammoHUDPanel;
+    [Header("HUD Setup")]
+    [Tooltip("Drag the HUD Panel here (the one with the Horizontal Layout Group)")]
+    public Transform hudPanelContainer;
 
-    [Tooltip("Drag the new AmmoIcon (UI Image) here")]
-    public Image ammoIcon;
+    [Tooltip("Drag your new AmmoIconPrefab from the Project folder here")]
+    public GameObject ammoIconPrefab;
+
+    // This list keeps track of all the UI icons currently on screen
+    private List<GameObject> spawnedIcons = new List<GameObject>();
 
     void Awake()
     {
@@ -18,22 +22,32 @@ public class AmmoHUDManager : MonoBehaviour
         else Destroy(gameObject);
     }
 
-    void Start()
+    // Called when the player picks up a rock
+    public void AddAmmoIcon(Sprite rockSprite)
     {
-        ClearAmmoHUD();
+        // 1. Spawn a new icon UI element inside the HUD Panel container
+        GameObject newIcon = Instantiate(ammoIconPrefab, hudPanelContainer);
+
+        // 2. Change its picture to match the rock we just picked up
+        Image iconImage = newIcon.GetComponent<Image>();
+        if (iconImage != null)
+        {
+            iconImage.sprite = rockSprite;
+        }
+
+        // 3. Add it to our list so we remember it is there
+        spawnedIcons.Add(newIcon);
     }
 
-    // Call this when picking up a rock, passing in the rock's 2D image
-    public void SetAmmoHUD(Sprite rockSprite)
+    // Called when the player fires the slingshot
+    public void RemoveAmmoIcon()
     {
-        ammoHUDPanel.SetActive(true);
-        ammoIcon.sprite = rockSprite;
-    }
-
-    // Call this when firing the rock
-    public void ClearAmmoHUD()
-    {
-        ammoHUDPanel.SetActive(false);
-        ammoIcon.sprite = null;
+        if (spawnedIcons.Count > 0)
+        {
+            // Remove the first icon in the list (index 0)
+            GameObject iconToRemove = spawnedIcons[0];
+            spawnedIcons.RemoveAt(0);
+            Destroy(iconToRemove);
+        }
     }
 }

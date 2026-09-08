@@ -184,6 +184,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   weightKg: 0.8
+  rockIcon2D: {fileID: 10901, guid: 0000000000000000f000000000000000, type: 0}
   weightPanel: {fileID: 8408211489590283049}
   weightText: {fileID: 5188281304040194986}
 --- !u!1 &6298311327034742481
@@ -435,3 +436,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48b05e6dd96156b47a1c156462bd403a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  canvasToHideOnWin: {fileID: 0}
