@@ -7,6 +7,7 @@ public class AmmoPickup : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        
         // When the player walks over this object
         if (other.CompareTag("Player"))
         {
@@ -23,7 +24,7 @@ public class AmmoPickup : MonoBehaviour
     //private void OnCollisionEnter(Collision collision)
     //{
     //    if (collision.gameObject.CompareTag("Player"))
-    //    {
+    //    { 
     //        PlayerShoot shooter = collision.GetComponent<PlayerShoot>();
     //        if (shooter != null)
     //        {

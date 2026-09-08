@@ -15,3 +15,4 @@ MonoBehaviour:
   ammoName: Data_BigRock
   ammoPrefab: {fileID: 1256011854675933744, guid: fcec592041c682a4a84a024eed5994c1, type: 3}
   mass: 3
+  Icon: {fileID: 10901, guid: 0000000000000000f000000000000000, type: 0}
