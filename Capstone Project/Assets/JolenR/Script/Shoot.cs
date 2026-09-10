@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro; // TextMeshPro namespace
+using TMPro;
 
 [RequireComponent(typeof(LineRenderer))]
 public class Shoot : MonoBehaviour
@@ -10,8 +10,8 @@ public class Shoot : MonoBehaviour
     [SerializeField] private Camera mainCamera;
 
     [Header("UI Display (Assign ONE of these)")]
-    [SerializeField] private TextMeshProUGUI tmpAngleText; // For TextMeshPro
-    [SerializeField] private Text legacyText;              // For legacy UI Text
+    [SerializeField] private TextMeshProUGUI tmpAngleText;
+    [SerializeField] private Text legacyText;
 
     [Header("Aim & Camera Orbit Controls")]
     [SerializeField] private float mouseSensitivity = 2.5f;
@@ -25,6 +25,11 @@ public class Shoot : MonoBehaviour
     [SerializeField] private float maxForce = 25f;
     [SerializeField] private float chargeSpeed = 15f;
 
+    [Header("Turn / Fast Stop Detection")]
+    [SerializeField] private float stopVelocityThreshold = 0.35f;
+    [SerializeField] private float stopDuration = 0.15f;
+    [SerializeField] private float brakingDamping = 2f;
+
     [Header("Trajectory Settings")]
     [SerializeField] private int trajectoryPoints = 35;
     [SerializeField] private float timeStep = 0.05f;
@@ -37,6 +42,7 @@ public class Shoot : MonoBehaviour
     private float pitch = 15f;
     private bool isCharging = false;
     private bool isShot = false;
+    private float stopTimer = 0f;
 
     private Vector3 lockedPosition;
     private Vector3 currentCalculatedVelocity;
@@ -61,6 +67,8 @@ public class Shoot : MonoBehaviour
             ballRigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             ballRigidbody.interpolation = RigidbodyInterpolation.Interpolate;
 
+            ballRigidbody.velocity = Vector3.zero;
+            ballRigidbody.angularVelocity = Vector3.zero;
             ballRigidbody.isKinematic = true;
             ballRigidbody.constraints = RigidbodyConstraints.FreezeAll;
             lockedPosition = ballRigidbody.transform.position;
@@ -76,10 +84,19 @@ public class Shoot : MonoBehaviour
 
     private void Update()
     {
-        if (isShot || ballRigidbody == null) return;
+        if (ballRigidbody == null) return;
 
+        // Monitor movement and quickly reset anchor once the ball slows down
+        if (isShot)
+        {
+            CheckIfBallStopped();
+            return;
+        }
+
+        // Anchor the ball firmly at its current resting position
         ballRigidbody.transform.position = lockedPosition;
 
+        // 1. Start aiming & charging
         if (Input.GetKeyDown(KeyCode.Space))
         {
             isCharging = true;
@@ -88,6 +105,7 @@ public class Shoot : MonoBehaviour
             Cursor.visible = false;
         }
 
+        // 2. While holding Space: rotate screen/arc, charge power, render trajectory
         if (isCharging && Input.GetKey(KeyCode.Space))
         {
             float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
@@ -105,6 +123,7 @@ public class Shoot : MonoBehaviour
             DrawTrajectory(lockedPosition, currentCalculatedVelocity);
         }
 
+        // 3. Release Space to fire directly where trajectory points
         if (isCharging && Input.GetKeyUp(KeyCode.Space))
         {
             isCharging = false;
@@ -139,6 +158,42 @@ public class Shoot : MonoBehaviour
         }
     }
 
+    private void CheckIfBallStopped()
+    {
+        // Smoothly dampen low speed to prevent endless micro-gliding
+        if (ballRigidbody.velocity.magnitude < 2f)
+        {
+            ballRigidbody.velocity = Vector3.Lerp(ballRigidbody.velocity, Vector3.zero, brakingDamping * Time.deltaTime);
+            ballRigidbody.angularVelocity = Vector3.Lerp(ballRigidbody.angularVelocity, Vector3.zero, brakingDamping * Time.deltaTime);
+        }
+
+        // Check if stopped
+        if (ballRigidbody.velocity.magnitude < stopVelocityThreshold &&
+            ballRigidbody.angularVelocity.magnitude < stopVelocityThreshold)
+        {
+            stopTimer += Time.deltaTime;
+
+            if (stopTimer >= stopDuration)
+            {
+                lockedPosition = ballRigidbody.transform.position;
+
+                // Clear velocities BEFORE enabling kinematic state to eliminate console errors
+                ballRigidbody.velocity = Vector3.zero;
+                ballRigidbody.angularVelocity = Vector3.zero;
+
+                ballRigidbody.isKinematic = true;
+                ballRigidbody.constraints = RigidbodyConstraints.FreezeAll;
+
+                isShot = false;
+                stopTimer = 0f;
+            }
+        }
+        else
+        {
+            stopTimer = 0f;
+        }
+    }
+
     private Vector3 CalculateLaunchVelocity(float force)
     {
         Quaternion aimRotation = Quaternion.Euler(-pitch, yaw, 0f);
@@ -153,11 +208,13 @@ public class Shoot : MonoBehaviour
         ballRigidbody.transform.position = lockedPosition;
         ballRigidbody.velocity = velocity;
 
+        // Apply roll spin around the perpendicular axis
         Vector3 rollAxis = Vector3.Cross(Vector3.up, velocity.normalized);
         ballRigidbody.angularVelocity = rollAxis * (velocity.magnitude / 0.5f);
 
         lineRenderer.positionCount = 0;
         isShot = true;
+        stopTimer = 0f;
     }
 
     private void DrawTrajectory(Vector3 startPos, Vector3 startVelocity)
@@ -200,14 +257,17 @@ public class Shoot : MonoBehaviour
         }
     }
 
-    public void ResetBall()
+    public void ResetToOrigin(Vector3 resetPosition)
     {
         if (ballRigidbody != null)
         {
-            ballRigidbody.constraints = RigidbodyConstraints.FreezeAll;
-            ballRigidbody.isKinematic = true;
+            lockedPosition = resetPosition;
+
             ballRigidbody.velocity = Vector3.zero;
             ballRigidbody.angularVelocity = Vector3.zero;
+
+            ballRigidbody.isKinematic = true;
+            ballRigidbody.constraints = RigidbodyConstraints.FreezeAll;
             ballRigidbody.transform.position = lockedPosition;
 
             currentForce = minForce;
@@ -215,6 +275,7 @@ public class Shoot : MonoBehaviour
             UpdateAngleUI();
             lineRenderer.positionCount = 0;
             isShot = false;
+            stopTimer = 0f;
         }
     }
 }
