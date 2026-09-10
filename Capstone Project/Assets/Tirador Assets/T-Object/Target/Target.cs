@@ -1,26 +1,28 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-public class Target : MonoBehaviour
+public class TargetCollision : MonoBehaviour
 {
-    // Start is called before the first frame update
-    void Start()
-    {
-        
-    }
+    [Header("Hit Effects")]
+    public CustomHitFeedback hitFeedback;
 
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
+    private bool hasBeenHit = false;
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (collision.gameObject.CompareTag("Bullet"))
+        // Check if hit by the rock (Ammo) and prevent double-counting hits
+        if (collision.gameObject.CompareTag("Bullet") && !hasBeenHit)
         {
-            Destroy(collision.gameObject);
+            hasBeenHit = true;
+
+            // 1. Play our custom feedback exactly where the rock touched the target
+            if (hitFeedback != null)
+            {
+                // collision.contacts[0].point gives us the exact 3D coordinate of the impact
+                hitFeedback.PlayFeedback(collision.contacts[0].point);
+            }
+
+            // 2. Tell the GameManager we scored
+            GameManagerTirador.Instance.TargetHit();
         }
     }
 }
