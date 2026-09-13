@@ -12,10 +12,10 @@ GameObject:
   - component: {fileID: 7695881431309808757}
   - component: {fileID: 642099075711853669}
   - component: {fileID: 1639287796373366894}
-  - component: {fileID: 7008157408619932051}
+  - component: {fileID: 8214928795558264412}
   m_Layer: 0
   m_Name: target
-  m_TagString: Untagged
+  m_TagString: Target
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -108,7 +108,7 @@ CapsuleCollider:
   m_Height: 2
   m_Direction: 1
   m_Center: {x: 0.000000059604645, y: 0, z: -0.00000008940697}
---- !u!114 &7008157408619932051
+--- !u!114 &8214928795558264412
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -117,9 +117,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 559735023963861454}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 583bdb088e0def54da897eb4375b8c6a, type: 3}
+  m_Script: {fileID: 11500000, guid: a8ea259bc8f4ec84187e4354fe1ea85f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  hitParticlePrefab: {fileID: 0}
-  hitSound: {fileID: 0}
-  soundVolume: 1
+  explosionParticlePrefab: {fileID: 5880797563127281583, guid: 265d3a5ba69981a4698ceabcedf368b0, type: 3}
