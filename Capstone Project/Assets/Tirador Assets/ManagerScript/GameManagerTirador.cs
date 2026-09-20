@@ -28,6 +28,14 @@ public class GameManagerTirador : MonoBehaviour
     public int currentLevelIndex = 0;
     private int currentScore = 0;
 
+    [Header("Level Progress")]
+    public Button[] levelPlayButton;
+    private int highestUnlockedLevel = 0;
+
+    [Header("Level Selection UI")]
+    public GameObject levelSelectionPanel;
+    public GameObject playerObject;
+
     [Header("Prefabs")]
     public GameObject targetPrefab;
     public GameObject[] ammoPrefabs;
@@ -71,9 +79,39 @@ public class GameManagerTirador : MonoBehaviour
             finalPolaroidRotation = polaroidContainer.localRotation;
         }
 
-        LoadLevel(currentLevelIndex);
+        OpenLevelMenu();
     }
 
+    public void OpenLevelMenu()
+    {
+        // 1. Show the menu UI
+        levelSelectionPanel.SetActive(true);
+        winPanel.SetActive(false);
+
+        // 2. Turn off the player so they can't move/shoot in the background
+        if (playerObject != null) playerObject.SetActive(false);
+
+        // 3. Show the cursor so the player can click the buttons
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        Time.timeScale = 0f; // Pause the 3D world
+        highestUnlockedLevel = PlayerPrefs.GetInt("TiradorlockedLevel", 0);
+        
+        for(int i = 0; i < levelPlayButton.Length; i++)
+        {
+            levelPlayButton[i].interactable = (i <= highestUnlockedLevel);
+        }
+
+    }
+
+    public void PlayLevelButton(int levelIndex)
+    {
+        levelSelectionPanel.SetActive(false);   
+        playerObject.SetActive(true);
+        currentLevelIndex = levelIndex;     
+        LoadLevel(currentLevelIndex);
+    }
     public void TargetHit()
     {
         currentScore++;
@@ -91,6 +129,12 @@ public class GameManagerTirador : MonoBehaviour
 
     private void LevelComplete()
     {
+        if(currentLevelIndex >= highestUnlockedLevel)
+        {
+            highestUnlockedLevel = currentLevelIndex + 1;
+            PlayerPrefs.SetInt("TiradorUnlockedLevel", highestUnlockedLevel);
+            PlayerPrefs.Save();
+        }
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
@@ -102,8 +146,10 @@ public class GameManagerTirador : MonoBehaviour
 
     private IEnumerator CaptureEnvironmentAndShowWinPanel()
     {
-        yield return new WaitForEndOfFrame();
+        // 1. Wait for 0.4 seconds to let the explosion particles expand for the photo!
+        yield return new WaitForSeconds(0.4f);
 
+        // 2. Hide the rock weight texts (Billboards) before the photo
         Billboard[] billboards = FindObjectsOfType<Billboard>();
         foreach (Billboard b in billboards)
         {
@@ -111,9 +157,7 @@ public class GameManagerTirador : MonoBehaviour
                 b.canvasToHideOnWin.SetActive(false);
         }
 
-        Time.timeScale = 0f;
-
-        // Take Snapshot
+        // 3. TAKE THE SNAPSHOT (Notice we have NOT frozen time yet!)
         RenderTexture renderTexture = new RenderTexture(snapshotWidth, snapshotHeight, 24);
         mainCamera.targetTexture = renderTexture;
         mainCamera.Render();
@@ -132,6 +176,19 @@ public class GameManagerTirador : MonoBehaviour
         RenderTexture.active = null;
         Destroy(renderTexture);
 
+        // 4. Clean up any OTHER un-hit targets
+        GameObject[] targets = GameObject.FindGameObjectsWithTag("Target");
+        foreach (GameObject t in targets) Destroy(t);
+
+        // 5. NEW: WAIT FOR THE EXPLOSION TO FINISH!
+        // We gave the particles a 2-second life. We already waited 0.4s. 
+        // We will wait 1.6 more seconds so they completely finish and delete themselves.
+        yield return new WaitForSeconds(1.6f);
+
+        // 6. NOW FREEZE TIME (The air is clear now)
+        Time.timeScale = 0f;
+
+        // 7. DO THE FLASH AND UI ANIMATION
         if (cameraFlashImage != null)
         {
             cameraFlashImage.gameObject.SetActive(true);
@@ -139,7 +196,7 @@ public class GameManagerTirador : MonoBehaviour
             flashColor.a = 0f;
             cameraFlashImage.color = flashColor;
 
-            // 1. Flash in to pure white
+            // Flash in to pure white
             while (cameraFlashImage.color.a < 1f)
             {
                 flashColor.a += Time.unscaledDeltaTime * (flashSpeed * 2f);
@@ -147,35 +204,30 @@ public class GameManagerTirador : MonoBehaviour
                 yield return null;
             }
 
-            // 2. Setup the "Full Screen" starting point for the Polaroid
+            // Setup the "Full Screen" starting point for the Polaroid
             if (polaroidContainer != null)
             {
-                // Make it huge (e.g., 4x its normal size) and perfectly straight
                 polaroidContainer.localScale = finalPolaroidScale * 4f;
                 polaroidContainer.localRotation = Quaternion.Euler(0, 0, 0);
             }
-            if (nextLevelButton != null) nextLevelButton.SetActive(false); // Hide button temporarily
+            if (nextLevelButton != null) nextLevelButton.SetActive(false);
 
             winPanel.SetActive(true);
             yield return new WaitForSecondsRealtime(0.05f);
 
-            // 3. Simultaneously fade out the flash and shrink/tilt the Polaroid
+            // Fade out flash and shrink Polaroid
             float animProgress = 0f;
             while (animProgress < 1f)
             {
                 animProgress += Time.unscaledDeltaTime * shrinkSpeed;
-
-                // Creates a smooth slow-down effect at the end of the animation
                 float easeProgress = Mathf.SmoothStep(0f, 1f, animProgress);
 
-                // Fade flash
                 if (cameraFlashImage.color.a > 0f)
                 {
                     flashColor.a = Mathf.Lerp(1f, 0f, easeProgress);
                     cameraFlashImage.color = flashColor;
                 }
 
-                // Shrink and tilt polaroid to final position
                 if (polaroidContainer != null)
                 {
                     polaroidContainer.localScale = Vector3.Lerp(finalPolaroidScale * 4f, finalPolaroidScale, easeProgress);
@@ -186,8 +238,6 @@ public class GameManagerTirador : MonoBehaviour
             }
 
             cameraFlashImage.gameObject.SetActive(false);
-
-            // Show the next level button after the photo finishes dropping in
             if (nextLevelButton != null) nextLevelButton.SetActive(true);
         }
         else

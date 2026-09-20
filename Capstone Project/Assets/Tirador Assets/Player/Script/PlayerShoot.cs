@@ -165,6 +165,12 @@ public class PlayerShoot : MonoBehaviour
 
         // NEW: Deduct ammo after shooting
         ammoCount--;
+
+        if(AmmoHUDManager.Instance != null)
+        {
+            AmmoHUDManager.Instance.RemoveAmmoIcon();
+        }
+
         if (ammoCount <= 0)
         {
             currentAmmo = null; // Clear the chamber if out of ammo

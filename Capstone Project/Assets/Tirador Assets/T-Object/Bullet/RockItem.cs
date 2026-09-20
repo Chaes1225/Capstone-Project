@@ -5,6 +5,7 @@ public class RockItem : MonoBehaviour
 {
     [Header("Rock Settings")]
     public float weightKg = 1.5f;
+    public Sprite rockIcon2D;
 
     [Header("UI References")]
     public GameObject weightPanel; // Drag the Canvas GameObject here

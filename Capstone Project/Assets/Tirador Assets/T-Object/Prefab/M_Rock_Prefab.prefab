@@ -184,6 +184,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   weightKg: 1.5
+  rockIcon2D: {fileID: 10915, guid: 0000000000000000f000000000000000, type: 0}
   weightPanel: {fileID: 3141576259225122864}
   weightText: {fileID: 8980681070108001150}
 --- !u!1 &3141576259225122864
@@ -301,6 +302,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48b05e6dd96156b47a1c156462bd403a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  canvasToHideOnWin: {fileID: 0}
 --- !u!1 &8592305078752121510
 GameObject:
   m_ObjectHideFlags: 0
