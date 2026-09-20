@@ -35,6 +35,9 @@ public class Shoot : MonoBehaviour
     [SerializeField] private float timeStep = 0.05f;
     [SerializeField] private LayerMask collisionLayers;
 
+    [Header("Target Auto-Alignment")]
+    [SerializeField] private string targetTag = "Target";
+
     private LineRenderer lineRenderer;
     private Collider ballCollider;
     private float currentForce;
@@ -46,6 +49,7 @@ public class Shoot : MonoBehaviour
 
     private Vector3 lockedPosition;
     private Vector3 currentCalculatedVelocity;
+    private Transform currentTarget; // Single declaration
 
     private void Awake()
     {
@@ -55,11 +59,6 @@ public class Shoot : MonoBehaviour
 
         if (mainCamera == null) mainCamera = Camera.main;
         currentForce = minForce;
-
-        if (mainCamera != null)
-        {
-            yaw = mainCamera.transform.eulerAngles.y;
-        }
 
         if (ballRigidbody != null)
         {
@@ -78,7 +77,11 @@ public class Shoot : MonoBehaviour
                 Physics.IgnoreCollision(ballCollider, shooterCollider, true);
             }
         }
+    }
 
+    private void Start()
+    {
+        FaceNearestTarget();
         UpdateAngleUI();
     }
 
@@ -86,26 +89,24 @@ public class Shoot : MonoBehaviour
     {
         if (ballRigidbody == null) return;
 
-        // Monitor movement and quickly reset anchor once the ball slows down
         if (isShot)
         {
             CheckIfBallStopped();
             return;
         }
 
-        // Anchor the ball firmly at its current resting position
         ballRigidbody.transform.position = lockedPosition;
 
-        // 1. Start aiming & charging
         if (Input.GetKeyDown(KeyCode.Space))
         {
             isCharging = true;
             currentForce = minForce;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+
+            FaceNearestTarget();
         }
 
-        // 2. While holding Space: rotate screen/arc, charge power, render trajectory
         if (isCharging && Input.GetKey(KeyCode.Space))
         {
             float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
@@ -115,6 +116,8 @@ public class Shoot : MonoBehaviour
             pitch += mouseY;
             pitch = Mathf.Clamp(pitch, minPitchAngle, maxPitchAngle);
 
+            ballRigidbody.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+
             UpdateAngleUI();
 
             currentForce = Mathf.MoveTowards(currentForce, maxForce, chargeSpeed * Time.deltaTime);
@@ -123,7 +126,6 @@ public class Shoot : MonoBehaviour
             DrawTrajectory(lockedPosition, currentCalculatedVelocity);
         }
 
-        // 3. Release Space to fire directly where trajectory points
         if (isCharging && Input.GetKeyUp(KeyCode.Space))
         {
             isCharging = false;
@@ -139,35 +141,109 @@ public class Shoot : MonoBehaviour
     {
         if (mainCamera == null || ballRigidbody == null) return;
 
-        Vector3 targetFocus = isShot ? ballRigidbody.transform.position : lockedPosition;
+        Vector3 ballPos = isShot ? ballRigidbody.transform.position : lockedPosition;
 
-        if (isCharging)
+        if (isShot)
+        {
+            Quaternion flightRot = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 targetCamPos = ballPos - (flightRot * Vector3.forward * cameraDistance) + (Vector3.up * cameraHeight);
+            mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, targetCamPos, 12f * Time.deltaTime);
+            mainCamera.transform.LookAt(ballPos);
+            return;
+        }
+
+        if (currentTarget != null)
+        {
+            Vector3 directionToTarget = (currentTarget.position - ballPos);
+            directionToTarget.y = 0f;
+
+            if (directionToTarget.sqrMagnitude > 0.001f)
+            {
+                Vector3 forwardNormalized = directionToTarget.normalized;
+                Quaternion mouseOffset = Quaternion.Euler(0f, yaw - (Mathf.Atan2(forwardNormalized.x, forwardNormalized.z) * Mathf.Rad2Deg), 0f);
+                Vector3 aimDirection = mouseOffset * forwardNormalized;
+
+                Vector3 desiredCamPos = ballPos - (aimDirection * cameraDistance) + (Vector3.up * cameraHeight);
+                mainCamera.transform.position = desiredCamPos;
+
+                Vector3 targetLookPoint = currentTarget.position + (Vector3.up * 0.3f);
+                mainCamera.transform.LookAt(targetLookPoint);
+            }
+        }
+        else
         {
             Quaternion horizontalRotation = Quaternion.Euler(0f, yaw, 0f);
-            Vector3 desiredPos = lockedPosition - (horizontalRotation * Vector3.forward * cameraDistance) + (Vector3.up * cameraHeight);
+            Vector3 fallbackPos = ballPos - (horizontalRotation * Vector3.forward * cameraDistance) + (Vector3.up * cameraHeight);
+            mainCamera.transform.position = fallbackPos;
+            mainCamera.transform.LookAt(ballPos + Vector3.up * 0.5f);
+        }
+    }
 
-            mainCamera.transform.position = desiredPos;
-            mainCamera.transform.LookAt(lockedPosition + Vector3.up * 0.2f);
-        }
-        else if (isShot)
+    public void FaceNearestTarget()
+    {
+        currentTarget = FindNearestTarget();
+
+        if (currentTarget != null && ballRigidbody != null)
         {
-            Quaternion horizontalRotation = Quaternion.Euler(0f, yaw, 0f);
-            Vector3 targetPos = targetFocus - (horizontalRotation * Vector3.forward * cameraDistance) + (Vector3.up * cameraHeight);
-            mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, targetPos, 12f * Time.deltaTime);
-            mainCamera.transform.LookAt(targetFocus);
+            Vector3 directionToTarget = currentTarget.position - lockedPosition;
+            directionToTarget.y = 0f;
+
+            if (directionToTarget.sqrMagnitude > 0.001f)
+            {
+                yaw = Mathf.Atan2(directionToTarget.x, directionToTarget.z) * Mathf.Rad2Deg;
+                ballRigidbody.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            }
         }
+        else if (mainCamera != null)
+        {
+            yaw = mainCamera.transform.eulerAngles.y;
+        }
+    }
+
+    private Transform FindNearestTarget()
+    {
+        TargetJolen[] targets = Object.FindObjectsByType<TargetJolen>(FindObjectsSortMode.None);
+        Transform closest = null;
+        float shortestDist = float.MaxValue;
+        Vector3 origin = ballRigidbody != null ? ballRigidbody.transform.position : transform.position;
+
+        foreach (var t in targets)
+        {
+            if (t == null) continue;
+            float dist = Vector3.Distance(origin, t.transform.position);
+            if (dist < shortestDist)
+            {
+                shortestDist = dist;
+                closest = t.transform;
+            }
+        }
+
+        if (closest == null)
+        {
+            GameObject[] tagged = GameObject.FindGameObjectsWithTag(targetTag);
+            foreach (var go in tagged)
+            {
+                if (go == null) continue;
+                float dist = Vector3.Distance(origin, go.transform.position);
+                if (dist < shortestDist)
+                {
+                    shortestDist = dist;
+                    closest = go.transform;
+                }
+            }
+        }
+
+        return closest;
     }
 
     private void CheckIfBallStopped()
     {
-        // Smoothly dampen low speed to prevent endless micro-gliding
         if (ballRigidbody.velocity.magnitude < 2f)
         {
             ballRigidbody.velocity = Vector3.Lerp(ballRigidbody.velocity, Vector3.zero, brakingDamping * Time.deltaTime);
             ballRigidbody.angularVelocity = Vector3.Lerp(ballRigidbody.angularVelocity, Vector3.zero, brakingDamping * Time.deltaTime);
         }
 
-        // Check if stopped
         if (ballRigidbody.velocity.magnitude < stopVelocityThreshold &&
             ballRigidbody.angularVelocity.magnitude < stopVelocityThreshold)
         {
@@ -177,7 +253,6 @@ public class Shoot : MonoBehaviour
             {
                 lockedPosition = ballRigidbody.transform.position;
 
-                // Clear velocities BEFORE enabling kinematic state to eliminate console errors
                 ballRigidbody.velocity = Vector3.zero;
                 ballRigidbody.angularVelocity = Vector3.zero;
 
@@ -186,6 +261,8 @@ public class Shoot : MonoBehaviour
 
                 isShot = false;
                 stopTimer = 0f;
+
+                FaceNearestTarget();
             }
         }
         else
@@ -197,8 +274,7 @@ public class Shoot : MonoBehaviour
     private Vector3 CalculateLaunchVelocity(float force)
     {
         Quaternion aimRotation = Quaternion.Euler(-pitch, yaw, 0f);
-        Vector3 forwardDir = aimRotation * Vector3.forward;
-        return forwardDir * force;
+        return (aimRotation * Vector3.forward) * force;
     }
 
     private void ShootBall(Vector3 velocity)
@@ -208,7 +284,6 @@ public class Shoot : MonoBehaviour
         ballRigidbody.transform.position = lockedPosition;
         ballRigidbody.velocity = velocity;
 
-        // Apply roll spin around the perpendicular axis
         Vector3 rollAxis = Vector3.Cross(Vector3.up, velocity.normalized);
         ballRigidbody.angularVelocity = rollAxis * (velocity.magnitude / 0.5f);
 
@@ -272,6 +347,7 @@ public class Shoot : MonoBehaviour
 
             currentForce = minForce;
             pitch = 15f;
+            FaceNearestTarget();
             UpdateAngleUI();
             lineRenderer.positionCount = 0;
             isShot = false;

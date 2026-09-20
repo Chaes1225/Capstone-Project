@@ -4,11 +4,17 @@ using TMPro;
 public class TargetJolen : MonoBehaviour
 {
     [Header("UI Display")]
-    [SerializeField] private TextMeshPro angleText; // 3D TextMeshPro component
-    [SerializeField] private Vector3 textOffset = new Vector3(0f, 0.75f, 0f);
+    [SerializeField] private TextMeshPro angleText;
+    [SerializeField] private Vector3 textOffset = new Vector3(0f, 0.85f, 0f);
+
+    [Header("Score & Hit Settings")]
+    [SerializeField] private int pointsOnHit = 100;
+    [SerializeField] private GameObject hitEffectPrefab; // Optional: Particle or pop effect
+    [SerializeField] private string playerTag = "Player";
 
     private Transform playerBall;
     private Camera mainCamera;
+    private bool isDestroyed = false;
 
     public void SetupTarget(Transform playerTransform, Camera cam)
     {
@@ -22,37 +28,89 @@ public class TargetJolen : MonoBehaviour
 
     private void Update()
     {
-        if (playerBall == null) return;
-
+        if (playerBall == null || isDestroyed) return;
         UpdateAngleDisplay();
     }
 
     private void LateUpdate()
     {
-        // 1. Billboarding: Ensures the text is always upright and directly facing the camera screen
-        if (angleText != null && mainCamera != null)
+        if (angleText != null && mainCamera != null && !isDestroyed)
         {
             angleText.transform.position = transform.position + textOffset;
             angleText.transform.rotation = Quaternion.LookRotation(mainCamera.transform.forward, Vector3.up);
         }
     }
 
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (isDestroyed) return;
+
+        // Check if hit by the player's jolen
+        if (collision.gameObject.CompareTag(playerTag) || collision.gameObject.GetComponent<Shoot>() != null)
+        {
+            HitTarget();
+        }
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (isDestroyed) return;
+
+        // Supports trigger colliders as well
+        if (other.CompareTag(playerTag) || other.GetComponent<Shoot>() != null)
+        {
+            HitTarget();
+        }
+    }
+
+    private void HitTarget()
+    {
+        isDestroyed = true;
+
+        // Use JolenGameManager instead of GameManager
+        if (JolenGameManager.Instance != null)
+        {
+            JolenGameManager.Instance.AddScore(pointsOnHit);
+        }
+
+        if (hitEffectPrefab != null)
+        {
+            Instantiate(hitEffectPrefab, transform.position, Quaternion.identity);
+        }
+
+        Destroy(gameObject);
+    }
+
     private void UpdateAngleDisplay()
     {
         if (playerBall == null || angleText == null) return;
 
-        // Vector from player jolen to this target jolen
-        Vector3 directionToTarget = transform.position - playerBall.position;
+        Vector3 toTarget = transform.position - playerBall.position;
+        float horizontalDistance = new Vector2(toTarget.x, toTarget.z).magnitude;
+        float heightDifference = toTarget.y;
 
-        // 1. Horizontal bearing angle relative to world forward (Z-axis)
-        float horizontalAngle = Mathf.Atan2(directionToTarget.x, directionToTarget.z) * Mathf.Rad2Deg;
-        if (horizontalAngle < 0) horizontalAngle += 360f;
+        float requiredYaw = Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg;
+        if (requiredYaw < 0) requiredYaw += 360f;
 
-        // 2. Vertical elevation angle
-        float horizontalDistance = new Vector2(directionToTarget.x, directionToTarget.z).magnitude;
-        float elevationAngle = Mathf.Atan2(directionToTarget.y, horizontalDistance) * Mathf.Rad2Deg;
+        float launchSpeed = 15f;
+        float gravity = Mathf.Abs(Physics.gravity.y);
+        float requiredPitch = CalculateRequiredPitchAngle(launchSpeed, horizontalDistance, heightDifference, gravity);
 
-        // Display horizontal angle and elevation angle
-        angleText.text = $"{horizontalAngle:F1}°";
+        angleText.text = $"Aim: {requiredYaw:F1}°\nArc: {requiredPitch:F1}°";
+    }
+
+    private float CalculateRequiredPitchAngle(float v, float x, float y, float g)
+    {
+        float v2 = v * v;
+        float v4 = v2 * v2;
+        float underRoot = v4 - g * (g * (x * x) + 2f * y * v2);
+
+        if (underRoot >= 0)
+        {
+            float tanTheta = (v2 - Mathf.Sqrt(underRoot)) / (g * x);
+            return Mathf.Atan(tanTheta) * Mathf.Rad2Deg;
+        }
+
+        return Mathf.Atan2(y, x) * Mathf.Rad2Deg;
     }
 }
