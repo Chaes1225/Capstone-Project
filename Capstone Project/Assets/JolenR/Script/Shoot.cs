@@ -9,7 +9,7 @@ public class Shoot : MonoBehaviour
     [SerializeField] private Rigidbody ballRigidbody;
     [SerializeField] private Camera mainCamera;
 
-    [Header("UI Display (Assign ONE of these)")]
+    [Header("UI Display (Pumili ng isa)")]
     [SerializeField] private TextMeshProUGUI tmpAngleText;
     [SerializeField] private Text legacyText;
 
@@ -18,7 +18,22 @@ public class Shoot : MonoBehaviour
     [SerializeField] private float minPitchAngle = 0f;
     [SerializeField] private float maxPitchAngle = 55f;
     [SerializeField] private float cameraDistance = 4.5f;
-    [SerializeField] private float cameraHeight = 1.6f;
+    [SerializeField] private float cameraHeight = 1.8f;
+    [SerializeField] private float cameraSmoothSpeed = 6f;
+    [SerializeField] private float lookAtSmoothSpeed = 5f;
+
+    [Header("Map Overview / Zoom Out Settings")]
+    [Tooltip("Pindutan para i-zoom out ang buong mapa habang naglalaro")]
+    [SerializeField] private KeyCode mapOverviewKey = KeyCode.LeftShift;
+    [Tooltip("Gitna ng Ground (X = 0, Y = 2.5, Z = 7.24)")]
+    [SerializeField] private Vector3 mapCenterPosition = new Vector3(0f, 2.5f, 7.24f);
+    [Tooltip("Taas ng camera para sakop ang buong lawak")]
+    [SerializeField] private float mapOverviewHeight = 50f;
+    [Tooltip("Maliit na atras para direktang nakadapa ang tingin")]
+    [SerializeField] private float mapOverviewDistance = 2f;
+    [SerializeField] private float initialOverviewDuration = 2.5f;
+    [SerializeField] private float normalFOV = 60f;
+    [SerializeField] private float overviewFOV = 75f;
 
     [Header("Force & Charge Settings")]
     [SerializeField] private float minForce = 5f;
@@ -27,8 +42,11 @@ public class Shoot : MonoBehaviour
 
     [Header("Turn / Fast Stop Detection")]
     [SerializeField] private float stopVelocityThreshold = 0.35f;
-    [SerializeField] private float stopDuration = 0.15f;
-    [SerializeField] private float brakingDamping = 2f;
+    [SerializeField] private float stopDuration = 0.2f;
+    [SerializeField] private float brakingDamping = 2.5f;
+
+    [Header("Post-Shot Focus Delay")]
+    [SerializeField] private float delayBeforeFocusTarget = 0.8f;
 
     [Header("Trajectory Settings")]
     [SerializeField] private int trajectoryPoints = 35;
@@ -46,10 +64,15 @@ public class Shoot : MonoBehaviour
     private bool isCharging = false;
     private bool isShot = false;
     private float stopTimer = 0f;
+    private float focusTargetTimer = 0f;
+    private bool shouldFocusTarget = true;
+    private float initialOverviewTimer = 0f;
+    private bool isInitialOverview = true;
 
     private Vector3 lockedPosition;
     private Vector3 currentCalculatedVelocity;
-    private Transform currentTarget; // Single declaration
+    private Transform currentTarget;
+    private Vector3 currentLookAtPoint;
 
     private void Awake()
     {
@@ -77,6 +100,8 @@ public class Shoot : MonoBehaviour
                 Physics.IgnoreCollision(ballCollider, shooterCollider, true);
             }
         }
+
+        currentLookAtPoint = lockedPosition;
     }
 
     private void Start()
@@ -89,24 +114,48 @@ public class Shoot : MonoBehaviour
     {
         if (ballRigidbody == null) return;
 
+        // Preview sa simula ng round
+        if (isInitialOverview)
+        {
+            initialOverviewTimer += Time.deltaTime;
+            if (initialOverviewTimer >= initialOverviewDuration)
+            {
+                isInitialOverview = false;
+            }
+        }
+
         if (isShot)
         {
             CheckIfBallStopped();
             return;
         }
 
+        if (!shouldFocusTarget)
+        {
+            focusTargetTimer += Time.deltaTime;
+            if (focusTargetTimer >= delayBeforeFocusTarget)
+            {
+                shouldFocusTarget = true;
+                FaceNearestTarget();
+            }
+        }
+
         ballRigidbody.transform.position = lockedPosition;
 
+        // Pindutin ang Space para simulan ang aim
         if (Input.GetKeyDown(KeyCode.Space))
         {
+            isInitialOverview = false;
             isCharging = true;
             currentForce = minForce;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
 
+            shouldFocusTarget = true;
             FaceNearestTarget();
         }
 
+        // Pag-aim at pag-charge gamit ang mouse
         if (isCharging && Input.GetKey(KeyCode.Space))
         {
             float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
@@ -126,6 +175,7 @@ public class Shoot : MonoBehaviour
             DrawTrajectory(lockedPosition, currentCalculatedVelocity);
         }
 
+        // Bitawan ang Space para tumira
         if (isCharging && Input.GetKeyUp(KeyCode.Space))
         {
             isCharging = false;
@@ -141,41 +191,71 @@ public class Shoot : MonoBehaviour
     {
         if (mainCamera == null || ballRigidbody == null) return;
 
-        Vector3 ballPos = isShot ? ballRigidbody.transform.position : lockedPosition;
-
-        if (isShot)
+        // 1. ZOOM OUT OVERVIEW: Kapag initial preview O hawak ang LeftShift
+        bool isHoldingOverviewKey = Input.GetKey(mapOverviewKey);
+        if ((isInitialOverview || isHoldingOverviewKey) && !isCharging && !isShot)
         {
-            Quaternion flightRot = Quaternion.Euler(0f, yaw, 0f);
-            Vector3 targetCamPos = ballPos - (flightRot * Vector3.forward * cameraDistance) + (Vector3.up * cameraHeight);
-            mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, targetCamPos, 12f * Time.deltaTime);
-            mainCamera.transform.LookAt(ballPos);
+            Vector3 overviewCamPos = mapCenterPosition + new Vector3(0f, mapOverviewHeight, -mapOverviewDistance);
+            mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, overviewCamPos, 5f * Time.deltaTime);
+
+            // Palawakin ang FOV para sakop lahat ng sulok
+            mainCamera.fieldOfView = Mathf.Lerp(mainCamera.fieldOfView, overviewFOV, 5f * Time.deltaTime);
+
+            currentLookAtPoint = Vector3.Lerp(currentLookAtPoint, mapCenterPosition, 7f * Time.deltaTime);
+            mainCamera.transform.LookAt(currentLookAtPoint);
             return;
         }
 
-        if (currentTarget != null)
+        // Ibalik sa standard FOV kapag naglalaro na
+        mainCamera.fieldOfView = Mathf.Lerp(mainCamera.fieldOfView, normalFOV, 6f * Time.deltaTime);
+
+        if (currentTarget == null || !currentTarget.gameObject.activeInHierarchy)
         {
-            Vector3 directionToTarget = (currentTarget.position - ballPos);
-            directionToTarget.y = 0f;
+            currentTarget = FindNearestTarget();
+        }
 
-            if (directionToTarget.sqrMagnitude > 0.001f)
+        Vector3 ballPos = ballRigidbody.transform.position;
+
+        // 2. HABANG GUMUGULONG ANG BOLA: Nakatutok sa sariling jolen
+        if (isShot)
+        {
+            Vector3 followOffset = -ballRigidbody.velocity.normalized * cameraDistance;
+            if (ballRigidbody.velocity.sqrMagnitude < 0.2f)
             {
-                Vector3 forwardNormalized = directionToTarget.normalized;
-                Quaternion mouseOffset = Quaternion.Euler(0f, yaw - (Mathf.Atan2(forwardNormalized.x, forwardNormalized.z) * Mathf.Rad2Deg), 0f);
-                Vector3 aimDirection = mouseOffset * forwardNormalized;
-
-                Vector3 desiredCamPos = ballPos - (aimDirection * cameraDistance) + (Vector3.up * cameraHeight);
-                mainCamera.transform.position = desiredCamPos;
-
-                Vector3 targetLookPoint = currentTarget.position + (Vector3.up * 0.3f);
-                mainCamera.transform.LookAt(targetLookPoint);
+                Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
+                followOffset = -(rot * Vector3.forward * cameraDistance);
             }
+            followOffset.y = cameraHeight;
+
+            Vector3 targetCamPos = ballPos + followOffset;
+            mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, targetCamPos, cameraSmoothSpeed * Time.deltaTime);
+
+            currentLookAtPoint = Vector3.Lerp(currentLookAtPoint, ballPos + Vector3.up * 0.2f, 12f * Time.deltaTime);
+            mainCamera.transform.LookAt(currentLookAtPoint);
+            return;
+        }
+
+        // 3. NORMAL VIEW: Nakapuwesto sa likod ng jolen
+        Quaternion horizontalRot = Quaternion.Euler(0f, yaw, 0f);
+        Vector3 desiredCamPos = lockedPosition - (horizontalRot * Vector3.forward * cameraDistance) + (Vector3.up * cameraHeight);
+        mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, desiredCamPos, cameraSmoothSpeed * Time.deltaTime);
+
+        if (isCharging)
+        {
+            Vector3 forwardAimPoint = lockedPosition + (horizontalRot * Vector3.forward * 10f) + (Vector3.up * 0.35f);
+            currentLookAtPoint = Vector3.Lerp(currentLookAtPoint, forwardAimPoint, 10f * Time.deltaTime);
+            mainCamera.transform.LookAt(currentLookAtPoint);
+        }
+        else if (shouldFocusTarget && currentTarget != null)
+        {
+            Vector3 targetPoint = currentTarget.position + (Vector3.up * 0.35f);
+            currentLookAtPoint = Vector3.Lerp(currentLookAtPoint, targetPoint, lookAtSmoothSpeed * Time.deltaTime);
+            mainCamera.transform.LookAt(currentLookAtPoint);
         }
         else
         {
-            Quaternion horizontalRotation = Quaternion.Euler(0f, yaw, 0f);
-            Vector3 fallbackPos = ballPos - (horizontalRotation * Vector3.forward * cameraDistance) + (Vector3.up * cameraHeight);
-            mainCamera.transform.position = fallbackPos;
-            mainCamera.transform.LookAt(ballPos + Vector3.up * 0.5f);
+            currentLookAtPoint = Vector3.Lerp(currentLookAtPoint, lockedPosition + Vector3.up * 0.2f, lookAtSmoothSpeed * Time.deltaTime);
+            mainCamera.transform.LookAt(currentLookAtPoint);
         }
     }
 
@@ -194,42 +274,33 @@ public class Shoot : MonoBehaviour
                 ballRigidbody.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             }
         }
-        else if (mainCamera != null)
-        {
-            yaw = mainCamera.transform.eulerAngles.y;
-        }
     }
 
     private Transform FindNearestTarget()
     {
         TargetJolen[] targets = Object.FindObjectsByType<TargetJolen>(FindObjectsSortMode.None);
+        int requiredOrder = (JolenGameManager.Instance != null) ? JolenGameManager.Instance.GetCurrentRequiredIndex() : 1;
+
+        foreach (var t in targets)
+        {
+            if (t != null && t.gameObject.activeInHierarchy && t.targetIndex == requiredOrder)
+            {
+                return t.transform;
+            }
+        }
+
         Transform closest = null;
         float shortestDist = float.MaxValue;
         Vector3 origin = ballRigidbody != null ? ballRigidbody.transform.position : transform.position;
 
         foreach (var t in targets)
         {
-            if (t == null) continue;
+            if (t == null || !t.gameObject.activeInHierarchy) continue;
             float dist = Vector3.Distance(origin, t.transform.position);
             if (dist < shortestDist)
             {
                 shortestDist = dist;
                 closest = t.transform;
-            }
-        }
-
-        if (closest == null)
-        {
-            GameObject[] tagged = GameObject.FindGameObjectsWithTag(targetTag);
-            foreach (var go in tagged)
-            {
-                if (go == null) continue;
-                float dist = Vector3.Distance(origin, go.transform.position);
-                if (dist < shortestDist)
-                {
-                    shortestDist = dist;
-                    closest = go.transform;
-                }
             }
         }
 
@@ -262,7 +333,8 @@ public class Shoot : MonoBehaviour
                 isShot = false;
                 stopTimer = 0f;
 
-                FaceNearestTarget();
+                shouldFocusTarget = false;
+                focusTargetTimer = 0f;
             }
         }
         else
@@ -290,6 +362,7 @@ public class Shoot : MonoBehaviour
         lineRenderer.positionCount = 0;
         isShot = true;
         stopTimer = 0f;
+        shouldFocusTarget = false;
     }
 
     private void DrawTrajectory(Vector3 startPos, Vector3 startVelocity)
@@ -330,6 +403,12 @@ public class Shoot : MonoBehaviour
         {
             legacyText.text = textValue;
         }
+    }
+
+    public void TriggerRoundOverview()
+    {
+        isInitialOverview = true;
+        initialOverviewTimer = 0f;
     }
 
     public void ResetToOrigin(Vector3 resetPosition)

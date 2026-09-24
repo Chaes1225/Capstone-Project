@@ -3,25 +3,43 @@ using TMPro;
 
 public class TargetJolen : MonoBehaviour
 {
+    [Header("Sequence & Color Settings")]
+    public int targetIndex = 1; // 1 = Unang tatamaan, 2 = Pangalawa, etc.
+    [SerializeField] private MeshRenderer meshRenderer;
+
     [Header("UI Display")]
     [SerializeField] private TextMeshPro angleText;
     [SerializeField] private Vector3 textOffset = new Vector3(0f, 0.85f, 0f);
 
     [Header("Score & Hit Settings")]
     [SerializeField] private int pointsOnHit = 100;
-    [SerializeField] private GameObject hitEffectPrefab; // Optional: Particle or pop effect
+    [SerializeField] private GameObject hitEffectPrefab;
     [SerializeField] private string playerTag = "Player";
 
     private Transform playerBall;
     private Camera mainCamera;
     private bool isDestroyed = false;
 
-    public void SetupTarget(Transform playerTransform, Camera cam)
+    public void SetupTarget(Transform playerTransform, Camera cam, int orderNumber, Color targetColor)
     {
         playerBall = playerTransform;
         mainCamera = cam;
+        targetIndex = orderNumber;
 
         if (mainCamera == null) mainCamera = Camera.main;
+
+        // Palitan ang kulay ng jolen
+        if (meshRenderer == null) meshRenderer = GetComponent<MeshRenderer>();
+        if (meshRenderer != null)
+        {
+            meshRenderer.material.color = targetColor;
+        }
+
+        // Ilista sa GameManager
+        if (JolenGameManager.Instance != null)
+        {
+            JolenGameManager.Instance.RegisterTarget();
+        }
 
         UpdateAngleDisplay();
     }
@@ -45,10 +63,9 @@ public class TargetJolen : MonoBehaviour
     {
         if (isDestroyed) return;
 
-        // Check if hit by the player's jolen
         if (collision.gameObject.CompareTag(playerTag) || collision.gameObject.GetComponent<Shoot>() != null)
         {
-            HitTarget();
+            CheckHitSequence();
         }
     }
 
@@ -56,10 +73,22 @@ public class TargetJolen : MonoBehaviour
     {
         if (isDestroyed) return;
 
-        // Supports trigger colliders as well
         if (other.CompareTag(playerTag) || other.GetComponent<Shoot>() != null)
         {
+            CheckHitSequence();
+        }
+    }
+
+    private void CheckHitSequence()
+    {
+        // Titingnan sa GameManager kung ito na ang tamang turn na tamaan
+        if (JolenGameManager.Instance != null && JolenGameManager.Instance.GetCurrentRequiredIndex() == targetIndex)
+        {
             HitTarget();
+        }
+        else
+        {
+            Debug.Log($"Maling target! Ang kailangang tamaan ay Target #{JolenGameManager.Instance.GetCurrentRequiredIndex()}!");
         }
     }
 
@@ -67,10 +96,9 @@ public class TargetJolen : MonoBehaviour
     {
         isDestroyed = true;
 
-        // Use JolenGameManager instead of GameManager
         if (JolenGameManager.Instance != null)
         {
-            JolenGameManager.Instance.AddScore(pointsOnHit);
+            JolenGameManager.Instance.TargetDestroyed(pointsOnHit);
         }
 
         if (hitEffectPrefab != null)
@@ -96,7 +124,8 @@ public class TargetJolen : MonoBehaviour
         float gravity = Mathf.Abs(Physics.gravity.y);
         float requiredPitch = CalculateRequiredPitchAngle(launchSpeed, horizontalDistance, heightDifference, gravity);
 
-        angleText.text = $"Aim: {requiredYaw:F1}°\nArc: {requiredPitch:F1}°";
+        // Ipinapakita ang Order Number kasama ang Angle
+        angleText.text = $"#{targetIndex} [Target]\nAim: {requiredYaw:F1}°\nArc: {requiredPitch:F1}°";
     }
 
     private float CalculateRequiredPitchAngle(float v, float x, float y, float g)

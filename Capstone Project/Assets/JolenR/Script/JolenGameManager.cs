@@ -9,6 +9,7 @@ public class JolenGameManager : MonoBehaviour
     [Header("Score & Round UI")]
     [SerializeField] private TextMeshProUGUI scoreText;
     [SerializeField] private TextMeshProUGUI roundText;
+    [SerializeField] private TextMeshProUGUI targetOrderText; // Halimbawa: "Hit Target: #1 (Red)"
     [SerializeField] private string scorePrefix = "Score: ";
 
     [Header("Next Level Panel")]
@@ -23,6 +24,7 @@ public class JolenGameManager : MonoBehaviour
     private int currentScore = 0;
     private int currentRound = 1;
     private int activeTargetCount = 0;
+    private int currentRequiredIndex = 1; // Nagsisimula sa #1
 
     private void Awake()
     {
@@ -47,12 +49,16 @@ public class JolenGameManager : MonoBehaviour
         UpdateScoreUI();
     }
 
+    public int GetCurrentRequiredIndex()
+    {
+        return currentRequiredIndex;
+    }
+
     public void RegisterTarget()
     {
         activeTargetCount++;
     }
 
-    // Resolves CS1061 for Target Jolen.cs
     public void AddScore(int points)
     {
         TargetDestroyed(points);
@@ -62,7 +68,17 @@ public class JolenGameManager : MonoBehaviour
     {
         currentScore += points;
         activeTargetCount--;
+
+        // Lilipat na sa kasunod na numero
+        currentRequiredIndex++;
+
         UpdateScoreUI();
+
+        // Kusa nang haharap ang camera at player sa susunod na numero
+        if (playerShoot != null)
+        {
+            playerShoot.FaceNearestTarget();
+        }
 
         if (activeTargetCount <= 0)
         {
@@ -84,15 +100,13 @@ public class JolenGameManager : MonoBehaviour
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-
-        Time.timeScale = 0f;
     }
 
     public void StartNextLevel()
     {
-        Time.timeScale = 1f;
-
         currentRound++;
+        currentRequiredIndex = 1; // Reset sa #1 para sa bagong round
+
         if (nextLevelPanel != null)
         {
             nextLevelPanel.SetActive(false);
@@ -123,6 +137,11 @@ public class JolenGameManager : MonoBehaviour
         if (roundText != null)
         {
             roundText.text = $"Round: {currentRound}";
+        }
+
+        if (targetOrderText != null)
+        {
+            targetOrderText.text = $"Next Target: #{currentRequiredIndex}";
         }
     }
 }
