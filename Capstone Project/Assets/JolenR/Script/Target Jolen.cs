@@ -4,7 +4,7 @@ using TMPro;
 public class TargetJolen : MonoBehaviour
 {
     [Header("Sequence & Color Settings")]
-    public int targetIndex = 1; // 1 = Unang tatamaan, 2 = Pangalawa, etc.
+    public int targetIndex = 1;
     [SerializeField] private MeshRenderer meshRenderer;
 
     [Header("UI Display")]
@@ -18,24 +18,36 @@ public class TargetJolen : MonoBehaviour
 
     private Transform playerBall;
     private Camera mainCamera;
+    private Rigidbody rb;
+    private Vector3 initialPosition; // Lock position para hindi tumalsik sa labas
     private bool isDestroyed = false;
+    private float wrongHitCooldown = 0f;
+
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody>();
+        if (rb != null)
+        {
+            // I-lock ang posisyon para kahit mabigat ang bumangga, hindi ito lilipad palabas ng mapa
+            rb.isKinematic = true;
+        }
+    }
 
     public void SetupTarget(Transform playerTransform, Camera cam, int orderNumber, Color targetColor)
     {
         playerBall = playerTransform;
         mainCamera = cam;
         targetIndex = orderNumber;
+        initialPosition = transform.position; // Itala ang orihinal na pwesto sa sahig
 
         if (mainCamera == null) mainCamera = Camera.main;
 
-        // Palitan ang kulay ng jolen
         if (meshRenderer == null) meshRenderer = GetComponent<MeshRenderer>();
         if (meshRenderer != null)
         {
             meshRenderer.material.color = targetColor;
         }
 
-        // Ilista sa GameManager
         if (JolenGameManager.Instance != null)
         {
             JolenGameManager.Instance.RegisterTarget();
@@ -46,8 +58,29 @@ public class TargetJolen : MonoBehaviour
 
     private void Update()
     {
-        if (playerBall == null || isDestroyed) return;
-        UpdateAngleDisplay();
+        if (wrongHitCooldown > 0f)
+        {
+            wrongHitCooldown -= Time.deltaTime;
+        }
+
+        if (isDestroyed) return;
+
+        // SIGURADUHING HINDI NALALAGLAG O LUMULUBOG SA SAHIG:
+        // Kung sakaling may impact na nagtulak sa kanya pababa o palabas, ibalik sa posisyon
+        if (transform.position.y < initialPosition.y - 0.5f || Vector3.Distance(transform.position, initialPosition) > 1.5f)
+        {
+            transform.position = initialPosition;
+            if (rb != null)
+            {
+                rb.velocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+        }
+
+        if (playerBall != null)
+        {
+            UpdateAngleDisplay();
+        }
     }
 
     private void LateUpdate()
@@ -65,7 +98,8 @@ public class TargetJolen : MonoBehaviour
 
         if (collision.gameObject.CompareTag(playerTag) || collision.gameObject.GetComponent<Shoot>() != null)
         {
-            CheckHitSequence();
+            Shoot shooter = collision.gameObject.GetComponent<Shoot>();
+            CheckHitSequence(shooter, collision.rigidbody);
         }
     }
 
@@ -75,20 +109,55 @@ public class TargetJolen : MonoBehaviour
 
         if (other.CompareTag(playerTag) || other.GetComponent<Shoot>() != null)
         {
-            CheckHitSequence();
+            Shoot shooter = other.GetComponent<Shoot>();
+            CheckHitSequence(shooter, other.attachedRigidbody);
         }
     }
 
-    private void CheckHitSequence()
+    private void CheckHitSequence(Shoot shooter, Rigidbody playerRb)
     {
-        // Titingnan sa GameManager kung ito na ang tamang turn na tamaan
-        if (JolenGameManager.Instance != null && JolenGameManager.Instance.GetCurrentRequiredIndex() == targetIndex)
+        int requiredIndex = (JolenGameManager.Instance != null) ? JolenGameManager.Instance.GetCurrentRequiredIndex() : 1;
+
+        // 1. TAMANG TARGET: Dito lang puwedeng mawala ang target
+        if (targetIndex == requiredIndex)
         {
+            if (shooter != null)
+            {
+                shooter.OnTargetHitSuccess();
+            }
             HitTarget();
         }
         else
         {
-            Debug.Log($"Maling target! Ang kailangang tamaan ay Target #{JolenGameManager.Instance.GetCurrentRequiredIndex()}!");
+            // 2. MALING TARGET: Hinding-hindi mawawala!
+            if (wrongHitCooldown <= 0f)
+            {
+                wrongHitCooldown = 1.0f;
+
+                Debug.LogWarning($"Maling bola #{targetIndex}! Nanatili sa pwesto at lalong bumigat ang jolen mo.");
+
+                if (shooter != null)
+                {
+                    shooter.IncreaseWeightPenalty();
+                }
+
+                if (JolenGameManager.Instance != null)
+                {
+                    JolenGameManager.Instance.AddScore(-50);
+                }
+
+                // Patalbugin pabalik ang mabigat na player ball para hindi sumiksik sa loob ng target
+                if (playerRb != null)
+                {
+                    Vector3 bounceDirection = (playerRb.position - transform.position).normalized;
+                    bounceDirection.y = 0.1f;
+                    playerRb.velocity = Vector3.zero; // pigilan ang baon
+                    playerRb.AddForce(bounceDirection * 7f, ForceMode.Impulse);
+                }
+            }
+
+            // Manatili sa orihinal na posisyon
+            transform.position = initialPosition;
         }
     }
 
@@ -96,14 +165,15 @@ public class TargetJolen : MonoBehaviour
     {
         isDestroyed = true;
 
-        if (JolenGameManager.Instance != null)
-        {
-            JolenGameManager.Instance.TargetDestroyed(pointsOnHit);
-        }
-
         if (hitEffectPrefab != null)
         {
             Instantiate(hitEffectPrefab, transform.position, Quaternion.identity);
+        }
+
+        // TATAWAGIN ANG GAMEMANAGER (Doon mag-ti-trigger ang SlowMo kapag huli na ito)
+        if (JolenGameManager.Instance != null)
+        {
+            JolenGameManager.Instance.TargetDestroyed(pointsOnHit);
         }
 
         Destroy(gameObject);
@@ -124,8 +194,7 @@ public class TargetJolen : MonoBehaviour
         float gravity = Mathf.Abs(Physics.gravity.y);
         float requiredPitch = CalculateRequiredPitchAngle(launchSpeed, horizontalDistance, heightDifference, gravity);
 
-        // Ipinapakita ang Order Number kasama ang Angle
-        angleText.text = $"#{targetIndex} [Target]\nAim: {requiredYaw:F1}°\nArc: {requiredPitch:F1}°";
+        angleText.text = $"#{targetIndex}\nAim: {requiredYaw:F1}°\nArc: {requiredPitch:F1}°";
     }
 
     private float CalculateRequiredPitchAngle(float v, float x, float y, float g)
