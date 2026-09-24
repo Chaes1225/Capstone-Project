@@ -15,6 +15,9 @@ public class MainMenuManager : MonoBehaviour
     [Tooltip("Drag the GameObject holding your HubManager script here")]
     public HubManager mapHubManager;
 
+    [Header("Spawner Reference")]
+    public CharacterSpawner mapCharacterSpawner;
+
     private void Start()
     {
         ShowTitleScreen();
@@ -96,6 +99,12 @@ public class MainMenuManager : MonoBehaviour
     {
         PlayerPrefs.SetInt("SelectedCharacterID", currentCharacterIndex);
         PlayerPrefs.Save();
+
+        // NEW: Tell the Spawner to generate the model right now!
+        if (mapCharacterSpawner != null)
+        {
+            mapCharacterSpawner.SpawnSelectedCharacter();
+        }
         GoToMaps();
     }
 

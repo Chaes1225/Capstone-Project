@@ -78,7 +78,8 @@ public class GameManagerTirador : MonoBehaviour
             finalPolaroidScale = polaroidContainer.localScale;
             finalPolaroidRotation = polaroidContainer.localRotation;
         }
-
+        highestUnlockedLevel = PlayerPrefs.GetInt("TiradorUnlockedLevel", 0);
+        Debug.Log("<color=green>SCENE LOADED: Fetched highest unlocked level from save file: " + highestUnlockedLevel + "</color>");
         OpenLevelMenu();
     }
 
@@ -96,7 +97,7 @@ public class GameManagerTirador : MonoBehaviour
         Cursor.visible = true;
 
         Time.timeScale = 0f; // Pause the 3D world
-        highestUnlockedLevel = PlayerPrefs.GetInt("TiradorlockedLevel", 0);
+        highestUnlockedLevel = PlayerPrefs.GetInt("TiradorUnlockedLevel", 0);
         
         for(int i = 0; i < levelPlayButton.Length; i++)
         {
@@ -129,11 +130,13 @@ public class GameManagerTirador : MonoBehaviour
 
     private void LevelComplete()
     {
-        if(currentLevelIndex >= highestUnlockedLevel)
+        Debug.Log("<color=yellow>LEVEL COMPLETE! Current Level Index: " + currentLevelIndex + " | Highest Unlocked Before Save: " + highestUnlockedLevel + "</color>");
+        if (currentLevelIndex >= highestUnlockedLevel)
         {
             highestUnlockedLevel = currentLevelIndex + 1;
             PlayerPrefs.SetInt("TiradorUnlockedLevel", highestUnlockedLevel);
             PlayerPrefs.Save();
+            Debug.Log("<color=cyan>NEW PROGRESS SAVED! We successfully wrote Level " + highestUnlockedLevel + " to PlayerPrefs.</color>");
         }
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
