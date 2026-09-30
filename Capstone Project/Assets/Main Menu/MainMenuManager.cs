@@ -15,6 +15,9 @@ public class MainMenuManager : MonoBehaviour
     [Tooltip("Drag the GameObject holding your HubManager script here")]
     public HubManager mapHubManager;
 
+    [Header("Spawner Reference")]
+    public CharacterSpawner mapCharacterSpawner; // NEW: Added this back!
+
     private void Start()
     {
         ShowTitleScreen();
@@ -28,9 +31,8 @@ public class MainMenuManager : MonoBehaviour
         mapHubManager.MAPS.SetActive(false);
         mapHubManager.playerCapsule.gameObject.SetActive(false);
 
-        ToggleAllCharacters(false); // Hide carousel characters on the title screen
+        ToggleAllCharacters(false);
 
-        // Turn off the 3D map interactions
         if (mapHubManager != null) mapHubManager.enabled = false;
     }
 
@@ -39,22 +41,20 @@ public class MainMenuManager : MonoBehaviour
         titleScreenPanel.SetActive(false);
         characterSelectionPanel.SetActive(true);
 
-        mapHubManager.MAPS.SetActive(false); // Ensure map is hidden
-        mapHubManager.playerCapsule.gameObject.SetActive(false); // Ensure map player is hidden
+        mapHubManager.MAPS.SetActive(false);
+        mapHubManager.playerCapsule.gameObject.SetActive(false);
 
-        UpdateCharacterDisplay(); // Show the currently selected character from the array
+        UpdateCharacterDisplay();
 
         if (mapHubManager != null) mapHubManager.enabled = false;
     }
-
-    // --- CAROUSEL LOGIC ---
 
     public void NextCharacter()
     {
         currentCharacterIndex++;
         if (currentCharacterIndex >= characterModels.Length)
         {
-            currentCharacterIndex = 0; // Loop back to the start
+            currentCharacterIndex = 0;
         }
         UpdateCharacterDisplay();
     }
@@ -64,16 +64,15 @@ public class MainMenuManager : MonoBehaviour
         currentCharacterIndex--;
         if (currentCharacterIndex < 0)
         {
-            currentCharacterIndex = characterModels.Length - 1; // Loop to the end
+            currentCharacterIndex = characterModels.Length - 1;
         }
         UpdateCharacterDisplay();
     }
 
     private void UpdateCharacterDisplay()
     {
-        ToggleAllCharacters(false); // Turn them all off first
+        ToggleAllCharacters(false);
 
-        // Turn on only the currently selected one
         if (characterModels.Length > 0 && characterModels[currentCharacterIndex] != null)
         {
             characterModels[currentCharacterIndex].SetActive(true);
@@ -91,27 +90,30 @@ public class MainMenuManager : MonoBehaviour
         }
     }
 
-    // Triggered by the central "Play" button in the character select screen
     public void SelectAndPlay()
     {
         PlayerPrefs.SetInt("SelectedCharacterID", currentCharacterIndex);
         PlayerPrefs.Save();
+
+        // NEW: Tell the spawner to instantiate the model on the map!
+        if (mapCharacterSpawner != null)
+        {
+            mapCharacterSpawner.SpawnSelectedCharacter();
+        }
+
         GoToMaps();
     }
-
-    // --- STANDARD FLOW ---
 
     public void GoToMaps()
     {
         titleScreenPanel.SetActive(false);
         characterSelectionPanel.SetActive(false);
 
-        ToggleAllCharacters(false); // Hide the selection models so they don't block the map view
+        ToggleAllCharacters(false);
 
         mapHubManager.MAPS.SetActive(true);
         mapHubManager.playerCapsule.gameObject.SetActive(true);
 
-        // Turn the 3D map interactions back on!
         if (mapHubManager != null) mapHubManager.enabled = true;
     }
 
