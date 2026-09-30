@@ -246,9 +246,9 @@ MonoBehaviour:
   playerController: {fileID: 714344659}
   spawnOnAwake: 1
   characterVisualPrefabs:
-  - {fileID: 1720443834895328418, guid: fe552f4801c2de549abfe94d530b6427, type: 3}
-  - {fileID: 5751843145501373835, guid: 678446a1636b75a4f93ee08f064182a6, type: 3}
-  - {fileID: 5826069297454905334, guid: 6449416668b76984dbb73967e79b25e1, type: 3}
+  - {fileID: 6196072449887026796, guid: 412dd601742365749ac0032b648e4596, type: 3}
+  - {fileID: 6196072449887026796, guid: 4a090cfbfce3c5045a1c23eca4bcf503, type: 3}
+  - {fileID: 6196072449887026796, guid: acc27d703037e674ba7192f18b0baeeb, type: 3}
 --- !u!4 &26305938
 Transform:
   m_ObjectHideFlags: 0
