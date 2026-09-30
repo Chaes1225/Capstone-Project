@@ -7,11 +7,13 @@ TagManager:
   - Target
   - Ammo
   - MapSquare
+  - Floor
+  - FxTemporaire
   layers:
   - Default
   - TransparentFX
   - Ignore Raycast
-  - 
+  - Obstacle
   - Water
   - UI
   - Player
