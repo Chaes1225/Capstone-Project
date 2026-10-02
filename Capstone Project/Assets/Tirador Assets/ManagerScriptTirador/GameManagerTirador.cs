@@ -36,6 +36,10 @@ public class GameManagerTirador : MonoBehaviour
     public GameObject levelSelectionPanel;
     public GameObject playerObject;
 
+    [Header("Tutorial System")]
+    public TutorialManager level1Tutorial;
+
+
     [Header("Prefabs")]
     public GameObject targetPrefab;
     public GameObject[] ammoPrefabs;
@@ -110,7 +114,17 @@ public class GameManagerTirador : MonoBehaviour
     {
         levelSelectionPanel.SetActive(false);   
         playerObject.SetActive(true);
-        currentLevelIndex = levelIndex;     
+        currentLevelIndex = levelIndex;
+
+        // NEW: Check if they selected Level 1 (Index 0 is Level 1)
+        if (currentLevelIndex == 0)
+        {
+            if (level1Tutorial != null)
+            {
+                level1Tutorial.StartTutorialSequence();
+            }
+        }
+
         LoadLevel(currentLevelIndex);
     }
     public void TargetHit()

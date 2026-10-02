@@ -25,7 +25,7 @@ public class PlayerShoot : MonoBehaviour
     [Header("Inventory")]
     // NEW: Keeps track of what is currently loaded
     [SerializeField] private AmmoData currentAmmo;
-    [SerializeField] private int ammoCount = 0; // Starts with 0 ammo
+    [SerializeField] public int ammoCount = 0; // Starts with 0 ammo
 
     private float currentForce;
     private bool isCharging = false;
