@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using TMPro;
 using System.Collections;
 
 [System.Serializable]
@@ -17,11 +18,19 @@ public class LevelData
     public Transform ammoSpawnAreaCenter;
     public float ammoSpawnRadius = 30f;
     public int amountOfAmmoToSpawn = 15;
+
+    [Header("Time Constraints")]
+    public bool isTimedLevel;
+    public float timeLimitInSeconds = 45f;
 }
 
 public class GameManagerTirador : MonoBehaviour
 {
     public static GameManagerTirador Instance;
+
+    public TextMeshProUGUI timerText;
+    private float currentTimer;
+    private bool isTimerRunning = false;
 
     [Header("Level Configuration")]
     public LevelData[] levels;
@@ -44,12 +53,21 @@ public class GameManagerTirador : MonoBehaviour
     public GameObject targetPrefab;
     public GameObject[] ammoPrefabs;
 
+    [Header("HUD Elements")]
+    public TextMeshProUGUI missionTrackerText;
+
     [Header("UI & Fancade Win Panel")]
     public GameObject winPanel;
     public Camera mainCamera;
     public RawImage snapshotRawImage;
     public int snapshotWidth = 1024;
     public int snapshotHeight = 768;
+
+    [Header("Failure UI")]
+    public GameObject failedPanel;
+
+    [Header("Pause Menu")]
+    public GameObject pausePanel;
 
     [Header("Flash & Animation Effect")]
     public Image cameraFlashImage;
@@ -69,6 +87,37 @@ public class GameManagerTirador : MonoBehaviour
     {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
+    }
+
+    private void Update()
+    {
+        if (!levelSelectionPanel.activeSelf)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (pausePanel.activeSelf)
+                {
+                    ResumeGame();
+                }
+                else
+                {
+                    PauseGame();
+                }
+            }
+        }else if (levelSelectionPanel.activeSelf)pausePanel.SetActive(false);
+
+        if (isTimerRunning && Time.timeScale > 0)
+        {
+            currentTimer -= Time.deltaTime;
+            timerText.text = Mathf.CeilToInt(currentTimer).ToString("00") + "s";
+
+            if (currentTimer <= 0)
+            {
+                currentTimer = 0;
+                timerText.text = "00s";
+                LevelFailed(); // Trigger the failure sequence
+            }
+        }
     }
 
     void Start()
@@ -127,10 +176,48 @@ public class GameManagerTirador : MonoBehaviour
 
         LoadLevel(currentLevelIndex);
     }
+
+    private void UpdateMissionTracker()
+    {
+        if (missionTrackerText != null)
+        {
+            int targetsNeeded = levels[currentLevelIndex].targetsNeededToWin;
+            missionTrackerText.text = "Targets: " + currentScore + " / " + targetsNeeded;
+        }
+    }
+
+    public void StartFestivalTimer(float seconds)
+    {
+        currentTimer = seconds;
+        isTimerRunning = true;
+        if (timerText != null) timerText.gameObject.SetActive(true);
+    }
+
+    // Called by your Top-Right HUD Pause Button or hitting the 'Escape' key
+    public void PauseGame()
+    {
+        pausePanel.SetActive(true);
+        Time.timeScale = 0f; // Freezes all physics and movement in the 3D world
+
+        // Show the mouse so they can click the menu buttons
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    // Called by the "Resume" button on the Pause Panel
+    public void ResumeGame()
+    {
+        pausePanel.SetActive(false);
+        Time.timeScale = 1f; // Resumes game time
+
+        // Hide the mouse cursor again for gameplay (Adjust if your game doesn't lock the cursor)
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+    }
     public void TargetHit()
     {
         currentScore++;
-
+        UpdateMissionTracker();
         if (currentScore >= levels[currentLevelIndex].targetsNeededToWin)
         {
             LevelComplete();
@@ -263,6 +350,17 @@ public class GameManagerTirador : MonoBehaviour
         }
     }
 
+    public void LevelFailed()
+    {
+        isTimerRunning = false;
+        failedPanel.SetActive(true);
+        Time.timeScale = 0f; // Freeze the world
+
+        // Show the mouse so they can click the retry buttons
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
     public void Button_Continue()
     {
         Time.timeScale = 1f;
@@ -299,7 +397,10 @@ public class GameManagerTirador : MonoBehaviour
         levels[index].layoutParent.SetActive(true);
 
         currentScore = 0;
+
+        UpdateMissionTracker();
         winPanel.SetActive(false);
+        if (failedPanel != null) failedPanel.SetActive(false);
         if (cameraFlashImage != null) cameraFlashImage.gameObject.SetActive(false);
 
         Cursor.lockState = CursorLockMode.Locked;
@@ -307,6 +408,20 @@ public class GameManagerTirador : MonoBehaviour
 
         SpawnTarget();
         RespawnAmmo();
+
+        if (levels[index].isTimedLevel)
+        {
+            currentTimer = levels[index].timeLimitInSeconds;
+            timerText.gameObject.SetActive(true);
+            isTimerRunning = true;
+        }
+        else
+        {
+            timerText.gameObject.SetActive(false);
+            isTimerRunning = false;
+        }
+
+        
     }
 
     private void SpawnTarget()
@@ -316,6 +431,15 @@ public class GameManagerTirador : MonoBehaviour
         if (points.Length == 0) return;
         Transform randomPoint = points[Random.Range(0, points.Length)];
         Instantiate(targetPrefab, randomPoint.position, randomPoint.rotation);
+    }
+
+    public void FriendlyTargetHit(int penalty)
+    {
+        currentScore -= penalty;
+        if (currentScore < 0) currentScore = 0;
+
+        UpdateMissionTracker();
+        Debug.Log("<color=red>FRIENDLY HIT! Penalty deducted. Score: " + currentScore + "</color>");
     }
 
     private void RespawnAmmo()

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 public class PlayerShoot : MonoBehaviour
 {
@@ -10,10 +11,13 @@ public class PlayerShoot : MonoBehaviour
     [SerializeField] private Camera mainCamera;
     [SerializeField] private Slider forceBar;
 
+    [Header("HUD Elements")]
+    public TextMeshProUGUI angleText;
+
     [Header("Slingshot Settings")]
     [SerializeField] private float minForce = 10f;
     [SerializeField] private float maxForce = 40f;
-    [SerializeField] private float chargeSpeed = 15f;
+    [SerializeField] private float chargeSpeed = 2f; // Adjusted for PingPong (lower is better, e.g., 2 or 3)
     [SerializeField] private float upwardArc = 2f;
 
     [Header("Trajectory Visuals")]
@@ -23,12 +27,17 @@ public class PlayerShoot : MonoBehaviour
     [SerializeField] private LayerMask trajectoryCollisionMask;
 
     [Header("Inventory")]
-    // NEW: Keeps track of what is currently loaded
     [SerializeField] private AmmoData currentAmmo;
-    [SerializeField] public int ammoCount = 0; // Starts with 0 ammo
+    [SerializeField] public int ammoCount = 0;
+
+    [Header("Level 1: Power-Up State")]
+    public bool isScattershotActive = false;
+    [SerializeField] private float spreadAngle = 12f;
+    private Coroutine scattershotCoroutine;
 
     private float currentForce;
     private bool isCharging = false;
+    private float chargeTimer = 0f; // NEW: Tracks the ping-pong timing
 
     void Start()
     {
@@ -45,7 +54,6 @@ public class PlayerShoot : MonoBehaviour
         if (trajectoryLine != null) trajectoryLine.enabled = false;
     }
 
-    // NEW: Called by the AmmoPickup script when you walk over an item
     public void LoadAmmo(AmmoData pickedUpAmmo)
     {
         currentAmmo = pickedUpAmmo;
@@ -55,14 +63,26 @@ public class PlayerShoot : MonoBehaviour
 
     void Update()
     {
-        // NEW: Don't allow shooting if there is no ammo
         if (ammoCount <= 0 || currentAmmo == null) return;
 
         AimFirePoint();
 
+        if (angleText != null)
+        {
+            // Unity rotations go from 0 to 360. We convert this to a standard -90 to 90 format.
+            float pitch = firePoint.eulerAngles.x;
+            if (pitch > 180f) pitch -= 360f;
+
+            // Invert it so aiming UP is a positive number, and DOWN is negative
+            float displayAngle = -pitch;
+
+            angleText.text = Mathf.RoundToInt(displayAngle) + "°";
+        }
+
         if (Input.GetMouseButtonDown(0))
         {
             isCharging = true;
+            chargeTimer = 0f; // Reset the timer on click
             currentForce = minForce;
 
             if (forceBar != null)
@@ -76,8 +96,12 @@ public class PlayerShoot : MonoBehaviour
 
         if (Input.GetMouseButton(0) && isCharging)
         {
-            currentForce += chargeSpeed * Time.deltaTime;
-            currentForce = Mathf.Clamp(currentForce, minForce, maxForce);
+            // NEW: PingPong logic to make the bar fill up and then empty back out smoothly
+            chargeTimer += Time.deltaTime * chargeSpeed;
+            float fillPercentage = Mathf.PingPong(chargeTimer, 1f);
+
+            // Map that percentage (0 to 1) to your actual shooting force (10 to 40)
+            currentForce = Mathf.Lerp(minForce, maxForce, fillPercentage);
 
             if (forceBar != null) forceBar.value = currentForce;
 
@@ -96,7 +120,6 @@ public class PlayerShoot : MonoBehaviour
 
     private void AimFirePoint()
     {
-        // (Keep your existing AimFirePoint logic here)
         Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         Vector3 targetPoint;
 
@@ -119,7 +142,6 @@ public class PlayerShoot : MonoBehaviour
         Vector3 startPosition = firePoint.position;
         Vector3 forceVector = (firePoint.forward * forceToApply) + (firePoint.up * upwardArc);
 
-        // UPDATED: Now divides force by the custom mass of the loaded ammo!
         Vector3 initialVelocity = forceVector / currentAmmo.mass;
 
         trajectoryLine.positionCount = trajectoryPointCount;
@@ -148,32 +170,58 @@ public class PlayerShoot : MonoBehaviour
 
     private void Shoot(float forceToApply)
     {
-        // UPDATED: Spawns the specific prefab linked to the currently loaded ammo
-        GameObject newBullet = Instantiate(currentAmmo.ammoPrefab, firePoint.position, firePoint.rotation);
-        Rigidbody rb = newBullet.GetComponent<Rigidbody>();
-
-        if (rb != null)
+        if (isScattershotActive)
         {
-            // IMPORTANT: Sync the Rigidbody's mass to our ScriptableObject's mass so they match perfectly
-            rb.mass = currentAmmo.mass;
-
-            Vector3 forceDirection = (firePoint.forward * forceToApply) + (firePoint.up * upwardArc);
-            rb.AddForce(forceDirection, ForceMode.Impulse);
+            // Center shot, Left (-spreadAngle), Right (+spreadAngle)
+            FireSingleBullet(forceToApply, 0f);
+            FireSingleBullet(forceToApply, -spreadAngle);
+            FireSingleBullet(forceToApply, spreadAngle);
+        }
+        else
+        {
+            FireSingleBullet(forceToApply, 0f);
         }
 
-        Destroy(newBullet, 5f);
-
-        // NEW: Deduct ammo after shooting
         ammoCount--;
 
-        if(AmmoHUDManager.Instance != null)
+        if (AmmoHUDManager.Instance != null)
         {
             AmmoHUDManager.Instance.RemoveAmmoIcon();
         }
 
         if (ammoCount <= 0)
         {
-            currentAmmo = null; // Clear the chamber if out of ammo
+            currentAmmo = null;
         }
+    }
+
+    private void FireSingleBullet(float forceToApply, float angleOffset)
+    {
+        Quaternion bulletRotation = firePoint.rotation * Quaternion.Euler(0f, angleOffset, 0f);
+        GameObject newBullet = Instantiate(currentAmmo.ammoPrefab, firePoint.position, bulletRotation);
+        Rigidbody rb = newBullet.GetComponent<Rigidbody>();
+
+        if (rb != null)
+        {
+            rb.mass = currentAmmo.mass;
+            Vector3 fireDir = bulletRotation * Vector3.forward;
+            Vector3 forceDirection = (fireDir * forceToApply) + (firePoint.up * upwardArc);
+            rb.AddForce(forceDirection, ForceMode.Impulse);
+        }
+
+        Destroy(newBullet, 5f);
+    }
+
+    public void ActivateScattershot(float duration)
+    {
+        if (scattershotCoroutine != null) StopCoroutine(scattershotCoroutine);
+        scattershotCoroutine = StartCoroutine(ScattershotRoutine(duration));
+    }
+
+    private IEnumerator ScattershotRoutine(float duration)
+    {
+        isScattershotActive = true;
+        yield return new WaitForSeconds(duration);
+        isScattershotActive = false;
     }
 }
