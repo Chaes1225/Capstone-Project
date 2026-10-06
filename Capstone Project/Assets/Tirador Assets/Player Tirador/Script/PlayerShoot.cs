@@ -35,6 +35,11 @@ public class PlayerShoot : MonoBehaviour
     [SerializeField] private float spreadAngle = 12f;
     private Coroutine scattershotCoroutine;
 
+    [Header("Level 2: Trajectory Beam Power-Up")]
+    public bool isTrajectoryBeamActive = false;
+    [SerializeField] private int maxBounces = 2;
+    private Coroutine trajectoryBeamCoroutine;
+
     private float currentForce;
     private bool isCharging = false;
     private float chargeTimer = 0f; // NEW: Tracks the ping-pong timing
@@ -137,11 +142,12 @@ public class PlayerShoot : MonoBehaviour
 
     private void DrawTrajectory(float forceToApply)
     {
-        if (trajectoryLine == null) return;
+        if (trajectoryLine == null || currentAmmo == null) return;
 
         Vector3 startPosition = firePoint.position;
         Vector3 forceVector = (firePoint.forward * forceToApply) + (firePoint.up * upwardArc);
 
+        // Calculate initial velocity based on loaded ammo mass
         Vector3 initialVelocity = forceVector / currentAmmo.mass;
 
         trajectoryLine.positionCount = trajectoryPointCount;
@@ -160,6 +166,40 @@ public class PlayerShoot : MonoBehaviour
             {
                 trajectoryLine.positionCount = i + 1;
                 trajectoryLine.SetPosition(i, hit.point);
+
+                // If the Trajectory Beam power-up is active, simulate and draw the bounce ricochet
+                if (isTrajectoryBeamActive)
+                {
+                    Vector3 reflectDir = Vector3.Reflect(direction.normalized, hit.normal);
+                    int extraPoints = 15;
+                    int currentCount = trajectoryLine.positionCount;
+                    trajectoryLine.positionCount = currentCount + extraPoints;
+
+                    Vector3 bounceStart = hit.point;
+                    // Approximate retained velocity after impact (~80% speed)
+                    Vector3 bounceVel = reflectDir * (initialVelocity.magnitude * 0.8f);
+
+                    Vector3 prevBouncePos = bounceStart;
+                    for (int b = 0; b < extraPoints; b++)
+                    {
+                        float bTime = (b + 1) * timeBetweenPoints;
+                        Vector3 bPos = bounceStart + (bounceVel * bTime) + (Physics.gravity * 0.5f * Mathf.Pow(bTime, 2));
+
+                        Vector3 bDir = bPos - prevBouncePos;
+                        float bDist = bDir.magnitude;
+
+                        // Stop ricochet line if it impacts a second surface
+                        if (Physics.Raycast(prevBouncePos, bDir.normalized, out RaycastHit secondHit, bDist, trajectoryCollisionMask))
+                        {
+                            trajectoryLine.positionCount = currentCount + b + 1;
+                            trajectoryLine.SetPosition(currentCount + b, secondHit.point);
+                            break;
+                        }
+
+                        trajectoryLine.SetPosition(currentCount + b, bPos);
+                        prevBouncePos = bPos;
+                    }
+                }
                 break;
             }
 
@@ -223,5 +263,18 @@ public class PlayerShoot : MonoBehaviour
         isScattershotActive = true;
         yield return new WaitForSeconds(duration);
         isScattershotActive = false;
+    }
+
+    public void ActivateTrajectoryBeam(float duration)
+    {
+        if (trajectoryBeamCoroutine != null) StopCoroutine(trajectoryBeamCoroutine);
+        trajectoryBeamCoroutine = StartCoroutine(TrajectoryBeamRoutine(duration));
+    }
+
+    private IEnumerator TrajectoryBeamRoutine(float duration)
+    {
+        isTrajectoryBeamActive = true;
+        yield return new WaitForSeconds(duration);
+        isTrajectoryBeamActive = false;
     }
 }
