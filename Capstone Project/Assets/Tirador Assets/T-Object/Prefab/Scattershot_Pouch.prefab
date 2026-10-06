@@ -119,5 +119,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   duration: 5
-  pickupEffect: {fileID: 0}
+  pickupEffect: {fileID: 8791802859087666345, guid: ae07f2a45f14a82428409cfe410e6002, type: 3}
   rotateSpeed: 60
+  ammoToGrant: {fileID: 11400000, guid: 2b653e0d8ee215941982252ca938d0c6, type: 2}
+  ammoAmount: 4

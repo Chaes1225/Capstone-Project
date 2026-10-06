@@ -35,7 +35,7 @@ public class GameManagerTirador : MonoBehaviour
     [Header("Level Configuration")]
     public LevelData[] levels;
     public int currentLevelIndex = 0;
-    private int currentScore = 0;
+    public int currentScore = 0;
 
     [Header("Level Progress")]
     public Button[] levelPlayButton;
@@ -46,7 +46,7 @@ public class GameManagerTirador : MonoBehaviour
     public GameObject playerObject;
 
     [Header("Tutorial System")]
-    public TutorialManager level1Tutorial;
+    public TutorialManagerTirador level1Tutorial;
 
 
     [Header("Prefabs")]
