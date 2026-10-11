@@ -156,6 +156,8 @@ MonoBehaviour:
   - levelName: Level_1
     layoutParent: {fileID: 64886555}
     targetsNeededToWin: 15
+    isTimedLevel: 0
+    timeLimitInSeconds: 45
     targetSpawnPoints:
     - {fileID: 2096447041}
     - {fileID: 2068745195}
@@ -174,11 +176,13 @@ MonoBehaviour:
     ammoSpawnAreaCenter: {fileID: 1452623341}
     ammoSpawnRadius: 9
     amountOfAmmoToSpawn: 20
-    isTimedLevel: 0
-    timeLimitInSeconds: 45
+    zones: []
+    currentZoneIndex: 0
   - levelName: Level_2(Trickshot_Alley)
     layoutParent: {fileID: 1784990874}
     targetsNeededToWin: 12
+    isTimedLevel: 1
+    timeLimitInSeconds: 120
     targetSpawnPoints:
     - {fileID: 1421241528}
     - {fileID: 1324728847}
@@ -195,18 +199,23 @@ MonoBehaviour:
     ammoSpawnAreaCenter: {fileID: 525750981}
     ammoSpawnRadius: 13
     amountOfAmmoToSpawn: 3
-    isTimedLevel: 1
-    timeLimitInSeconds: 120
+    zones:
+    - {fileID: 364443458}
+    - {fileID: 984508244}
+    - {fileID: 1615676764}
+    currentZoneIndex: 0
   - levelName: Level_3
     layoutParent: {fileID: 1949716462}
     targetsNeededToWin: 1
+    isTimedLevel: 1
+    timeLimitInSeconds: 45
     targetSpawnPoints:
     - {fileID: 1244222064}
     ammoSpawnAreaCenter: {fileID: 525750981}
     ammoSpawnRadius: 13
     amountOfAmmoToSpawn: 6
-    isTimedLevel: 1
-    timeLimitInSeconds: 45
+    zones: []
+    currentZoneIndex: 0
   currentLevelIndex: 0
   currentScore: 0
   levelPlayButton:

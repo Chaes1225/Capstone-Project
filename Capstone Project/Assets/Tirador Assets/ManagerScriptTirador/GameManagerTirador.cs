@@ -9,19 +9,20 @@ public class LevelData
 {
     public string levelName;
     public GameObject layoutParent;
-    public int targetsNeededToWin = 3;
-
-    [Header("Target Placement")]
+    public int targetsNeededToWin;
+    public bool isTimedLevel;
+    public float timeLimitInSeconds;
     public Transform[] targetSpawnPoints;
 
     [Header("Ammo Spawning")]
     public Transform ammoSpawnAreaCenter;
-    public float ammoSpawnRadius = 30f;
-    public int amountOfAmmoToSpawn = 15;
+    public float ammoSpawnRadius = 5f;
+    public int amountOfAmmoToSpawn = 5;
 
-    [Header("Time Constraints")]
-    public bool isTimedLevel;
-    public float timeLimitInSeconds = 45f;
+    [Header("Multi-Zone Progression")]
+    [Tooltip("Leave empty if the level is a single arena (like Level 5 & 6)")]
+    public GameObject[] zones;
+    [HideInInspector] public int currentZoneIndex = 0;
 }
 
 public class GameManagerTirador : MonoBehaviour
@@ -47,7 +48,6 @@ public class GameManagerTirador : MonoBehaviour
 
     [Header("Tutorial System")]
     public TutorialManagerTirador level1Tutorial;
-
 
     [Header("Prefabs")]
     public GameObject targetPrefab;
@@ -104,7 +104,11 @@ public class GameManagerTirador : MonoBehaviour
                     PauseGame();
                 }
             }
-        }else if (levelSelectionPanel.activeSelf)pausePanel.SetActive(false);
+        }
+        else if (levelSelectionPanel.activeSelf)
+        {
+            pausePanel.SetActive(false);
+        }
 
         if (isTimerRunning && Time.timeScale > 0)
         {
@@ -131,6 +135,7 @@ public class GameManagerTirador : MonoBehaviour
             finalPolaroidScale = polaroidContainer.localScale;
             finalPolaroidRotation = polaroidContainer.localRotation;
         }
+
         highestUnlockedLevel = PlayerPrefs.GetInt("TiradorUnlockedLevel", 0);
         Debug.Log("<color=green>SCENE LOADED: Fetched highest unlocked level from save file: " + highestUnlockedLevel + "</color>");
         OpenLevelMenu();
@@ -138,34 +143,29 @@ public class GameManagerTirador : MonoBehaviour
 
     public void OpenLevelMenu()
     {
-        // 1. Show the menu UI
         levelSelectionPanel.SetActive(true);
         winPanel.SetActive(false);
 
-        // 2. Turn off the player so they can't move/shoot in the background
         if (playerObject != null) playerObject.SetActive(false);
 
-        // 3. Show the cursor so the player can click the buttons
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
-        Time.timeScale = 0f; // Pause the 3D world
+        Time.timeScale = 0f;
         highestUnlockedLevel = PlayerPrefs.GetInt("TiradorUnlockedLevel", 0);
-        
-        for(int i = 0; i < levelPlayButton.Length; i++)
+
+        for (int i = 0; i < levelPlayButton.Length; i++)
         {
             levelPlayButton[i].interactable = (i <= highestUnlockedLevel);
         }
-
     }
 
     public void PlayLevelButton(int levelIndex)
     {
-        levelSelectionPanel.SetActive(false);   
+        levelSelectionPanel.SetActive(false);
         playerObject.SetActive(true);
         currentLevelIndex = levelIndex;
 
-        // NEW: Check if they selected Level 1 (Index 0 is Level 1)
         if (currentLevelIndex == 0)
         {
             if (level1Tutorial != null)
@@ -193,32 +193,44 @@ public class GameManagerTirador : MonoBehaviour
         if (timerText != null) timerText.gameObject.SetActive(true);
     }
 
-    // Called by your Top-Right HUD Pause Button or hitting the 'Escape' key
     public void PauseGame()
     {
         pausePanel.SetActive(true);
-        Time.timeScale = 0f; // Freezes all physics and movement in the 3D world
+        Time.timeScale = 0f;
 
-        // Show the mouse so they can click the menu buttons
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
 
-    // Called by the "Resume" button on the Pause Panel
     public void ResumeGame()
     {
         pausePanel.SetActive(false);
-        Time.timeScale = 1f; // Resumes game time
+        Time.timeScale = 1f;
 
-        // Hide the mouse cursor again for gameplay (Adjust if your game doesn't lock the cursor)
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
+
     public void TargetHit()
     {
         currentScore++;
         UpdateMissionTracker();
-        if (currentScore >= levels[currentLevelIndex].targetsNeededToWin)
+
+        LevelData currentLvl = levels[currentLevelIndex];
+
+        // Multi-zone progression logic (for levels with 2 or more sub-zones)
+        if (currentLvl.zones != null && currentLvl.zones.Length > 1)
+        {
+            int targetsPerZone = currentLvl.targetsNeededToWin / currentLvl.zones.Length;
+            int nextZoneThreshold = (currentLvl.currentZoneIndex + 1) * targetsPerZone;
+
+            if (currentScore >= nextZoneThreshold && currentLvl.currentZoneIndex < currentLvl.zones.Length - 1)
+            {
+                AdvanceToNextZone();
+            }
+        }
+
+        if (currentScore >= currentLvl.targetsNeededToWin)
         {
             LevelComplete();
         }
@@ -227,6 +239,27 @@ public class GameManagerTirador : MonoBehaviour
             SpawnTarget();
             RespawnAmmo();
         }
+    }
+
+    private void AdvanceToNextZone()
+    {
+        LevelData currentLvl = levels[currentLevelIndex];
+
+        // Deactivate current zone
+        if (currentLvl.zones[currentLvl.currentZoneIndex] != null)
+        {
+            currentLvl.zones[currentLvl.currentZoneIndex].SetActive(false);
+        }
+
+        // Increment index and activate next zone
+        currentLvl.currentZoneIndex++;
+
+        if (currentLvl.zones[currentLvl.currentZoneIndex] != null)
+        {
+            currentLvl.zones[currentLvl.currentZoneIndex].SetActive(true);
+        }
+
+        Debug.Log("<color=cyan>ADVANCED ZONE: Switched to Zone " + (currentLvl.currentZoneIndex + 1) + " for " + currentLvl.levelName + "</color>");
     }
 
     private void LevelComplete()
@@ -250,10 +283,8 @@ public class GameManagerTirador : MonoBehaviour
 
     private IEnumerator CaptureEnvironmentAndShowWinPanel()
     {
-        // 1. Wait for 0.4 seconds to let the explosion particles expand for the photo!
         yield return new WaitForSeconds(0.4f);
 
-        // 2. Hide the rock weight texts (Billboards) before the photo
         Billboard[] billboards = FindObjectsOfType<Billboard>();
         foreach (Billboard b in billboards)
         {
@@ -261,7 +292,6 @@ public class GameManagerTirador : MonoBehaviour
                 b.canvasToHideOnWin.SetActive(false);
         }
 
-        // 3. TAKE THE SNAPSHOT (Notice we have NOT frozen time yet!)
         RenderTexture renderTexture = new RenderTexture(snapshotWidth, snapshotHeight, 24);
         mainCamera.targetTexture = renderTexture;
         mainCamera.Render();
@@ -280,19 +310,13 @@ public class GameManagerTirador : MonoBehaviour
         RenderTexture.active = null;
         Destroy(renderTexture);
 
-        // 4. Clean up any OTHER un-hit targets
         GameObject[] targets = GameObject.FindGameObjectsWithTag("Target");
         foreach (GameObject t in targets) Destroy(t);
 
-        // 5. NEW: WAIT FOR THE EXPLOSION TO FINISH!
-        // We gave the particles a 2-second life. We already waited 0.4s. 
-        // We will wait 1.6 more seconds so they completely finish and delete themselves.
         yield return new WaitForSeconds(1.6f);
 
-        // 6. NOW FREEZE TIME (The air is clear now)
         Time.timeScale = 0f;
 
-        // 7. DO THE FLASH AND UI ANIMATION
         if (cameraFlashImage != null)
         {
             cameraFlashImage.gameObject.SetActive(true);
@@ -300,7 +324,6 @@ public class GameManagerTirador : MonoBehaviour
             flashColor.a = 0f;
             cameraFlashImage.color = flashColor;
 
-            // Flash in to pure white
             while (cameraFlashImage.color.a < 1f)
             {
                 flashColor.a += Time.unscaledDeltaTime * (flashSpeed * 2f);
@@ -308,7 +331,6 @@ public class GameManagerTirador : MonoBehaviour
                 yield return null;
             }
 
-            // Setup the "Full Screen" starting point for the Polaroid
             if (polaroidContainer != null)
             {
                 polaroidContainer.localScale = finalPolaroidScale * 4f;
@@ -319,7 +341,6 @@ public class GameManagerTirador : MonoBehaviour
             winPanel.SetActive(true);
             yield return new WaitForSecondsRealtime(0.05f);
 
-            // Fade out flash and shrink Polaroid
             float animProgress = 0f;
             while (animProgress < 1f)
             {
@@ -328,7 +349,7 @@ public class GameManagerTirador : MonoBehaviour
 
                 if (cameraFlashImage.color.a > 0f)
                 {
-                    flashColor.a = Mathf.Lerp(1f, 0f, easeProgress);
+                    flashColor.a += Mathf.Lerp(1f, 0f, easeProgress);
                     cameraFlashImage.color = flashColor;
                 }
 
@@ -354,9 +375,8 @@ public class GameManagerTirador : MonoBehaviour
     {
         isTimerRunning = false;
         failedPanel.SetActive(true);
-        Time.timeScale = 0f; // Freeze the world
+        Time.timeScale = 0f;
 
-        // Show the mouse so they can click the retry buttons
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
@@ -389,12 +409,28 @@ public class GameManagerTirador : MonoBehaviour
     {
         Time.timeScale = 1f;
 
+        // Hide all level layout parents
         foreach (LevelData level in levels)
         {
             if (level.layoutParent != null) level.layoutParent.SetActive(false);
         }
 
-        levels[index].layoutParent.SetActive(true);
+        // Activate the selected level layout
+        LevelData currentLvl = levels[index];
+        if (currentLvl.layoutParent != null) currentLvl.layoutParent.SetActive(true);
+
+        // Reset zone progression
+        currentLvl.currentZoneIndex = 0;
+        if (currentLvl.zones != null && currentLvl.zones.Length > 0)
+        {
+            for (int i = 0; i < currentLvl.zones.Length; i++)
+            {
+                if (currentLvl.zones[i] != null)
+                {
+                    currentLvl.zones[i].SetActive(i == 0); // Zone 0 active, others inactive
+                }
+            }
+        }
 
         currentScore = 0;
 
@@ -409,9 +445,9 @@ public class GameManagerTirador : MonoBehaviour
         SpawnTarget();
         RespawnAmmo();
 
-        if (levels[index].isTimedLevel)
+        if (currentLvl.isTimedLevel)
         {
-            currentTimer = levels[index].timeLimitInSeconds;
+            currentTimer = currentLvl.timeLimitInSeconds;
             timerText.gameObject.SetActive(true);
             isTimerRunning = true;
         }
@@ -420,15 +456,13 @@ public class GameManagerTirador : MonoBehaviour
             timerText.gameObject.SetActive(false);
             isTimerRunning = false;
         }
-
-        
     }
 
     private void SpawnTarget()
     {
         if (targetPrefab == null) return;
         Transform[] points = levels[currentLevelIndex].targetSpawnPoints;
-        if (points.Length == 0) return;
+        if (points == null || points.Length == 0) return;
         Transform randomPoint = points[Random.Range(0, points.Length)];
         Instantiate(targetPrefab, randomPoint.position, randomPoint.rotation);
     }
@@ -444,7 +478,7 @@ public class GameManagerTirador : MonoBehaviour
 
     private void RespawnAmmo()
     {
-        if (ammoPrefabs.Length == 0) return;
+        if (ammoPrefabs == null || ammoPrefabs.Length == 0) return;
 
         GameObject[] oldAmmo = GameObject.FindGameObjectsWithTag("Ammo");
         foreach (GameObject ammo in oldAmmo) Destroy(ammo);
