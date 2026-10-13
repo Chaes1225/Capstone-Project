@@ -40,6 +40,10 @@ public class PlayerShoot : MonoBehaviour
     [SerializeField] private int maxBounces = 2;
     private Coroutine trajectoryBeamCoroutine;
 
+    [Header("Level 3: Chronos Stopwatch Buff")]
+    public bool isChronosActive = false;
+    private Coroutine chronosCoroutine;
+
     private float currentForce;
     private bool isCharging = false;
     private float chargeTimer = 0f; // NEW: Tracks the ping-pong timing
@@ -101,8 +105,10 @@ public class PlayerShoot : MonoBehaviour
 
         if (Input.GetMouseButton(0) && isCharging)
         {
-            // NEW: PingPong logic to make the bar fill up and then empty back out smoothly
-            chargeTimer += Time.deltaTime * chargeSpeed;
+            // NEW: PingPong logic to make the bar fill up and then empty back out smoothlyid
+            
+            chargeTimer += Time.unscaledDeltaTime * chargeSpeed; 
+            
             float fillPercentage = Mathf.PingPong(chargeTimer, 1f);
 
             // Map that percentage (0 to 1) to your actual shooting force (10 to 40)
@@ -276,5 +282,25 @@ public class PlayerShoot : MonoBehaviour
         isTrajectoryBeamActive = true;
         yield return new WaitForSeconds(duration);
         isTrajectoryBeamActive = false;
+    }
+
+    public void ActivateChronosStopwatch(float duration, float timeDilation)
+    {
+        if (chronosCoroutine != null) StopCoroutine(chronosCoroutine);
+        chronosCoroutine = StartCoroutine(ChronosRoutine(duration, timeDilation));
+    }
+
+    private IEnumerator ChronosRoutine(float duration, float timeDilation)
+    {
+        isChronosActive = true;
+        Time.timeScale = timeDilation;
+        Time.fixedDeltaTime = 0.02f * Time.timeScale;
+
+        // Use realtime so the buff duration does not get stretched by the slowdown
+        yield return new WaitForSecondsRealtime(duration);
+
+        Time.timeScale = 1f;
+        Time.fixedDeltaTime = 0.02f;
+        isChronosActive = false;
     }
 }
