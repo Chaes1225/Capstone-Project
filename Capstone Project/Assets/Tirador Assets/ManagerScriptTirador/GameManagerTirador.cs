@@ -23,6 +23,10 @@ public class LevelData
     [Tooltip("Leave empty if the level is a single arena (like Level 5 & 6)")]
     public GameObject[] zones;
     [HideInInspector] public int currentZoneIndex = 0;
+
+    [Header("Level Target Prefabs")]
+    [Tooltip("Target prefabs specific to this level (e.g., Static, Rail, Pendulum)")]
+    public GameObject[] levelTargetPrefabs;
 }
 
 public class GameManagerTirador : MonoBehaviour
