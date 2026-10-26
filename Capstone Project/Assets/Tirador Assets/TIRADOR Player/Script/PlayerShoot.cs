@@ -4,6 +4,20 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
+
+public static class TransformDeepChildExtension
+{
+    public static Transform FindDeepChild(this Transform parent, string name)
+    {
+        foreach (Transform child in parent)
+        {
+            if (child.name == name) return child;
+            Transform result = child.FindDeepChild(name);
+            if (result != null) return result;
+        }
+        return null;
+    }
+}
 public class PlayerShoot : MonoBehaviour
 {
     [Header("References")]
@@ -129,6 +143,30 @@ public class PlayerShoot : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Searches the newly spawned character model for an anchor named "FirePoint" or "Hand_R"
+    /// </summary>
+    public void RefreshFirePoint()
+    {
+        // 1. Look for a designated FirePoint child on the new character model
+        Transform customFirePoint = transform.FindDeepChild("FirePoint");
+        if (customFirePoint != null)
+        {
+            firePoint = customFirePoint;
+            return;
+        }
+
+        // 2. Fallback: If no FirePoint object is placed, shoot from standard eye/chest height
+        if (firePoint == null)
+        {
+            GameObject autoPoint = new GameObject("Auto_FirePoint");
+            autoPoint.transform.SetParent(this.transform);
+            autoPoint.transform.localPosition = new Vector3(0.2f, 1.2f, 0.4f);
+            firePoint = autoPoint.transform;
+        }
+    }
+
+    
     private void AimFirePoint()
     {
         Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));

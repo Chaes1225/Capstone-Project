@@ -401,7 +401,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: adae8f6b00de8384c8e13f460095d9db, type: 2}
+  - {fileID: 2100000, guid: 9703eee8b408f2a4d8718d5c48d384d3, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -967,7 +967,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: adae8f6b00de8384c8e13f460095d9db, type: 2}
+  - {fileID: 2100000, guid: 9703eee8b408f2a4d8718d5c48d384d3, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1965,7 +1965,8 @@ MonoBehaviour:
   characterVisualPrefabs:
   - {fileID: 6196072449887026796, guid: 412dd601742365749ac0032b648e4596, type: 3}
   - {fileID: 6196072449887026796, guid: 4a090cfbfce3c5045a1c23eca4bcf503, type: 3}
-  - {fileID: 6196072449887026796, guid: acc27d703037e674ba7192f18b0baeeb, type: 3}
+  - {fileID: 8739620518842649317, guid: c8161ceb8bfbfbe4a9e086ef80024a4a, type: 3}
+  - {fileID: 8739620518842649317, guid: c8161ceb8bfbfbe4a9e086ef80024a4a, type: 3}
 --- !u!4 &1440573889
 Transform:
   m_ObjectHideFlags: 0
@@ -2349,6 +2350,7 @@ MonoBehaviour:
   firePoint: {fileID: 1991101508}
   mainCamera: {fileID: 0}
   forceBar: {fileID: 0}
+  angleText: {fileID: 0}
   minForce: 10
   maxForce: 40
   chargeSpeed: 10
@@ -2361,6 +2363,11 @@ MonoBehaviour:
     m_Bits: 55
   currentAmmo: {fileID: 0}
   ammoCount: 0
+  isScattershotActive: 0
+  spreadAngle: 12
+  isTrajectoryBeamActive: 0
+  maxBounces: 2
+  isChronosActive: 0
 --- !u!114 &1554619798
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2375,6 +2382,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   moveSpeed: 5
   playerCamera: {fileID: 683656551}
+  animator: {fileID: 0}
 --- !u!54 &1554619799
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -2766,7 +2774,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2018421795}
-  - component: {fileID: 2018421799}
   - component: {fileID: 2018421797}
   - component: {fileID: 2018421796}
   - component: {fileID: 2018421800}
@@ -2834,33 +2841,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   moveSpeed: 5
   playerCamera: {fileID: 683656551}
---- !u!114 &2018421799
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2018421794}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2bebc4f7064d3af41b930764cffefaea, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  firePoint: {fileID: 0}
-  mainCamera: {fileID: 683656550}
-  forceBar: {fileID: 0}
-  minForce: 10
-  maxForce: 40
-  chargeSpeed: 15
-  upwardArc: 2
-  trajectoryLine: {fileID: 0}
-  trajectoryPointCount: 30
-  timeBetweenPoints: 0.05
-  trajectoryCollisionMask:
-    serializedVersion: 2
-    m_Bits: 0
-  currentAmmo: {fileID: 0}
-  ammoCount: 0
+  animator: {fileID: 0}
 --- !u!136 &2018421800
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -3169,7 +3150,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: adae8f6b00de8384c8e13f460095d9db, type: 2}
+  - {fileID: 2100000, guid: 9703eee8b408f2a4d8718d5c48d384d3, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
