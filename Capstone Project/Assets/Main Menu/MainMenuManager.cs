@@ -22,7 +22,14 @@ public class MainMenuManager : MonoBehaviour
 
     private void Start()
     {
-        // Load the previously saved character index so the carousel opens to the right character
+        // 1. Ensure time scale is unpaused when opening menu
+        Time.timeScale = 1f;
+
+        // 2. Unlock and show cursor for menu navigation
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        // 3. Load saved character ID and validate against array bounds
         currentCharacterIndex = PlayerPrefs.GetInt(CharacterPrefKey, 0);
 
         if (characterModels != null && characterModels.Length > 0)
@@ -32,12 +39,20 @@ public class MainMenuManager : MonoBehaviour
                 currentCharacterIndex = 0;
             }
         }
+        else
+        {
+            currentCharacterIndex = 0;
+        }
 
         ShowTitleScreen();
     }
 
     public void ShowTitleScreen()
     {
+        // Ensure cursor is usable
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
         if (titleScreenPanel != null) titleScreenPanel.SetActive(true);
         if (characterSelectionPanel != null) characterSelectionPanel.SetActive(false);
 
@@ -53,6 +68,9 @@ public class MainMenuManager : MonoBehaviour
 
     public void GoToCharacterSelection()
     {
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
         if (titleScreenPanel != null) titleScreenPanel.SetActive(false);
         if (characterSelectionPanel != null) characterSelectionPanel.SetActive(true);
 
@@ -123,7 +141,7 @@ public class MainMenuManager : MonoBehaviour
         PlayerPrefs.SetInt(CharacterPrefKey, currentCharacterIndex);
         PlayerPrefs.Save();
 
-        // Matches the updated method name in CharacterSpawner.cs
+        // Pass the updated index to the spawner so it creates the chosen model for gameplay
         if (mapCharacterSpawner != null)
         {
             mapCharacterSpawner.SetCharacter(currentCharacterIndex);

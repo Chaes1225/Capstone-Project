@@ -1966,7 +1966,6 @@ MonoBehaviour:
   - {fileID: 6196072449887026796, guid: 412dd601742365749ac0032b648e4596, type: 3}
   - {fileID: 6196072449887026796, guid: 4a090cfbfce3c5045a1c23eca4bcf503, type: 3}
   - {fileID: 8739620518842649317, guid: c8161ceb8bfbfbe4a9e086ef80024a4a, type: 3}
-  - {fileID: 8739620518842649317, guid: c8161ceb8bfbfbe4a9e086ef80024a4a, type: 3}
 --- !u!4 &1440573889
 Transform:
   m_ObjectHideFlags: 0
