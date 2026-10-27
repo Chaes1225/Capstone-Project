@@ -17,4 +17,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Tumbang Preso.unity
     guid: 8c16b69751148e04785169caad52a253
+  - enabled: 1
+    path: Assets/Scenes/Jolen Revised.unity
+    guid: 44368673f47924547ab0c367d0a8306b
   m_configObjects: {}

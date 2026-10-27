@@ -8,6 +8,14 @@ public class PlayerThrow : MonoBehaviour
     public Rigidbody tsinelasRb;
     public Transform tsinelasTransform;
 
+    [Header("Tutorial Locks")]
+    public bool allowA = true;
+    public bool allowD = true;
+    public bool allowW = true;
+    public bool allowS = true;
+    public bool allowCharge = true;
+    public bool allowThrow = true;
+
     [Header("Wind UI Elements")]
     public GameObject windUIPanel;
     public TextMeshProUGUI windTextUI;
@@ -19,9 +27,8 @@ public class PlayerThrow : MonoBehaviour
     public TextMeshProUGUI tsinelasTextUI;
 
     [Header("Trajectory Line")]
-    public LineRenderer trajectoryLine;
-    public int linePoints = 30;
-    public float timeBetweenPoints = 0.1f;
+    public LineRenderer trajectoryLine;                 // Pwedeng iwan na lang blangko, kukunin sa BouncingTrajectory
+    public BouncingTrajectory bouncingTrajectory;       // BAGO: i-drag dito ang object na may BouncingTrajectory
 
     [Header("Throw Settings")]
     public float maxPower = 25f;
@@ -32,7 +39,7 @@ public class PlayerThrow : MonoBehaviour
     [Header("Environment")]
     public Vector3 windForce = new Vector3(0f, 0, 0);
     private bool isThrown = false;
-    private Coroutine dynamicWindCoroutine; // Para sa Level 10 timer
+    private Coroutine dynamicWindCoroutine;
 
     [Header("Game Flow")]
     public GameManager gameManager;
@@ -46,6 +53,10 @@ public class PlayerThrow : MonoBehaviour
     {
         tsinelasStartPos = tsinelasTransform.localPosition;
         tsinelasStartRot = tsinelasTransform.localRotation;
+
+        // Siguraduhing iisang LineRenderer ang gamit
+        if (trajectoryLine == null && bouncingTrajectory != null)
+            trajectoryLine = bouncingTrajectory.lineRenderer;
     }
 
     void Start()
@@ -57,23 +68,22 @@ public class PlayerThrow : MonoBehaviour
     {
         if (isThrown) return;
 
-        if (Input.GetKey(KeyCode.A)) transform.Rotate(0, -45f * Time.deltaTime, 0);
-        if (Input.GetKey(KeyCode.D)) transform.Rotate(0, 45f * Time.deltaTime, 0);
+        if (allowA && Input.GetKey(KeyCode.A)) transform.Rotate(0, -45f * Time.deltaTime, 0);
+        if (allowD && Input.GetKey(KeyCode.D)) transform.Rotate(0, 45f * Time.deltaTime, 0);
 
-        if (Input.GetKey(KeyCode.W)) throwAngle += 30f * Time.deltaTime;
-        if (Input.GetKey(KeyCode.S)) throwAngle -= 30f * Time.deltaTime;
+        if (allowW && Input.GetKey(KeyCode.W)) throwAngle += 30f * Time.deltaTime;
+        if (allowS && Input.GetKey(KeyCode.S)) throwAngle -= 30f * Time.deltaTime;
 
-        // BAGO: Binaba natin ang limit mula 10f papuntang 0f para sa low pass
         throwAngle = Mathf.Clamp(throwAngle, 0f, 80f);
 
-        if (Input.GetKeyDown(KeyCode.Space))
+        if (allowCharge && Input.GetKeyDown(KeyCode.Space))
         {
             isCharging = true;
             currentPower = 5f;
             if (trajectoryLine != null) trajectoryLine.enabled = true;
         }
 
-        if (Input.GetKey(KeyCode.Space) && isCharging)
+        if (allowCharge && Input.GetKey(KeyCode.Space) && isCharging)
         {
             currentPower += 15f * Time.deltaTime;
             currentPower = Mathf.Clamp(currentPower, 5f, maxPower);
@@ -82,37 +92,44 @@ public class PlayerThrow : MonoBehaviour
 
         if (powerBar != null) powerBar.value = currentPower / maxPower;
         if (angleText != null) angleText.text = Mathf.RoundToInt(throwAngle).ToString() + "°";
-        if (tsinelasTextUI != null) tsinelasTextUI.text = "Tsinelas: " + tsinelasLeft + " / " + (gameManager.currentLevelIndex == 9 ? 1 : maxTsinelas);
-        // Note: Sa Level 10 (index 9), 1 tsinelas lang!
+
+        if (tsinelasTextUI != null && gameManager != null)
+            tsinelasTextUI.text = "Tsinelas: " + tsinelasLeft + " / " + (gameManager.currentLevelIndex == 5 ? 1 : maxTsinelas);
 
         if (Input.GetKeyUp(KeyCode.Space) && isCharging)
         {
-            ThrowTsinelas();
+            if (allowThrow)
+            {
+                ThrowTsinelas();
+            }
+            else
+            {
+                // I-cancel lang ang charge para hindi matapon sa tutorial
+                isCharging = false;
+                if (trajectoryLine != null) trajectoryLine.enabled = false;
+                currentPower = 0f;
+                if (powerBar != null) powerBar.value = 0f;
+            }
         }
     }
 
     void DrawTrajectory()
     {
-        trajectoryLine.positionCount = linePoints;
+        if (bouncingTrajectory == null) return;
+
         Vector3 startPosition = tsinelasTransform.position;
         float angleRad = throwAngle * Mathf.Deg2Rad;
         Vector3 throwDirection = transform.forward * Mathf.Cos(angleRad) + transform.up * Mathf.Sin(angleRad);
         Vector3 initialVelocity = (throwDirection.normalized * currentPower) / tsinelasRb.mass;
-        Vector3 totalAcceleration = Physics.gravity;
-
-        for (int i = 0; i < linePoints; i++)
-        {
-            float t = i * timeBetweenPoints;
-            Vector3 pointPosition = startPosition + (initialVelocity * t) + (0.5f * totalAcceleration * t * t);
-            trajectoryLine.SetPosition(i, pointPosition);
-        }
+        // Walang wind sa preview, para straight ang trajectory line
+        bouncingTrajectory.DrawBouncingTrajectory(startPosition, initialVelocity, Vector3.zero);
     }
 
     void ThrowTsinelas()
     {
         isThrown = true;
         isCharging = false;
-        trajectoryLine.enabled = false;
+        if (trajectoryLine != null) trajectoryLine.enabled = false;
         tsinelasLeft--;
 
         tsinelasTransform.SetParent(null);
@@ -158,8 +175,14 @@ public class PlayerThrow : MonoBehaviour
 
     public void ResetPlayerForNewLevel()
     {
-        // 1 Tsinelas lang kung Level 10 (index 9)
-        tsinelasLeft = (gameManager.currentLevelIndex == 9) ? 1 : maxTsinelas;
+        allowA = true;
+        allowD = true;
+        allowW = true;
+        allowS = true;
+        allowCharge = true;
+        allowThrow = true;
+
+        tsinelasLeft = (gameManager.currentLevelIndex == 5) ? 1 : maxTsinelas;
 
         tsinelasRb.isKinematic = true;
         tsinelasRb.velocity = Vector3.zero;
@@ -172,17 +195,10 @@ public class PlayerThrow : MonoBehaviour
         currentPower = 0f;
         isThrown = false;
 
-        // I-stop ang dynamic wind kung umalis na sa Level 10
         if (dynamicWindCoroutine != null) StopCoroutine(dynamicWindCoroutine);
 
-        if (gameManager != null && gameManager.currentLevelIndex <= 2)
+        if (gameManager != null && gameManager.currentLevelIndex == 5)
         {
-            windForce = Vector3.zero;
-            UpdateWindUI();
-        }
-        else if (gameManager != null && gameManager.currentLevelIndex == 9)
-        {
-            // Level 10 Dynamic Wind
             dynamicWindCoroutine = StartCoroutine(DynamicWindRoutine());
         }
         else
@@ -196,50 +212,38 @@ public class PlayerThrow : MonoBehaviour
         int level = gameManager.currentLevelIndex;
         float randomLakas = 0f;
 
-        if (level == 5 || level == 8 || level == 9)
-        {
-            // Heavy Wind (Level 6, 9, 10)
-            randomLakas = Random.Range(15f, 25f);
-        }
-        else
-        {
-            // Moderate Wind (Level 4, 5, 7)
-            randomLakas = Random.Range(5f, 12f);
-        }
+        if (level == 0) randomLakas = Random.Range(1f, 3f);
+        else if (level == 1) randomLakas = Random.Range(3f, 6f);
+        else if (level == 2) randomLakas = Random.Range(6f, 10f);
+        else if (level == 3) randomLakas = Random.Range(10f, 15f);
+        else if (level == 4) randomLakas = Random.Range(15f, 20f);
+        else if (level == 5) randomLakas = Random.Range(20f, 30f);
+        else randomLakas = Random.Range(1f, 5f);
 
-        // 50/50 chance kung pakanan o pakaliwa ang hangin
         if (Random.value > 0.5f) randomLakas = -randomLakas;
 
         windForce = new Vector3(randomLakas, 0, 0);
         UpdateWindUI();
     }
 
-    // Timer para sa Final Boss (Level 10)
     IEnumerator DynamicWindRoutine()
     {
         while (true)
         {
             RandomizeWind();
-            yield return new WaitForSeconds(3f); // Mag-iiba hangin bawat 3 seconds
+            yield return new WaitForSeconds(3f);
         }
     }
 
     void UpdateWindUI()
     {
-        if (gameManager != null && gameManager.currentLevelIndex <= 2)
-        {
-            if (windUIPanel != null) windUIPanel.SetActive(false);
-        }
-        else
-        {
-            if (windUIPanel != null) windUIPanel.SetActive(true);
-            if (windTextUI != null) windTextUI.text = Mathf.Abs(windForce.x).ToString("F1") + " m/s";
+        if (windUIPanel != null) windUIPanel.SetActive(true);
+        if (windTextUI != null) windTextUI.text = Mathf.Abs(windForce.x).ToString("F1") + " m/s";
 
-            if (windArrowUI != null)
-            {
-                if (windForce.x > 0) windArrowUI.localEulerAngles = new Vector3(0, 0, 180);
-                else windArrowUI.localEulerAngles = Vector3.zero;
-            }
+        if (windArrowUI != null)
+        {
+            if (windForce.x > 0) windArrowUI.localEulerAngles = new Vector3(0, 0, 180);
+            else windArrowUI.localEulerAngles = Vector3.zero;
         }
     }
 }

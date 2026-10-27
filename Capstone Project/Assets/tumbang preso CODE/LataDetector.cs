@@ -5,14 +5,14 @@ public class LataDetector : MonoBehaviour
     public GameManager gameManager;
     private bool isTumba = false;
 
-    // BAGO: Variables para i-save ang orihinal na pwesto
+    
     private Vector3 startPos;
     private Quaternion startRot;
     private Rigidbody rb;
 
     void Awake()
     {
-        // BAGO: I-save ang pwesto at tayo bago pa mag-start ang laro
+       
         startPos = transform.localPosition;
         startRot = transform.localRotation;
         rb = GetComponent<Rigidbody>();
@@ -20,7 +20,7 @@ public class LataDetector : MonoBehaviour
 
     void Start()
     {
-        // Awtomatikong hahanapin ang GameManager para iwas pagod sa pag-drag
+        
         if (gameManager == null)
         {
             gameManager = FindObjectOfType<GameManager>();
@@ -46,16 +46,16 @@ public class LataDetector : MonoBehaviour
         }
     }
 
-    // BAGO: Tatawagin ito ng GameManager kapag nag-Retry para tumayo ulit ang lata
+   
     public void ResetLata()
     {
-        isTumba = false; // I-reset ang pagka-tumba
+        isTumba = false; 
 
-        // Ibalik sa orihinal na pwesto at tayo
+       
         transform.localPosition = startPos;
         transform.localRotation = startRot;
 
-        // Patigilin ang paggulong o pagtalbog ng lata
+        
         if (rb != null)
         {
             rb.velocity = Vector3.zero;
