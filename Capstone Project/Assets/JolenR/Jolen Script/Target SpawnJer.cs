@@ -12,7 +12,7 @@ public class TargetSpawner : MonoBehaviour
 
     [Header("Ground & Boundaries Settings")]
     [Tooltip("Pwesto ng Center ng Ground Plane")]
-    [SerializeField] private Vector3 mapCenter = new Vector3(0f, -2.5f, 0f);
+    [SerializeField] private Vector3 mapCenter = new Vector3(0f, 2.5f, 0f);
 
     [Tooltip("Lapad ng Mapa sa Inspector")]
     [SerializeField] private float spawnAreaWidth = 18f;
@@ -27,7 +27,7 @@ public class TargetSpawner : MonoBehaviour
     [SerializeField] private float minDistanceBetweenTargets = 6.5f;
 
     [Tooltip("Eksaktong Y height ng sahig")]
-    [SerializeField] private float groundFloorY = -2.5f;
+    [SerializeField] private float groundFloorY = 2.5f;
 
     [Header("Target Colors")]
     [SerializeField]
