@@ -11,19 +11,19 @@ public class JolenGameManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI scoreText;
     [SerializeField] private TextMeshProUGUI roundText;
     [SerializeField] private TextMeshProUGUI targetOrderText;
-    [SerializeField] private TextMeshProUGUI timerText; // Gagamitin para sa Countdown
+    [SerializeField] private TextMeshProUGUI timerText;
     [SerializeField] private string scorePrefix = "Score: ";
 
     [Header("Panels")]
     [SerializeField] private GameObject winLevelPanel;
-    [SerializeField] private GameObject gameOverPanel; // Bagong Panel para sa Game Over
+    [SerializeField] private GameObject gameOverPanel;
+    [SerializeField] private GameObject pausePanel; // Bagong Panel para sa Pause Menu
     [SerializeField] private GameObject levelSelectPanel;
     [SerializeField] private TextMeshProUGUI winTitleText;
     [SerializeField] private TextMeshProUGUI roundScoreSummaryText;
     [SerializeField] private TextMeshProUGUI clearTimeText;
 
     [Header("Countdown Timer Settings")]
-    [Tooltip("Oras sa bawat level (15 seconds)")]
     [SerializeField] private float levelTimeLimit = 15f;
     private float currentCountdownTimer = 15f;
     private bool isTimerRunning = false;
@@ -45,6 +45,7 @@ public class JolenGameManager : MonoBehaviour
     private int currentRequiredIndex = 1;
     private int highestUnlockedLevel = 1;
     private bool isTransitioning = false;
+    private bool isPaused = false;
 
     private void Awake()
     {
@@ -64,6 +65,7 @@ public class JolenGameManager : MonoBehaviour
     {
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
+        if (pausePanel != null) pausePanel.SetActive(false);
 
         if (levelSelectPanel != null)
         {
@@ -79,8 +81,29 @@ public class JolenGameManager : MonoBehaviour
 
     private void Update()
     {
-        // COUNTDOWN TIMER LOGIC
-        if (isTimerRunning && !isTransitioning)
+        // LISTEN FOR ESC KEY TO TOGGLE PAUSE
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            // Huwag payagang mag-pause kung nasa Level Select, Win, o Game Over Panel
+            bool isMainUIOpen = (levelSelectPanel != null && levelSelectPanel.activeInHierarchy) ||
+                               (winLevelPanel != null && winLevelPanel.activeInHierarchy) ||
+                               (gameOverPanel != null && gameOverPanel.activeInHierarchy);
+
+            if (!isMainUIOpen && !isTransitioning)
+            {
+                if (isPaused)
+                {
+                    ResumeGame();
+                }
+                else
+                {
+                    PauseGame();
+                }
+            }
+        }
+
+        // COUNTDOWN TIMER LOGIC (Tumatakbo lang kapag hindi naka-pause)
+        if (isTimerRunning && !isTransitioning && !isPaused)
         {
             currentCountdownTimer -= Time.deltaTime;
 
@@ -89,13 +112,42 @@ public class JolenGameManager : MonoBehaviour
                 currentCountdownTimer = 0f;
                 isTimerRunning = false;
                 UpdateTimerUI();
-                TriggerGameOver(); // Kapag nag-zero ang oras = Game Over
+                TriggerGameOver();
             }
             else
             {
                 UpdateTimerUI();
             }
         }
+    }
+
+    // --- PAUSE & RESUME MECHANICS ---
+    public void PauseGame()
+    {
+        isPaused = true;
+        Time.timeScale = 0f; // I-hinto ang physics at animations
+
+        if (pausePanel != null)
+        {
+            pausePanel.SetActive(true);
+        }
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    public void ResumeGame()
+    {
+        isPaused = false;
+        Time.timeScale = 1.0f; // I-resume ang oras sa normal speed
+
+        if (pausePanel != null)
+        {
+            pausePanel.SetActive(false);
+        }
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = false;
     }
 
     public int GetCurrentRequiredIndex() => currentRequiredIndex;
@@ -118,10 +170,9 @@ public class JolenGameManager : MonoBehaviour
         currentRequiredIndex++;
         UpdateScoreUI();
 
-        // Kapag NAUBOS ANG TARGETS bago matapos ang 15s timer
         if (activeTargetCount <= 0 && !isTransitioning)
         {
-            isTimerRunning = false; // I-hinto ang countdown
+            isTimerRunning = false;
             StartCoroutine(TriggerSlowMoThenShowWinPanel());
         }
         else
@@ -165,6 +216,7 @@ public class JolenGameManager : MonoBehaviour
     {
         if (winLevelPanel != null) winLevelPanel.SetActive(true);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
+        if (pausePanel != null) pausePanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
 
         if (currentLevel >= highestUnlockedLevel && highestUnlockedLevel < 5)
@@ -201,10 +253,13 @@ public class JolenGameManager : MonoBehaviour
 
     public void OpenLevelSelectMenu()
     {
+        isPaused = false;
         isTimerRunning = false;
+        Time.timeScale = 1.0f;
 
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
+        if (pausePanel != null) pausePanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(true);
 
         UpdateLevelButtonsState();
@@ -215,6 +270,13 @@ public class JolenGameManager : MonoBehaviour
 
     public void RetryCurrentLevel()
     {
+        isPaused = false;
+        Time.timeScale = 1.0f;
+
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
+        if (winLevelPanel != null) winLevelPanel.SetActive(false);
+        if (pausePanel != null) pausePanel.SetActive(false);
+
         LoadSelectedLevel(currentLevel);
     }
 
@@ -231,17 +293,18 @@ public class JolenGameManager : MonoBehaviour
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
 
+        isPaused = false;
         currentLevel = levelNumber;
         currentRequiredIndex = 1;
         activeTargetCount = 0;
         isTransitioning = false;
 
-        // I-set sa 15 seconds ang countdown timer
         currentCountdownTimer = levelTimeLimit;
         isTimerRunning = true;
 
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
+        if (pausePanel != null) pausePanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
 
         if (targetSpawner != null)
@@ -279,7 +342,6 @@ public class JolenGameManager : MonoBehaviour
         if (timerText != null)
         {
             int seconds = Mathf.CeilToInt(currentCountdownTimer);
-            // Pag-pula ng kulay kapag mababa sa 5 seconds
             if (seconds <= 5)
             {
                 timerText.text = $"Time: <color=red>{seconds}s</color>";
