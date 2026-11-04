@@ -32,8 +32,8 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.038851343, y: 0, z: -0, w: 0.999245}
   m_LocalPosition: {x: 0, y: -0.46631783, z: 1.61107}
-  m_LocalScale: {x: 0.63761, y: 0.63761, z: 0.63761}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 0.5, y: 0.5, z: 0.5}
+  m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -147,9 +147,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 826c3eaffd18ccf4586771689eef4599, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  ballPrefab: {fileID: 4757415008652226440}
-  shootPoint: {fileID: 0}
-  launchForce: 15
+  ballRigidbody: {fileID: 0}
+  mainCamera: {fileID: 0}
+  ballRenderer: {fileID: 0}
+  tmpAngleText: {fileID: 0}
+  legacyText: {fileID: 0}
+  weightStatusText: {fileID: 0}
+  mouseSensitivity: 2.5
+  minPitchAngle: 0
+  maxPitchAngle: 55
+  cameraDistance: 4.5
+  cameraHeight: 1.8
+  cameraSmoothSpeed: 6
+  lookAtSmoothSpeed: 5
+  mapOverviewKey: 304
+  mapCenterPosition: {x: 0, y: 2.5, z: 7.24}
+  mapOverviewHeight: 27
+  mapOverviewDistance: 1
+  initialOverviewDuration: 2.5
+  normalFOV: 60
+  overviewFOV: 60
+  minForce: 5
+  maxForce: 25
+  chargeSpeed: 15
+  stopVelocityThreshold: 0.35
+  stopDuration: 0.2
+  brakingDamping: 2.5
+  baseMass: 1
+  maxPenaltyLevel: 4
+  normalColor: {r: 0, g: 1, b: 0, a: 1}
+  maxHeavyColor: {r: 0.1, g: 0.1, b: 0.1, a: 1}
+  delayBeforeFocusTarget: 0.8
   trajectoryPoints: 30
   timeStep: 0.05
   collisionLayers:

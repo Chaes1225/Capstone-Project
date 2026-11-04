@@ -10,23 +10,23 @@ public class TargetSpawner : MonoBehaviour
     [Tooltip("I-drag dito ang parent 'Obstacle' object mula sa Hierarchy")]
     [SerializeField] private GameObject sceneObstacleGroup;
 
-    [Header("Ground & Boundaries Settings")]
-    [Tooltip("Pwesto ng Center ng Ground Plane")]
+    [Header("Map & Fence Boundaries")]
+    [Tooltip("Center position ng iyong Grass Ground Plane")]
     [SerializeField] private Vector3 mapCenter = new Vector3(0f, -2.5f, 0f);
 
-    [Tooltip("Lapad ng Mapa sa Inspector")]
-    [SerializeField] private float spawnAreaWidth = 18f;
+    [Tooltip("Lapad ng Grass Area (X Axis) sa loob ng bakod")]
+    [SerializeField] private float spawnAreaWidth = 16f;
 
-    [Tooltip("Haba ng Mapa sa Inspector")]
-    [SerializeField] private float spawnAreaLength = 18f;
+    [Tooltip("Haba ng Grass Area (Z Axis) sa loob ng bakod")]
+    [SerializeField] private float spawnAreaLength = 16f;
 
-    [Tooltip("Ligtas na allowance mula sa dulo ng sahig")]
-    [SerializeField] private float edgePadding = 2.5f;
+    [Tooltip("Ligtas na allowance mula sa bakod para hindi dumikit sa bakod ang bola")]
+    [SerializeField] private float fencePadding = 2.5f;
 
-    [Tooltip("MALAKING AGWAT: Minimum na layo ng bawat target sa isa't isa")]
-    [SerializeField] private float minDistanceBetweenTargets = 6.5f;
+    [Tooltip("Minimum distance sa pagitan ng bawat target ball")]
+    [SerializeField] private float minDistanceBetweenTargets = 5.0f;
 
-    [Tooltip("Eksaktong Y height ng sahig")]
+    [Tooltip("Eksaktong Y height/level ng sahig")]
     [SerializeField] private float groundFloorY = -2.5f;
 
     [Header("Target Colors")]
@@ -71,42 +71,27 @@ public class TargetSpawner : MonoBehaviour
 
     public void SetupLevel(int level)
     {
-        // Baguhin ang Seed para laging random at nakakalat ang TARGETS
         Random.InitState((int)(System.DateTime.Now.Ticks & 0x0000FFFF));
 
         ClearCurrentMap();
 
-        // TOGGLE OBSTACLES VISIBILITY:
-        // Nakatago sa Level 1 (Tutorial), lalabas sa Level 2 pataas
+        // Toggle obstacle group (Nakatago sa Level 1, lalabas sa Level 2+)
         if (sceneObstacleGroup != null)
         {
             sceneObstacleGroup.SetActive(level > 1);
         }
 
         int targetCount = 3;
-
-        Vector3 playerStartPos = new Vector3(mapCenter.x, groundFloorY, mapCenter.z - (spawnAreaLength / 2f) + edgePadding);
+        Vector3 playerStartPos = new Vector3(mapCenter.x, groundFloorY, mapCenter.z - (spawnAreaLength / 2f) + fencePadding);
 
         switch (level)
         {
-            case 1:
-                targetCount = 3;
-                break;
-            case 2:
-                targetCount = 3;
-                break;
-            case 3:
-                targetCount = 4;
-                break;
-            case 4:
-                targetCount = 4;
-                break;
-            case 5:
-                targetCount = 5;
-                break;
-            default:
-                targetCount = 3;
-                break;
+            case 1: targetCount = 3; break;
+            case 2: targetCount = 3; break;
+            case 3: targetCount = 4; break;
+            case 4: targetCount = 4; break;
+            case 5: targetCount = 5; break;
+            default: targetCount = 3; break;
         }
 
         if (playerShooter != null)
@@ -115,18 +100,55 @@ public class TargetSpawner : MonoBehaviour
             occupiedPositions.Add(playerStartPos);
         }
 
-        // I-spawn lang ang Targets na may malaking agwat sa isa't isa
-        SpawnTargetsWithFarSpacing(targetCount);
+        SpawnTargetsRandomlyInsideSquare(targetCount);
     }
 
-    private void SpawnTargetsWithFarSpacing(int count)
+    private void SpawnTargetsRandomlyInsideSquare(int count)
     {
         if (targetPrefab == null) return;
         if (mainCamera == null) mainCamera = Camera.main;
 
+        // Kalkulahin ang exact inner boundary limits sa loob ng bakod
+        float minX = mapCenter.x - (spawnAreaWidth / 2f) + fencePadding;
+        float maxX = mapCenter.x + (spawnAreaWidth / 2f) - fencePadding;
+        float minZ = mapCenter.z - (spawnAreaLength / 2f) + fencePadding;
+        float maxZ = mapCenter.z + (spawnAreaLength / 2f) - fencePadding;
+
         for (int i = 0; i < count; i++)
         {
-            Vector3 spawnPos = GetStrictFarPosition(minDistanceBetweenTargets);
+            Vector3 spawnPos = Vector3.zero;
+            bool validPosFound = false;
+
+            // Mag-sample ng random point sa buong square area
+            for (int attempt = 0; attempt < 300; attempt++)
+            {
+                float randomX = Random.Range(minX, maxX);
+                float randomZ = Random.Range(minZ, maxZ);
+                Vector3 candidate = new Vector3(randomX, groundFloorY, randomZ);
+
+                bool isFarEnoughFromOthers = true;
+                foreach (Vector3 pos in occupiedPositions)
+                {
+                    if (Vector3.Distance(candidate, pos) < minDistanceBetweenTargets)
+                    {
+                        isFarEnoughFromOthers = false;
+                        break;
+                    }
+                }
+
+                if (isFarEnoughFromOthers)
+                {
+                    spawnPos = candidate;
+                    validPosFound = true;
+                    break;
+                }
+            }
+
+            // Fallback kung masikip
+            if (!validPosFound)
+            {
+                spawnPos = new Vector3(Random.Range(minX, maxX), groundFloorY, Random.Range(minZ, maxZ));
+            }
 
             GameObject targetObj = Instantiate(targetPrefab, spawnPos, Quaternion.identity);
             activeSpawnedObjects.Add(targetObj);
@@ -142,39 +164,5 @@ public class TargetSpawner : MonoBehaviour
                 targetScript.SetupTarget(playerTransform, mainCamera, orderNumber, col);
             }
         }
-    }
-
-    private Vector3 GetStrictFarPosition(float requiredDistance)
-    {
-        float minX = mapCenter.x - (spawnAreaWidth / 2f) + edgePadding;
-        float maxX = mapCenter.x + (spawnAreaWidth / 2f) - edgePadding;
-        float minZ = mapCenter.z - (spawnAreaLength / 2f) + edgePadding;
-        float maxZ = mapCenter.z + (spawnAreaLength / 2f) - edgePadding;
-
-        for (int attempt = 0; attempt < 250; attempt++)
-        {
-            float rx = Random.Range(minX, maxX);
-            float rz = Random.Range(minZ, maxZ);
-            Vector3 candidate = new Vector3(rx, groundFloorY, rz);
-
-            bool isFarEnough = true;
-
-            // Tiyaking malayo sa Player at sa iba pang Targets
-            foreach (Vector3 pos in occupiedPositions)
-            {
-                if (Vector3.Distance(candidate, pos) < requiredDistance)
-                {
-                    isFarEnough = false;
-                    break;
-                }
-            }
-
-            if (isFarEnough)
-            {
-                return candidate;
-            }
-        }
-
-        return new Vector3(Random.Range(minX, maxX), groundFloorY, Random.Range(minZ, maxZ));
     }
 }
