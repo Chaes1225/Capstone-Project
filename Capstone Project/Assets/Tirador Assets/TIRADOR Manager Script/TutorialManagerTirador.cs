@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using TMPro;
 
 public class TutorialManagerTirador : MonoBehaviour
 {
@@ -7,88 +8,116 @@ public class TutorialManagerTirador : MonoBehaviour
     public GameObject movementPanel;
     public GameObject pickupPanel;
     public GameObject shootingPanel;
-    public GameObject targetPanel;
+    public GameObject destroyTargetsPanel;
+    public TextMeshProUGUI destroyTargetsProgressText;
+    public GameObject completionPanel;
 
-    [Header("Player References")]
-    [Tooltip("Drag the PLAYERHOLDER_Updated object here for all three slots")]
+    [Header("Player Component References")]
     public PlayerMovement playerMovement;
     public PlayerShoot playerShoot;
     public PlayerVision playerVision;
 
-    [Header("Zone Containers")]
+    [Header("Zone 1 Settings")]
     public GameObject zone1Holder;
-    public GameObject zone2Holder;
+    [SerializeField] private int zone1TargetGoal = 4;
+
+    [HideInInspector] public bool isTutorialRunning = false;
+
+    private Coroutine activeTutorialRoutine;
+
     private void Start()
     {
-        // Hide all tutorial UI when the scene first loads so it doesn't overlap the menu
+        HideAllPanels();
+    }
+
+    public void HideAllPanels()
+    {
         if (movementPanel != null) movementPanel.SetActive(false);
         if (pickupPanel != null) pickupPanel.SetActive(false);
         if (shootingPanel != null) shootingPanel.SetActive(false);
-        if (targetPanel != null) targetPanel.SetActive(false);
+        if (destroyTargetsPanel != null) destroyTargetsPanel.SetActive(false);
+        if (completionPanel != null) completionPanel.SetActive(false);
     }
 
-    // The Game Manager will call this exact function when Level 1 is clicked
     public void StartTutorialSequence()
     {
-        StartCoroutine(TutorialSequence());
+        if (activeTutorialRoutine != null)
+        {
+            StopCoroutine(activeTutorialRoutine);
+        }
+
+        isTutorialRunning = true;
+        activeTutorialRoutine = StartCoroutine(TutorialSequence());
     }
 
     private IEnumerator TutorialSequence()
     {
-        // --- SETUP ---
-        playerShoot.enabled = false;
-        playerVision.enabled = false;
-
-        // Ensure proper zone state at start
+        // 1. Initial State
+        if (playerShoot != null) playerShoot.enabled = false;
+        if (playerVision != null) playerVision.enabled = false;
         if (zone1Holder != null) zone1Holder.SetActive(true);
-        if (zone2Holder != null) zone2Holder.SetActive(false);
 
-        // --- PHASE 1: MOVEMENT ---
-        movementPanel.SetActive(true);
-        pickupPanel.SetActive(false);
-        shootingPanel.SetActive(false);
-        if (targetPanel != null) targetPanel.SetActive(false);
+        HideAllPanels();
 
-        // Wait until WASD movement input
-        yield return new WaitUntil(() => Mathf.Abs(Input.GetAxisRaw("Horizontal")) > 0.1f || Mathf.Abs(Input.GetAxisRaw("Vertical")) > 0.1f);
-        yield return new WaitForSeconds(2f);
+        // 2. Movement Phase
+        if (movementPanel != null) movementPanel.SetActive(true);
+        yield return new WaitUntil(() =>
+            Mathf.Abs(Input.GetAxisRaw("Horizontal")) > 0.15f ||
+            Mathf.Abs(Input.GetAxisRaw("Vertical")) > 0.15f);
 
-        // --- PHASE 2: AMMO PICKUP ---
-        movementPanel.SetActive(false);
-        pickupPanel.SetActive(true);
+        yield return new WaitForSeconds(1.5f);
 
-        // Wait until ammo is picked up
-        yield return new WaitUntil(() => playerShoot.ammoCount > 0);
+        // 3. Pickup Phase
+        if (movementPanel != null) movementPanel.SetActive(false);
+        if (pickupPanel != null) pickupPanel.SetActive(true);
+        yield return new WaitUntil(() => playerShoot != null && playerShoot.ammoCount > 0);
 
-        // --- PHASE 3: SHOOTING & DESTROYING ZONE 1 TARGETS ---
-        pickupPanel.SetActive(false);
-        shootingPanel.SetActive(true);
-        playerShoot.enabled = true;
+        // 4. First Shot Instruction Phase
+        if (pickupPanel != null) pickupPanel.SetActive(false);
+        if (shootingPanel != null) shootingPanel.SetActive(true);
+        if (playerShoot != null) playerShoot.enabled = true;
 
-        // Wait until the player shoots at least once to clear the instruction panel
         yield return new WaitUntil(() => Input.GetMouseButtonUp(0));
-        shootingPanel.SetActive(false);
 
-        // WAIT HERE until the player actually hits and destroys all 4 (or 5) Zone 1 targets
-        // (Make sure currentScore is public or accessible via GameManagerTirador)
-        int zone1TargetGoal = 4; // Set this to the exact number of targets placed in Zone 1
-        yield return new WaitUntil(() => GameManagerTirador.Instance != null && GameManagerTirador.Instance.currentScore >= zone1TargetGoal);
+        // 5. Destroy All Targets Phase
+        if (shootingPanel != null) shootingPanel.SetActive(false);
+        if (destroyTargetsPanel != null) destroyTargetsPanel.SetActive(true);
 
-        // --- PHASE 4: CONGRATULATIONS & VISION UNLOCK ---
-        if (targetPanel != null) targetPanel.SetActive(true); // "Congratulations, you are ready! Head to the courtyard!"
-        playerVision.enabled = true;
+        int startingScore = GameManagerTirador.Instance != null ? GameManagerTirador.Instance.currentScore : 0;
+        int currentDestroyed = 0;
 
-        yield return new WaitForSeconds(3.5f);
-        if (targetPanel != null) targetPanel.SetActive(false);
+        while (currentDestroyed < zone1TargetGoal)
+        {
+            int currentScore = GameManagerTirador.Instance != null ? GameManagerTirador.Instance.currentScore : 0;
+            currentDestroyed = currentScore - startingScore;
 
-        // --- TRANSITION TO ZONE 2 ---
-        if (zone1Holder != null) zone1Holder.SetActive(false);
-        if (zone2Holder != null) zone2Holder.SetActive(true);
+            if (destroyTargetsProgressText != null)
+            {
+                destroyTargetsProgressText.text = $"Targets: {Mathf.Clamp(currentDestroyed, 0, zone1TargetGoal)} / {zone1TargetGoal}";
+            }
 
-        // Start the 90s countdown for Zone 2
+            yield return null;
+        }
+
+        yield return new WaitForSeconds(0.4f);
+
+        // 6. Completion Display (Ensure it fully clears before showing the win screen)
+        if (destroyTargetsPanel != null) destroyTargetsPanel.SetActive(false);
+        if (completionPanel != null) completionPanel.SetActive(true);
+        if (playerVision != null) playerVision.enabled = true;
+
+        // Display time for completion message
+        yield return new WaitForSeconds(2.5f);
+
+        // Turn OFF the completion panel first
+        if (completionPanel != null) completionPanel.SetActive(false);
+
+        isTutorialRunning = false;
+
+        // Now trigger the win Polaroid panel
         if (GameManagerTirador.Instance != null)
         {
-            GameManagerTirador.Instance.StartFestivalTimer(90f);
+            GameManagerTirador.Instance.TriggerTutorialWin();
         }
     }
 }

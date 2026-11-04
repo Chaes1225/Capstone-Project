@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class MainMenuManager : MonoBehaviour
 {
@@ -147,7 +148,8 @@ public class MainMenuManager : MonoBehaviour
             mapCharacterSpawner.SetCharacter(currentCharacterIndex);
         }
 
-        GoToMaps();
+        Time.timeScale = 1f;
+        SceneManager.LoadScene("PLAZA HUB");
     }
 
     // --- STANDARD FLOW ---
