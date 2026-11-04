@@ -11,15 +11,22 @@ public class JolenGameManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI scoreText;
     [SerializeField] private TextMeshProUGUI roundText;
     [SerializeField] private TextMeshProUGUI targetOrderText;
-    [SerializeField] private TextMeshProUGUI timerText; // UI para sa tumatakbong oras
+    [SerializeField] private TextMeshProUGUI timerText; // Gagamitin para sa Countdown
     [SerializeField] private string scorePrefix = "Score: ";
 
     [Header("Panels")]
     [SerializeField] private GameObject winLevelPanel;
+    [SerializeField] private GameObject gameOverPanel; // Bagong Panel para sa Game Over
     [SerializeField] private GameObject levelSelectPanel;
     [SerializeField] private TextMeshProUGUI winTitleText;
     [SerializeField] private TextMeshProUGUI roundScoreSummaryText;
-    [SerializeField] private TextMeshProUGUI clearTimeText; // UI para sa pinal na oras sa Win Panel
+    [SerializeField] private TextMeshProUGUI clearTimeText;
+
+    [Header("Countdown Timer Settings")]
+    [Tooltip("Oras sa bawat level (15 seconds)")]
+    [SerializeField] private float levelTimeLimit = 15f;
+    private float currentCountdownTimer = 15f;
+    private bool isTimerRunning = false;
 
     [Header("Level Buttons (Level 1 hanggang 5)")]
     [SerializeField] private Button[] levelButtons;
@@ -39,10 +46,6 @@ public class JolenGameManager : MonoBehaviour
     private int highestUnlockedLevel = 1;
     private bool isTransitioning = false;
 
-    // Timer variables
-    private float levelTimer = 0f;
-    private bool isTimerRunning = false;
-
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -60,6 +63,7 @@ public class JolenGameManager : MonoBehaviour
     private void Start()
     {
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
 
         if (levelSelectPanel != null)
         {
@@ -75,11 +79,22 @@ public class JolenGameManager : MonoBehaviour
 
     private void Update()
     {
-        // Tumatakbo ang oras habang naglalaro ang player
-        if (isTimerRunning)
+        // COUNTDOWN TIMER LOGIC
+        if (isTimerRunning && !isTransitioning)
         {
-            levelTimer += Time.deltaTime;
-            UpdateTimerUI();
+            currentCountdownTimer -= Time.deltaTime;
+
+            if (currentCountdownTimer <= 0f)
+            {
+                currentCountdownTimer = 0f;
+                isTimerRunning = false;
+                UpdateTimerUI();
+                TriggerGameOver(); // Kapag nag-zero ang oras = Game Over
+            }
+            else
+            {
+                UpdateTimerUI();
+            }
         }
     }
 
@@ -103,10 +118,10 @@ public class JolenGameManager : MonoBehaviour
         currentRequiredIndex++;
         UpdateScoreUI();
 
-        // Kapag natamaan ang HULING target
+        // Kapag NAUBOS ANG TARGETS bago matapos ang 15s timer
         if (activeTargetCount <= 0 && !isTransitioning)
         {
-            isTimerRunning = false; // I-hinto ang oras
+            isTimerRunning = false; // I-hinto ang countdown
             StartCoroutine(TriggerSlowMoThenShowWinPanel());
         }
         else
@@ -116,6 +131,20 @@ public class JolenGameManager : MonoBehaviour
                 playerShoot.FaceNearestTarget();
             }
         }
+    }
+
+    private void TriggerGameOver()
+    {
+        isTransitioning = true;
+        isTimerRunning = false;
+
+        if (gameOverPanel != null)
+        {
+            gameOverPanel.SetActive(true);
+        }
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
     }
 
     private IEnumerator TriggerSlowMoThenShowWinPanel()
@@ -135,6 +164,7 @@ public class JolenGameManager : MonoBehaviour
     private void ShowWinPanel()
     {
         if (winLevelPanel != null) winLevelPanel.SetActive(true);
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
 
         if (currentLevel >= highestUnlockedLevel && highestUnlockedLevel < 5)
@@ -159,14 +189,10 @@ public class JolenGameManager : MonoBehaviour
             roundScoreSummaryText.text = $"Total Score: {currentScore}";
         }
 
-        // Ipakita ang na-record na oras sa Win Panel
         if (clearTimeText != null)
         {
-            int minutes = Mathf.FloorToInt(levelTimer / 60f);
-            int seconds = Mathf.FloorToInt(levelTimer % 60f);
-            float milliseconds = (levelTimer * 100f) % 100f;
-
-            clearTimeText.text = $"Clear Time: {minutes:00}:{seconds:00}.{milliseconds:00}";
+            float timeUsed = levelTimeLimit - currentCountdownTimer;
+            clearTimeText.text = $"Time Used: {timeUsed:F1}s";
         }
 
         Cursor.lockState = CursorLockMode.None;
@@ -178,12 +204,18 @@ public class JolenGameManager : MonoBehaviour
         isTimerRunning = false;
 
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(true);
 
         UpdateLevelButtonsState();
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+    }
+
+    public void RetryCurrentLevel()
+    {
+        LoadSelectedLevel(currentLevel);
     }
 
     public void PlayLevel1() => LoadSelectedLevel(1);
@@ -204,31 +236,28 @@ public class JolenGameManager : MonoBehaviour
         activeTargetCount = 0;
         isTransitioning = false;
 
-        levelTimer = 0f;
+        // I-set sa 15 seconds ang countdown timer
+        currentCountdownTimer = levelTimeLimit;
         isTimerRunning = true;
 
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
 
-        // 1. I-setup ang bagong targets at map bounds sa Spawner
         if (targetSpawner != null)
         {
             targetSpawner.SetupLevel(levelNumber);
         }
 
-        // 2. I-RESET ANG PLAYER JOLEN POSISYON AT FORCE
         if (playerShoot != null)
         {
-            // Tiyaking babalik sa baseline position ang Player
-            Vector3 startPos = new Vector3(0f, -2.5f, -6.5f); // Ang iyong player baseline start pos
-            playerShoot.ResetToOrigin(startPos);
-
             playerShoot.OnTargetHitSuccess();
             playerShoot.FaceNearestTarget();
             playerShoot.TriggerRoundOverview();
         }
 
         UpdateScoreUI();
+        UpdateTimerUI();
     }
 
     private void UpdateLevelButtonsState()
@@ -249,9 +278,16 @@ public class JolenGameManager : MonoBehaviour
     {
         if (timerText != null)
         {
-            int minutes = Mathf.FloorToInt(levelTimer / 60f);
-            int seconds = Mathf.FloorToInt(levelTimer % 60f);
-            timerText.text = $"Time: {minutes:00}:{seconds:00}";
+            int seconds = Mathf.CeilToInt(currentCountdownTimer);
+            // Pag-pula ng kulay kapag mababa sa 5 seconds
+            if (seconds <= 5)
+            {
+                timerText.text = $"Time: <color=red>{seconds}s</color>";
+            }
+            else
+            {
+                timerText.text = $"Time: {seconds}s";
+            }
         }
     }
 
