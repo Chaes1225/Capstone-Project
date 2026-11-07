@@ -448,7 +448,10 @@ public class GameManagerTirador : MonoBehaviour
 
         if (randomPoint != null && chosenPrefab != null)
         {
-            Instantiate(chosenPrefab, randomPoint.position, randomPoint.rotation);
+            // Keep targets upright: use only the spawn point's left/right facing,
+            // then apply the prefab's own rotation so its model correction is preserved.
+            Quaternion upright = Quaternion.Euler(0f, randomPoint.eulerAngles.y, 0f);
+            Instantiate(chosenPrefab, randomPoint.position, upright * chosenPrefab.transform.rotation);
         }
     }
 

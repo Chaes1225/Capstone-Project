@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class TPPCamera : MonoBehaviour
@@ -23,8 +21,19 @@ public class TPPCamera : MonoBehaviour
     [SerializeField] private float minPitch = -40f; // The angle for the Bottom Rig
     [SerializeField] private float maxPitch = 70f;  // The angle for the Top Rig
 
+    [Header("Wall Collision")]
+    [SerializeField] private bool enableCollision = true;
+    [Tooltip("Layers the camera should not pass through. Exclude Player, Target, Ammo and UI layers if the camera gets pushed by them.")]
+    [SerializeField] private LayerMask collisionMask = ~0;
+    [SerializeField] private float cameraRadius = 0.2f;
+    [Tooltip("How fast the camera eases back out after a wall is no longer in the way")]
+    [SerializeField] private float zoomOutSpeed = 8f;
+
     private float yaw = 0f;
     private float pitch = 0f;
+
+    // 1 = full distance, lower = pulled in by a wall
+    private float currentDistanceFraction = 1f;
 
     void Start()
     {
@@ -38,9 +47,13 @@ public class TPPCamera : MonoBehaviour
     {
         if (playerTarget == null) return;
 
-        // 1. Gather Mouse Input
-        yaw += Input.GetAxis("Mouse X") * mouseSensitivity;
-        pitch -= Input.GetAxis("Mouse Y") * mouseSensitivity;
+        // 1. Gather Mouse Input (only while the cursor is locked, so menus/pause don't spin the camera)
+        bool inputActive = Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0f;
+        if (inputActive)
+        {
+            yaw += Input.GetAxis("Mouse X") * mouseSensitivity;
+            pitch -= Input.GetAxis("Mouse Y") * mouseSensitivity;
+        }
 
         // 2. Clamp the vertical angle so you don't flip upside down
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
@@ -64,11 +77,46 @@ public class TPPCamera : MonoBehaviour
         // 4. Calculate the actual pivot point (Player's Feet + Target Height)
         Vector3 pivotPosition = playerTarget.position + (Vector3.up * targetHeight);
 
-        // 5. Calculate final position by pushing away from the pivot using the blended offset
-        Vector3 finalPosition = pivotPosition + (currentRotation * currentOffset);
+        // 5. Calculate the desired camera position using the blended offset
+        Vector3 desiredPosition = pivotPosition + (currentRotation * currentOffset);
 
-        // 6. Apply to camera
+        // 6. Pull the camera in if a wall is between the pivot and the camera
+        Vector3 finalPosition = enableCollision
+            ? ResolveCollision(pivotPosition, desiredPosition)
+            : desiredPosition;
+
+        // 7. Apply to camera
         transform.position = finalPosition;
         transform.rotation = currentRotation;
+    }
+
+    private Vector3 ResolveCollision(Vector3 pivot, Vector3 desired)
+    {
+        Vector3 toCamera = desired - pivot;
+        float fullDistance = toCamera.magnitude;
+        if (fullDistance < 0.01f) return desired;
+
+        Vector3 direction = toCamera / fullDistance;
+
+        // Find the closest solid hit, ignoring the player and trigger volumes
+        float closest = fullDistance;
+        RaycastHit[] hits = Physics.SphereCastAll(pivot, cameraRadius, direction, fullDistance,
+            collisionMask, QueryTriggerInteraction.Ignore);
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (hits[i].collider.transform.IsChildOf(playerTarget)) continue;
+            if (hits[i].distance < closest) closest = hits[i].distance;
+        }
+
+        float targetFraction = Mathf.Clamp01(closest / fullDistance);
+
+        // Snap in instantly (never show the inside of a wall), ease back out smoothly
+        if (targetFraction < currentDistanceFraction)
+            currentDistanceFraction = targetFraction;
+        else
+            currentDistanceFraction = Mathf.MoveTowards(currentDistanceFraction, targetFraction, zoomOutSpeed * Time.unscaledDeltaTime);
+
+        return pivot + direction * (fullDistance * currentDistanceFraction);
     }
 }

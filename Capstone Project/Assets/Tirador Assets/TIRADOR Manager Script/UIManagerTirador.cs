@@ -10,6 +10,8 @@ public class UIManagerTirador : MonoBehaviour
     [Header("Menu Views")]
     [SerializeField] private GameObject levelSelectionPanel;
     [SerializeField] private Button[] levelPlayButtons;
+    [Tooltip("Color applied to child graphics (like the arrow) on locked level buttons")]
+    [SerializeField] private Color lockedChildColor = new Color(1f, 1f, 1f, 0.5f);
     [SerializeField] private GameObject pausePanel;
     [SerializeField] private GameObject failedPanel;
 
@@ -79,9 +81,29 @@ public class UIManagerTirador : MonoBehaviour
             {
                 if (levelPlayButtons[i] != null)
                 {
-                    levelPlayButtons[i].interactable = (i <= highestUnlockedLevel);
+                    bool unlocked = (i <= highestUnlockedLevel);
+                    levelPlayButtons[i].interactable = unlocked;
+                    TintButtonChildren(levelPlayButtons[i], unlocked);
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// A Button only tints its own Target Graphic. This dims every other child Image
+    /// (e.g. the arrow icon) so it matches the locked/unlocked state.
+    /// </summary>
+    private void TintButtonChildren(Button button, bool unlocked)
+    {
+        Graphic targetGraphic = button.targetGraphic;
+        Color tint = unlocked ? Color.white : lockedChildColor;
+
+        Graphic[] graphics = button.GetComponentsInChildren<Graphic>(true);
+        for (int i = 0; i < graphics.Length; i++)
+        {
+            // Skip the button's own background; the Button handles that one.
+            if (graphics[i] == targetGraphic) continue;
+            graphics[i].color = tint;
         }
     }
 
@@ -234,7 +256,7 @@ public class UIManagerTirador : MonoBehaviour
 
                 if (cameraFlashImage.color.a > 0f)
                 {
-                    flashColor.a += Mathf.Lerp(1f, 0f, easeProgress);
+                    flashColor.a = Mathf.Lerp(1f, 0f, easeProgress);
                     cameraFlashImage.color = flashColor;
                 }
 

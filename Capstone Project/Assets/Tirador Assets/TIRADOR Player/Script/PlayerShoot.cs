@@ -41,8 +41,17 @@ public class PlayerShoot : MonoBehaviour
     [SerializeField] private LayerMask trajectoryCollisionMask;
 
     [Header("Inventory")]
-    [SerializeField] private AmmoData currentAmmo;
-    [SerializeField] public int ammoCount = 0;
+    [Tooltip("Max ammo the player can carry. Keep this equal to how many icons fit in the ammo HUD panel.")]
+    [SerializeField] private int maxAmmo = 5;
+    [Tooltip("ON: the first ammo picked up is fired first (HUD must remove its TOP icon). OFF: the last picked up is fired first (HUD must remove its BOTTOM icon).")]
+    [SerializeField] private bool fireOldestFirst = true;
+    [Tooltip("Read-only mirror of the inventory size. Do not set this by hand.")]
+    public int ammoCount = 0;
+
+    // The actual list of ammo being carried, in pickup order. This is the single source of truth.
+    private readonly List<AmmoData> ammoInventory = new List<AmmoData>();
+    // The ammo that will be fired next (always derived from ammoInventory).
+    private AmmoData currentAmmo;
 
     [Header("Level 1: Power-Up State")]
     public bool isScattershotActive = false;
@@ -60,7 +69,10 @@ public class PlayerShoot : MonoBehaviour
 
     private float currentForce;
     private bool isCharging = false;
-    private float chargeTimer = 0f; // NEW: Tracks the ping-pong timing
+    private float chargeTimer = 0f; // Tracks the ping-pong timing
+
+    public int MaxAmmo => maxAmmo;
+    public bool IsAmmoFull => ammoInventory.Count >= maxAmmo;
 
     void Start()
     {
@@ -75,17 +87,58 @@ public class PlayerShoot : MonoBehaviour
         }
 
         if (trajectoryLine != null) trajectoryLine.enabled = false;
+
+        SyncAmmoState();
     }
 
-    public void LoadAmmo(AmmoData pickedUpAmmo)
+    /// <summary>
+    /// Adds ammo to the inventory. Returns false (and does nothing) if the slingshot is full or the ammo is invalid,
+    /// so the caller knows NOT to add a HUD icon or destroy the pickup.
+    /// </summary>
+    public bool LoadAmmo(AmmoData pickedUpAmmo)
     {
-        currentAmmo = pickedUpAmmo;
-        ammoCount++;
-        Debug.Log("Picked up: " + currentAmmo.ammoName + " | Mass: " + currentAmmo.mass);
+        if (pickedUpAmmo == null) return false;
+        if (IsAmmoFull) return false;
+
+        ammoInventory.Add(pickedUpAmmo);
+        SyncAmmoState();
+
+        Debug.Log("Picked up: " + pickedUpAmmo.ammoName + " | Mass: " + pickedUpAmmo.mass + " | Ammo: " + ammoCount + "/" + maxAmmo);
+        return true;
+    }
+
+    private void SyncAmmoState()
+    {
+        ammoCount = ammoInventory.Count;
+
+        if (ammoCount == 0)
+        {
+            currentAmmo = null;
+        }
+        else
+        {
+            currentAmmo = fireOldestFirst ? ammoInventory[0] : ammoInventory[ammoCount - 1];
+        }
+    }
+
+    private void CancelCharge()
+    {
+        if (!isCharging) return;
+
+        isCharging = false;
+        if (forceBar != null) forceBar.gameObject.SetActive(false);
+        if (trajectoryLine != null) trajectoryLine.enabled = false;
     }
 
     void Update()
     {
+        // Don't aim or shoot while paused or while a menu has the cursor (prevents firing when clicking Resume)
+        if (Time.timeScale <= 0f || Cursor.lockState != CursorLockMode.Locked)
+        {
+            CancelCharge();
+            return;
+        }
+
         if (ammoCount <= 0 || currentAmmo == null) return;
 
         AimFirePoint();
@@ -119,10 +172,9 @@ public class PlayerShoot : MonoBehaviour
 
         if (Input.GetMouseButton(0) && isCharging)
         {
-            // NEW: PingPong logic to make the bar fill up and then empty back out smoothlyid
-            
-            chargeTimer += Time.unscaledDeltaTime * chargeSpeed; 
-            
+            // PingPong logic to make the bar fill up and then empty back out smoothly
+            chargeTimer += Time.unscaledDeltaTime * chargeSpeed;
+
             float fillPercentage = Mathf.PingPong(chargeTimer, 1f);
 
             // Map that percentage (0 to 1) to your actual shooting force (10 to 40)
@@ -166,7 +218,7 @@ public class PlayerShoot : MonoBehaviour
         }
     }
 
-    
+
     private void AimFirePoint()
     {
         Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
@@ -254,6 +306,8 @@ public class PlayerShoot : MonoBehaviour
 
     private void Shoot(float forceToApply)
     {
+        if (currentAmmo == null || ammoInventory.Count == 0) return;
+
         if (isScattershotActive)
         {
             // Center shot, Left (-spreadAngle), Right (+spreadAngle)
@@ -266,16 +320,14 @@ public class PlayerShoot : MonoBehaviour
             FireSingleBullet(forceToApply, 0f);
         }
 
-        ammoCount--;
+        // Remove the exact ammo that was just fired, then work out what comes next
+        int firedIndex = fireOldestFirst ? 0 : ammoInventory.Count - 1;
+        ammoInventory.RemoveAt(firedIndex);
+        SyncAmmoState();
 
         if (AmmoHUDManager.Instance != null)
         {
             AmmoHUDManager.Instance.RemoveAmmoIcon();
-        }
-
-        if (ammoCount <= 0)
-        {
-            currentAmmo = null;
         }
     }
 
