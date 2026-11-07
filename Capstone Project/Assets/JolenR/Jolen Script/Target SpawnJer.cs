@@ -6,9 +6,16 @@ public class TargetSpawner : MonoBehaviour
     [Header("Prefabs")]
     [SerializeField] private GameObject targetPrefab;
 
+    [Header("Level Configurations")]
+    [Tooltip("I-drag dito ang Level_1, Level_2, atbp. JolenLevelData assets")]
+    [SerializeField] private JolenLevelData[] levelDataList;
+
     [Header("Scene Obstacle Reference")]
-    [Tooltip("I-drag dito ang parent 'Obstacle' object mula sa Hierarchy")]
+    [Tooltip("I-drag dito ang parent 'Obstacle' group mula sa Hierarchy")]
     [SerializeField] private GameObject sceneObstacleGroup;
+
+    [Header("UI Order Display Reference")]
+    [SerializeField] private JolenTargetOrderUI targetOrderUI;
 
     [Header("Map & Fence Boundaries")]
     [Tooltip("Center position ng iyong Grass Ground Plane")]
@@ -22,9 +29,6 @@ public class TargetSpawner : MonoBehaviour
 
     [Tooltip("Ligtas na allowance mula sa bakod para hindi dumikit sa bakod ang bola")]
     [SerializeField] private float fencePadding = 2.5f;
-
-    [Tooltip("Minimum distance sa pagitan ng bawat target ball")]
-    [SerializeField] private float minDistanceBetweenTargets = 5.0f;
 
     [Tooltip("Eksaktong Y height/level ng sahig")]
     [SerializeField] private float groundFloorY = -2.5f;
@@ -67,32 +71,36 @@ public class TargetSpawner : MonoBehaviour
                 Destroy(t.gameObject);
             }
         }
+
+        if (targetOrderUI != null)
+        {
+            targetOrderUI.ClearIcons();
+        }
     }
 
-    public void SetupLevel(int level)
+    public void SetupLevel(int levelIndex)
     {
         Random.InitState((int)(System.DateTime.Now.Ticks & 0x0000FFFF));
 
         ClearCurrentMap();
 
-        // Toggle obstacle group (Nakatago sa Level 1, lalabas sa Level 2+)
-        if (sceneObstacleGroup != null)
+        JolenLevelData currentData = GetLevelData(levelIndex);
+
+        if (sceneObstacleGroup != null && currentData != null)
         {
-            sceneObstacleGroup.SetActive(level > 1);
+            sceneObstacleGroup.SetActive(currentData.showObstacles);
+
+            JolenMovingObstacle[] movingObstacles = sceneObstacleGroup.GetComponentsInChildren<JolenMovingObstacle>(true);
+            foreach (var obstacle in movingObstacles)
+            {
+                if (obstacle != null)
+                {
+                    obstacle.SetMoving(currentData.enableMovingObstacles);
+                }
+            }
         }
 
-        int targetCount = 3;
         Vector3 playerStartPos = new Vector3(mapCenter.x, groundFloorY, mapCenter.z - (spawnAreaLength / 2f) + fencePadding);
-
-        switch (level)
-        {
-            case 1: targetCount = 3; break;
-            case 2: targetCount = 3; break;
-            case 3: targetCount = 4; break;
-            case 4: targetCount = 4; break;
-            case 5: targetCount = 5; break;
-            default: targetCount = 3; break;
-        }
 
         if (playerShooter != null)
         {
@@ -100,15 +108,41 @@ public class TargetSpawner : MonoBehaviour
             occupiedPositions.Add(playerStartPos);
         }
 
-        SpawnTargetsRandomlyInsideSquare(targetCount);
+        int countToSpawn = (currentData != null) ? currentData.targetCount : 3;
+        float spacing = (currentData != null) ? currentData.minDistanceBetweenTargets : 5.5f;
+
+        SpawnTargetsRandomlyInsideSquare(countToSpawn, spacing);
     }
 
-    private void SpawnTargetsRandomlyInsideSquare(int count)
+    public int GetTotalLevelCount()
+    {
+        return (levelDataList != null) ? levelDataList.Length : 0;
+    }
+
+    public JolenLevelData GetCurrentLevelData(int levelNumber)
+    {
+        return GetLevelData(levelNumber);
+    }
+
+    private JolenLevelData GetLevelData(int levelNumber)
+    {
+        if (levelDataList == null || levelDataList.Length == 0) return null;
+
+        foreach (var data in levelDataList)
+        {
+            if (data != null && data.levelNumber == levelNumber)
+            {
+                return data;
+            }
+        }
+        return levelDataList[0];
+    }
+
+    private void SpawnTargetsRandomlyInsideSquare(int count, float minDistance)
     {
         if (targetPrefab == null) return;
         if (mainCamera == null) mainCamera = Camera.main;
 
-        // Kalkulahin ang exact inner boundary limits sa loob ng bakod
         float minX = mapCenter.x - (spawnAreaWidth / 2f) + fencePadding;
         float maxX = mapCenter.x + (spawnAreaWidth / 2f) - fencePadding;
         float minZ = mapCenter.z - (spawnAreaLength / 2f) + fencePadding;
@@ -119,24 +153,23 @@ public class TargetSpawner : MonoBehaviour
             Vector3 spawnPos = Vector3.zero;
             bool validPosFound = false;
 
-            // Mag-sample ng random point sa buong square area
             for (int attempt = 0; attempt < 300; attempt++)
             {
-                float randomX = Random.Range(minX, maxX);
-                float randomZ = Random.Range(minZ, maxZ);
-                Vector3 candidate = new Vector3(randomX, groundFloorY, randomZ);
+                float rx = Random.Range(minX, maxX);
+                float rz = Random.Range(minZ, maxZ);
+                Vector3 candidate = new Vector3(rx, groundFloorY, rz);
 
-                bool isFarEnoughFromOthers = true;
+                bool isFarEnough = true;
                 foreach (Vector3 pos in occupiedPositions)
                 {
-                    if (Vector3.Distance(candidate, pos) < minDistanceBetweenTargets)
+                    if (Vector3.Distance(candidate, pos) < minDistance)
                     {
-                        isFarEnoughFromOthers = false;
+                        isFarEnough = false;
                         break;
                     }
                 }
 
-                if (isFarEnoughFromOthers)
+                if (isFarEnough)
                 {
                     spawnPos = candidate;
                     validPosFound = true;
@@ -144,7 +177,6 @@ public class TargetSpawner : MonoBehaviour
                 }
             }
 
-            // Fallback kung masikip
             if (!validPosFound)
             {
                 spawnPos = new Vector3(Random.Range(minX, maxX), groundFloorY, Random.Range(minZ, maxZ));
@@ -163,6 +195,12 @@ public class TargetSpawner : MonoBehaviour
 
                 targetScript.SetupTarget(playerTransform, mainCamera, orderNumber, col);
             }
+        }
+
+        // I-SETUP ANG TARGET ORDER VISUAL UI OVERLAY
+        if (targetOrderUI != null)
+        {
+            targetOrderUI.SetupOrderDisplay(count, targetColors);
         }
     }
 }
