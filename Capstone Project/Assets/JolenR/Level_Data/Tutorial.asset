@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 73d9a663f1bfbbd41a5f8b7d2016bcbb, type: 3}
   m_Name: Tutorial
   m_EditorClassIdentifier: 
-  levelNumber: 1
-  levelName: Level 1
+  levelNumber: 0
+  levelName: Tutorial
   targetCount: 2
   showObstacles: 0
   enableMovingObstacles: 0

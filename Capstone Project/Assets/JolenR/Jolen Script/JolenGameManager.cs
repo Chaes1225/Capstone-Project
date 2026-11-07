@@ -33,6 +33,7 @@ public class JolenGameManager : MonoBehaviour
     private bool isTimerRunning = false;
 
     [Header("Level Buttons (UI List)")]
+    [Tooltip("I-drag dito ang Level Buttons (Level 1 to 5) sa UI Canvas sa tamang order")]
     [SerializeField] private Button[] levelButtons;
 
     [Header("Cinematic Slow-Motion")]
@@ -67,6 +68,7 @@ public class JolenGameManager : MonoBehaviour
         Time.timeScale = 0f;
         Time.fixedDeltaTime = 0.02f;
 
+        // KUNIN ANG UNLOCKED LEVEL PROGRESSION
         highestUnlockedLevel = PlayerPrefs.GetInt("HighestUnlockedLevel", 1);
     }
 
@@ -76,7 +78,6 @@ public class JolenGameManager : MonoBehaviour
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
 
-        // KUNG NAG-RETRY ANG PLAYER, DIREKTA AGAD SA LEVEL SA HALIP NA MAG-SHOW ANG LEVEL SELECT MENU
         if (PlayerPrefs.GetInt("IsRetrying", 0) == 1)
         {
             PlayerPrefs.SetInt("IsRetrying", 0);
@@ -185,9 +186,10 @@ public class JolenGameManager : MonoBehaviour
 
     public void LoadSelectedLevel(int levelNumber)
     {
+        // HARD CHECK: KAPAG MAS MATAAS SA UNLOCKED LEVEL, HARANGIN AGAD!
         if (levelNumber > highestUnlockedLevel)
         {
-            Debug.LogWarning($"Level {levelNumber} is locked!");
+            Debug.LogWarning($"[LOCKED] Hindi pa puwedeng laruin ang Level {levelNumber}! Highest Unlocked Level: {highestUnlockedLevel}");
             return;
         }
 
@@ -311,7 +313,6 @@ public class JolenGameManager : MonoBehaviour
         activeTargetCount--;
         currentRequiredIndex++;
 
-        // I-UPDATE ANG VISUAL TARGET ORDER UI HIGHLIGHT
         if (targetOrderUI != null)
         {
             targetOrderUI.UpdateActiveHighlight(currentRequiredIndex);
@@ -394,24 +395,15 @@ public class JolenGameManager : MonoBehaviour
         Cursor.visible = true;
     }
 
+    // --- LEVEL BUTTON HANDLERS (STRICT LOCK ENFORCED) ---
     public void PlayLevel1() => LoadSelectedLevel(1);
-    public void PlayLevel2()
-    {
-        if (highestUnlockedLevel >= 2) LoadSelectedLevel(2);
-    }
-    public void PlayLevel3()
-    {
-        if (highestUnlockedLevel >= 3) LoadSelectedLevel(3);
-    }
-    public void PlayLevel4()
-    {
-        if (highestUnlockedLevel >= 4) LoadSelectedLevel(4);
-    }
-    public void PlayLevel5()
-    {
-        if (highestUnlockedLevel >= 5) LoadSelectedLevel(5);
-    }
+    public void PlayLevel2() => LoadSelectedLevel(2);
+    public void PlayLevel3() => LoadSelectedLevel(3);
+    public void PlayLevel4() => LoadSelectedLevel(4);
+    public void PlayLevel5() => LoadSelectedLevel(5);
 
+    // CALL THIS TO CLEAR PLAYERPREFS IN TESTING
+    [ContextMenu("Reset Level Progress")]
     public void ResetLevelProgress()
     {
         PlayerPrefs.DeleteKey("HighestUnlockedLevel");
@@ -419,6 +411,7 @@ public class JolenGameManager : MonoBehaviour
         PlayerPrefs.DeleteKey("LastActiveLevel");
         highestUnlockedLevel = 1;
         UpdateLevelButtonsState();
+        Debug.Log("Level progression has been reset to Level 1!");
     }
 
     private void UpdateLevelButtonsState()
@@ -438,7 +431,9 @@ public class JolenGameManager : MonoBehaviour
                     btnText.text = data.levelName;
                 }
 
-                levelButtons[i].interactable = (levelNum <= highestUnlockedLevel);
+                // PINAPATAY ANG BUTTON INTERACTABILITY SA LOCKED LEVELS
+                bool isUnlocked = (levelNum <= highestUnlockedLevel);
+                levelButtons[i].interactable = isUnlocked;
             }
         }
     }
