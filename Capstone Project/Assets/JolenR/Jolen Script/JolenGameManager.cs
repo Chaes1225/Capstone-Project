@@ -66,7 +66,7 @@ public class JolenGameManager : MonoBehaviour
         Instance = this;
 
         Time.timeScale = 0f;
-        Time.fixedDeltaTime = 0.02f;
+        Time.fixedDeltaTime = 0f;
 
         // KUNIN ANG UNLOCKED LEVEL PROGRESSION
         highestUnlockedLevel = PlayerPrefs.GetInt("HighestUnlockedLevel", 1);
