@@ -1,55 +1,77 @@
 using UnityEngine;
 
+[RequireComponent(typeof(BoxCollider))]
 public class WindZoneTirador : MonoBehaviour
 {
-    [Header("Wind Settings")]
-    public Vector3 windDirection = new Vector3(5f, 0f, 0f);
+    [Header("Wind Direction & Strength")]
+    [Tooltip("Direction vector of the wind (e.g. X: 1, Y: 0, Z: 0)")]
+    public Vector3 windDirection = new Vector3(1f, 0f, 0f);
+
+    [Tooltip("Base force applied to moving projectiles")]
+    public float windStrength = 10f;
+
+    [Header("Gust Settings")]
     public float gustInterval = 6f;
     public float gustDuration = 2.5f;
+    public float gustMultiplier = 1.8f;
 
     [Header("Visual Indicator (Optional)")]
     public ParticleSystem windParticles;
 
     private bool isGusting = false;
-    private float timer = 0f;
+    private float gustTimer = 0f;
 
-    void Update()
+    private void Awake()
     {
-        timer += Time.deltaTime;
-
-        if (!isGusting && timer >= gustInterval)
-        {
-            StartGust();
-        }
-        else if (isGusting && timer >= gustDuration)
-        {
-            EndGust();
-        }
+        BoxCollider boxCol = GetComponent<BoxCollider>();
+        boxCol.isTrigger = true;
     }
 
-    private void StartGust()
+    private void Update()
     {
-        isGusting = true;
-        timer = 0f;
-        if (windParticles != null) windParticles.Play();
+        HandleGustCycle();
     }
 
-    private void EndGust()
+    private void HandleGustCycle()
     {
-        isGusting = false;
-        timer = 0f;
-        if (windParticles != null) windParticles.Stop();
+        gustTimer += Time.deltaTime;
+
+        if (!isGusting && gustTimer >= gustInterval)
+        {
+            isGusting = true;
+            gustTimer = 0f;
+            if (windParticles != null && !windParticles.isPlaying)
+            {
+                windParticles.Play();
+            }
+        }
+        else if (isGusting && gustTimer >= gustDuration)
+        {
+            isGusting = false;
+            gustTimer = 0f;
+            if (windParticles != null)
+            {
+                windParticles.Stop();
+            }
+        }
     }
 
     private void OnTriggerStay(Collider other)
     {
-        if (isGusting && other.CompareTag("Bullet"))
+        // 1. HARD EXCLUSION: If the object or any parent has AmmoPickup, SKIP IT IMMEDIATELY
+        if (other.GetComponentInParent<AmmoPickup>() != null || other.GetComponent<AmmoPickup>() != null)
         {
-            Rigidbody rb = other.GetComponent<Rigidbody>();
-            if (rb != null)
-            {
-                rb.AddForce(windDirection, ForceMode.Acceleration);
-            }
+            return;
+        }
+
+        // 2. APPLY FORCE TO ANY ACTIVE RIGIDBODY (including shot rocks/bullets)
+        Rigidbody rb = other.attachedRigidbody;
+        if (rb != null && !rb.isKinematic)
+        {
+            float currentForce = isGusting ? (windStrength * gustMultiplier) : windStrength;
+            Vector3 forceVector = windDirection.normalized * currentForce;
+
+            rb.AddForce(forceVector, ForceMode.Acceleration);
         }
     }
 }

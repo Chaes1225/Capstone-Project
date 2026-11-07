@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 7078669830541365389}
   - component: {fileID: -4328091464009656814}
   - component: {fileID: 7853840062139806952}
+  - component: {fileID: -1954235810536554524}
   m_Layer: 0
   m_Name: Soda Can
   m_TagString: Target
@@ -120,3 +121,30 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.004350752, y: 0.0050238147, z: 0.00883687}
   m_Center: {x: 0.0068370225, y: 0, z: 0.018170053}
+--- !u!54 &-1954235810536554524
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4781896613704335447}
+  serializedVersion: 4
+  m_Mass: 1
+  m_Drag: 0
+  m_AngularDrag: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 1
+  m_Constraints: 0
+  m_CollisionDetection: 1
