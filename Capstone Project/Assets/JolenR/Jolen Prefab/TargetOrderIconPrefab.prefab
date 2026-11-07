@@ -630,7 +630,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   iconContainer: {fileID: 0}
-  targetIconPrefab: {fileID: 0}
+  targetIconPrefab: {fileID: 5852530916793578065}
 --- !u!1 &8336435500307097977
 GameObject:
   m_ObjectHideFlags: 0
