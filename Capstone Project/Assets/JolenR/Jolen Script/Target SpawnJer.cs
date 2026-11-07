@@ -70,6 +70,12 @@ public class TargetSpawner : MonoBehaviour
         }
     }
 
+
+        public int GetTotalLevelCount()
+    {
+        return (levelDataList != null) ? levelDataList.Length : 0;
+    }
+
     public void SetupLevel(int levelIndex)
     {
         // Baguhin ang Seed para sa random position sa bawat load
@@ -80,10 +86,20 @@ public class TargetSpawner : MonoBehaviour
         // Kunin ang JolenLevelData para sa kasalukuyang level
         JolenLevelData currentData = GetLevelData(levelIndex);
 
-        // Toggle obstacle group sa Scene batay sa setting ng ScriptableObject (False sa Lvl 1, True sa Lvl 2+)
+        // Toggle visibility at movement ng Scene Obstacles batay sa JolenLevelData settings
         if (sceneObstacleGroup != null && currentData != null)
         {
             sceneObstacleGroup.SetActive(currentData.showObstacles);
+
+            // HANAPIN LAHAT NG JOLENMOVINGOBSTACLE COMPONENTS SA OBSTACLE GROUP
+            JolenMovingObstacle[] movingObstacles = sceneObstacleGroup.GetComponentsInChildren<JolenMovingObstacle>(true);
+            foreach (var obstacle in movingObstacles)
+            {
+                if (obstacle != null)
+                {
+                    obstacle.SetMoving(currentData.enableMovingObstacles);
+                }
+            }
         }
 
         Vector3 playerStartPos = new Vector3(mapCenter.x, groundFloorY, mapCenter.z - (spawnAreaLength / 2f) + fencePadding);
@@ -100,6 +116,11 @@ public class TargetSpawner : MonoBehaviour
         SpawnTargetsRandomlyInsideSquare(countToSpawn, spacing);
     }
 
+    public JolenLevelData GetCurrentLevelData(int levelNumber)
+    {
+        return GetLevelData(levelNumber);
+    }
+
     private JolenLevelData GetLevelData(int levelNumber)
     {
         if (levelDataList == null || levelDataList.Length == 0) return null;
@@ -111,13 +132,7 @@ public class TargetSpawner : MonoBehaviour
                 return data;
             }
         }
-        return levelDataList[0]; // Fallback sa unang level kung walang mahanap
-    }
-
-    // Idagdag ito sa loob ng TargetSpawner.cs
-    public JolenLevelData GetCurrentLevelData(int levelNumber)
-    {
-        return GetLevelData(levelNumber);
+        return levelDataList[0]; // Fallback sa unang level
     }
 
     private void SpawnTargetsRandomlyInsideSquare(int count, float minDistance)
