@@ -14,6 +14,9 @@ public class TargetSpawner : MonoBehaviour
     [Tooltip("I-drag dito ang parent 'Obstacle' group mula sa Hierarchy")]
     [SerializeField] private GameObject sceneObstacleGroup;
 
+    [Header("UI Order Display Reference")]
+    [SerializeField] private JolenTargetOrderUI targetOrderUI;
+
     [Header("Map & Fence Boundaries")]
     [Tooltip("Center position ng iyong Grass Ground Plane")]
     [SerializeField] private Vector3 mapCenter = new Vector3(0f, -2.5f, 0f);
@@ -68,30 +71,25 @@ public class TargetSpawner : MonoBehaviour
                 Destroy(t.gameObject);
             }
         }
-    }
 
-
-        public int GetTotalLevelCount()
-    {
-        return (levelDataList != null) ? levelDataList.Length : 0;
+        if (targetOrderUI != null)
+        {
+            targetOrderUI.ClearIcons();
+        }
     }
 
     public void SetupLevel(int levelIndex)
     {
-        // Baguhin ang Seed para sa random position sa bawat load
         Random.InitState((int)(System.DateTime.Now.Ticks & 0x0000FFFF));
 
         ClearCurrentMap();
 
-        // Kunin ang JolenLevelData para sa kasalukuyang level
         JolenLevelData currentData = GetLevelData(levelIndex);
 
-        // Toggle visibility at movement ng Scene Obstacles batay sa JolenLevelData settings
         if (sceneObstacleGroup != null && currentData != null)
         {
             sceneObstacleGroup.SetActive(currentData.showObstacles);
 
-            // HANAPIN LAHAT NG JOLENMOVINGOBSTACLE COMPONENTS SA OBSTACLE GROUP
             JolenMovingObstacle[] movingObstacles = sceneObstacleGroup.GetComponentsInChildren<JolenMovingObstacle>(true);
             foreach (var obstacle in movingObstacles)
             {
@@ -116,6 +114,11 @@ public class TargetSpawner : MonoBehaviour
         SpawnTargetsRandomlyInsideSquare(countToSpawn, spacing);
     }
 
+    public int GetTotalLevelCount()
+    {
+        return (levelDataList != null) ? levelDataList.Length : 0;
+    }
+
     public JolenLevelData GetCurrentLevelData(int levelNumber)
     {
         return GetLevelData(levelNumber);
@@ -132,7 +135,7 @@ public class TargetSpawner : MonoBehaviour
                 return data;
             }
         }
-        return levelDataList[0]; // Fallback sa unang level
+        return levelDataList[0];
     }
 
     private void SpawnTargetsRandomlyInsideSquare(int count, float minDistance)
@@ -192,6 +195,12 @@ public class TargetSpawner : MonoBehaviour
 
                 targetScript.SetupTarget(playerTransform, mainCamera, orderNumber, col);
             }
+        }
+
+        // I-SETUP ANG TARGET ORDER VISUAL UI OVERLAY
+        if (targetOrderUI != null)
+        {
+            targetOrderUI.SetupOrderDisplay(count, targetColors);
         }
     }
 }

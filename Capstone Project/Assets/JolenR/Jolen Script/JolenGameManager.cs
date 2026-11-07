@@ -20,7 +20,7 @@ public class JolenGameManager : MonoBehaviour
     [SerializeField] private GameObject gameOverPanel;
     [SerializeField] private GameObject pausePanel;
     [SerializeField] private GameObject levelSelectPanel;
-    [SerializeField] private GameObject tutorialOverlayPanel; // Panel para sa Tutorial ng Level 1
+    [SerializeField] private GameObject tutorialOverlayPanel;
 
     [Header("UI Text Summaries")]
     [SerializeField] private TextMeshProUGUI winTitleText;
@@ -42,6 +42,7 @@ public class JolenGameManager : MonoBehaviour
     [Header("Dependencies")]
     [SerializeField] private TargetSpawner targetSpawner;
     [SerializeField] private Shoot playerShoot;
+    [SerializeField] private JolenTargetOrderUI targetOrderUI;
 
     private static int currentLevel = 1;
     private static int highestUnlockedLevel = 1;
@@ -51,7 +52,7 @@ public class JolenGameManager : MonoBehaviour
     private int currentRequiredIndex = 1;
     private bool isTransitioning = false;
     private bool isPaused = false;
-    private bool isTutorialActive = false; // BAGONG FLAG: Para harangan ang laro hangga't 'di nag-u-umpisa sa Tutorial
+    private bool isTutorialActive = false;
 
     private void Awake()
     {
@@ -63,10 +64,9 @@ public class JolenGameManager : MonoBehaviour
 
         Instance = this;
 
-        Time.timeScale = 1.0f;
+        Time.timeScale = 0f;
         Time.fixedDeltaTime = 0.02f;
 
-        // Babasahin ang na-save na progress; default ay Level 1 pa rin kung bago
         highestUnlockedLevel = PlayerPrefs.GetInt("HighestUnlockedLevel", 1);
     }
 
@@ -76,7 +76,19 @@ public class JolenGameManager : MonoBehaviour
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
 
-        OpenLevelSelectMenu();
+        // KUNG NAG-RETRY ANG PLAYER, DIREKTA AGAD SA LEVEL SA HALIP NA MAG-SHOW ANG LEVEL SELECT MENU
+        if (PlayerPrefs.GetInt("IsRetrying", 0) == 1)
+        {
+            PlayerPrefs.SetInt("IsRetrying", 0);
+            PlayerPrefs.Save();
+
+            int retryLevel = PlayerPrefs.GetInt("LastActiveLevel", 1);
+            LoadSelectedLevel(retryLevel);
+        }
+        else
+        {
+            OpenLevelSelectMenu();
+        }
     }
 
     private void Update()
@@ -100,7 +112,6 @@ public class JolenGameManager : MonoBehaviour
             }
         }
 
-        // PATAKBUHIN LANG ANG TIMER KUNG TAPOS NA SA TUTORIAL
         if (isTimerRunning && !isTransitioning && !isPaused && !isTutorialActive)
         {
             currentCountdownTimer -= Time.deltaTime;
@@ -119,8 +130,6 @@ public class JolenGameManager : MonoBehaviour
         }
     }
 
-    // --- TUTORIAL OVERLAY HANDLER ---
-    // I-connect ito sa "Start" o "OK" Button sa iyong Tutorial Panel
     public void CompleteTutorialAndStartGame()
     {
         isTutorialActive = false;
@@ -168,9 +177,19 @@ public class JolenGameManager : MonoBehaviour
         Cursor.visible = false;
     }
 
+    public void LoadLevelByData(JolenLevelData data)
+    {
+        if (data == null) return;
+        LoadSelectedLevel(data.levelNumber);
+    }
+
     public void LoadSelectedLevel(int levelNumber)
     {
-        if (levelNumber > highestUnlockedLevel) return;
+        if (levelNumber > highestUnlockedLevel)
+        {
+            Debug.LogWarning($"Level {levelNumber} is locked!");
+            return;
+        }
 
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
@@ -181,17 +200,19 @@ public class JolenGameManager : MonoBehaviour
         activeTargetCount = 0;
         isTransitioning = false;
 
+        PlayerPrefs.SetInt("LastActiveLevel", currentLevel);
+        PlayerPrefs.Save();
+
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
 
-        // KUNG LEVEL 1: I-PAUSE MUNA AT IPAKITA ANG TUTORIAL OVERLAY
         if (currentLevel == 1)
         {
             isTutorialActive = true;
             isTimerRunning = false;
-            Time.timeScale = 0f; // Naka-pause habang nagbabasa ng Tutorial
+            Time.timeScale = 0f;
 
             if (tutorialOverlayPanel != null)
             {
@@ -241,6 +262,10 @@ public class JolenGameManager : MonoBehaviour
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
 
+        PlayerPrefs.SetInt("IsRetrying", 1);
+        PlayerPrefs.SetInt("LastActiveLevel", currentLevel);
+        PlayerPrefs.Save();
+
         Scene activeScene = SceneManager.GetActiveScene();
         SceneManager.LoadScene(activeScene.name);
     }
@@ -251,6 +276,9 @@ public class JolenGameManager : MonoBehaviour
         isTimerRunning = false;
         isTutorialActive = false;
         Time.timeScale = 1.0f;
+
+        PlayerPrefs.SetInt("IsRetrying", 0);
+        PlayerPrefs.Save();
 
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
@@ -282,6 +310,13 @@ public class JolenGameManager : MonoBehaviour
         currentScore += points;
         activeTargetCount--;
         currentRequiredIndex++;
+
+        // I-UPDATE ANG VISUAL TARGET ORDER UI HIGHLIGHT
+        if (targetOrderUI != null)
+        {
+            targetOrderUI.UpdateActiveHighlight(currentRequiredIndex);
+        }
+
         UpdateScoreUI();
 
         if (activeTargetCount <= 0 && !isTransitioning)
@@ -332,7 +367,6 @@ public class JolenGameManager : MonoBehaviour
 
         int maxLevels = (targetSpawner != null) ? targetSpawner.GetTotalLevelCount() : 5;
 
-        // KAPAG HINDI PA NATATAPOS ANG LEVEL 1 (TUTORIAL), MANANATILING LEVEL 1 PA RIN
         if (currentLevel >= highestUnlockedLevel && highestUnlockedLevel < maxLevels)
         {
             highestUnlockedLevel = currentLevel + 1;
@@ -361,14 +395,28 @@ public class JolenGameManager : MonoBehaviour
     }
 
     public void PlayLevel1() => LoadSelectedLevel(1);
-    public void PlayLevel2() => LoadSelectedLevel(2);
-    public void PlayLevel3() => LoadSelectedLevel(3);
-    public void PlayLevel4() => LoadSelectedLevel(4);
-    public void PlayLevel5() => LoadSelectedLevel(5);
+    public void PlayLevel2()
+    {
+        if (highestUnlockedLevel >= 2) LoadSelectedLevel(2);
+    }
+    public void PlayLevel3()
+    {
+        if (highestUnlockedLevel >= 3) LoadSelectedLevel(3);
+    }
+    public void PlayLevel4()
+    {
+        if (highestUnlockedLevel >= 4) LoadSelectedLevel(4);
+    }
+    public void PlayLevel5()
+    {
+        if (highestUnlockedLevel >= 5) LoadSelectedLevel(5);
+    }
 
     public void ResetLevelProgress()
     {
         PlayerPrefs.DeleteKey("HighestUnlockedLevel");
+        PlayerPrefs.DeleteKey("IsRetrying");
+        PlayerPrefs.DeleteKey("LastActiveLevel");
         highestUnlockedLevel = 1;
         UpdateLevelButtonsState();
     }
@@ -390,7 +438,6 @@ public class JolenGameManager : MonoBehaviour
                     btnText.text = data.levelName;
                 }
 
-                // SIYANDO: UNLOCKED LANG KUNG PUMANTAY O LUMAMPAS NA SA HIGHEST UNLOCKED LEVEL
                 levelButtons[i].interactable = (levelNum <= highestUnlockedLevel);
             }
         }
