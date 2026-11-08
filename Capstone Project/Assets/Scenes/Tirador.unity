@@ -265,6 +265,10 @@ MonoBehaviour:
   - {fileID: 1256011854675933744, guid: 8c370334adf685f4d90c08d1b44e2a01, type: 3}
   - {fileID: 1256011854675933744, guid: a63249753f31911449807a9ea5bcebf7, type: 3}
   - {fileID: 1256011854675933744, guid: 1abb89c42bb06794dabf4a0c279096d8, type: 3}
+  ammoSpawnHeightOffset: 0.5
+  ammoGroundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
   level1Tutorial: {fileID: 967865765}
 --- !u!4 &5259485
 Transform:
@@ -10959,7 +10963,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1175614063
 Transform:
   m_ObjectHideFlags: 0
@@ -10992,6 +10996,9 @@ MonoBehaviour:
   gustInterval: 6
   gustDuration: 2.5
   gustMultiplier: 1.8
+  affectOnlyBullets: 1
+  noWindSeconds: 0.15
+  rampInSeconds: 0.4
   windParticles: {fileID: 0}
 --- !u!65 &1175614065
 BoxCollider:
@@ -11989,6 +11996,72 @@ MeshCollider:
   m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: -5084866882921803370, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
+--- !u!1 &1287337789
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1287337790}
+  - component: {fileID: 1287337791}
+  m_Layer: 5
+  m_Name: Wind_Indicator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1287337790
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1287337789}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1574469049}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1287337791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1287337789}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71528bf153d9f8d43911d2946f8727ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  arrowRect: {fileID: 0}
+  windLabel: {fileID: 0}
+  visualRoot: {fileID: 0}
+  anchor: {x: 0.5, y: 1}
+  anchoredPosition: {x: 800, y: -110}
+  panelWidth: 200
+  arrowSize: 70
+  labelFontSize: 22
+  panelColor: {r: 0, g: 0, b: 0, a: 0}
+  labelFont: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
+  calmColor: {r: 0.7490196, g: 0.91076, b: 1, a: 1}
+  gustColor: {r: 1, g: 0.3324523, b: 0.1490196, a: 1}
+  minArrowScale: 0.7
+  maxArrowScale: 1.25
+  gustWarningSeconds: 1.5
+  turnSmoothing: 14
+  hideWhenPaused: 1
+  onlyWhenInsideZone: 0
 --- !u!64 &1292756343
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -14494,6 +14567,7 @@ RectTransform:
   - {fileID: 622916882}
   - {fileID: 495638256}
   - {fileID: 979327413}
+  - {fileID: 1287337790}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
