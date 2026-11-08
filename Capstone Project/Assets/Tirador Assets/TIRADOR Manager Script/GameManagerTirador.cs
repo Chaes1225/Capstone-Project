@@ -47,6 +47,12 @@ public class GameManagerTirador : MonoBehaviour
     public GameObject targetPrefab;
     public GameObject[] ammoPrefabs;
 
+    [Header("Ammo Drop (Pickup Spawn Height)")]
+    [Tooltip("How far above the ground a pickup appears. Lower = it appears almost on the ground (no visible fall). The old value was 1.5.")]
+    [SerializeField] private float ammoSpawnHeightOffset = 0.5f;
+    [Tooltip("Layers that count as ground when placing pickups. Trigger volumes (like the wind zone) are ALWAYS ignored.")]
+    [SerializeField] private LayerMask ammoGroundMask = ~0;
+
     [Header("Tutorial System")]
     public TutorialManagerTirador level1Tutorial;
 
@@ -471,9 +477,12 @@ public class GameManagerTirador : MonoBehaviour
             Vector2 randomCircle = Random.insideUnitCircle * currentLevel.ammoSpawnRadius;
             Vector3 rayStart = currentLevel.ammoSpawnAreaCenter.position + new Vector3(randomCircle.x, 50f, randomCircle.y);
 
-            if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, 100f))
+            // QueryTriggerInteraction.Ignore: the ray must pass through trigger volumes such as the
+            // wind zone. Otherwise it lands on top of the wind box and the pickup spawns high in the
+            // air and takes seconds to fall.
+            if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, 100f, ammoGroundMask, QueryTriggerInteraction.Ignore))
             {
-                Vector3 safeSpawnLocation = hit.point + new Vector3(0f, 1.5f, 0f);
+                Vector3 safeSpawnLocation = hit.point + new Vector3(0f, ammoSpawnHeightOffset, 0f);
                 Instantiate(ammoPrefabs[Random.Range(0, ammoPrefabs.Length)], safeSpawnLocation, Quaternion.identity);
             }
         }

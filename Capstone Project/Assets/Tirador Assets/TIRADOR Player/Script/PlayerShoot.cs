@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-
 public static class TransformDeepChildExtension
 {
     public static Transform FindDeepChild(this Transform parent, string name)
@@ -18,6 +17,7 @@ public static class TransformDeepChildExtension
         return null;
     }
 }
+
 public class PlayerShoot : MonoBehaviour
 {
     [Header("References")]
@@ -25,13 +25,19 @@ public class PlayerShoot : MonoBehaviour
     [SerializeField] private Camera mainCamera;
     [SerializeField] private Slider forceBar;
 
+    [Header("Audio")]
+    [SerializeField] private AudioSource shootAudioSource;
+    [SerializeField] private AudioClip shootSound;
+    [Range(0f, 1f)]
+    [SerializeField] private float shootVolume = 1f;
+
     [Header("HUD Elements")]
     public TextMeshProUGUI angleText;
 
     [Header("Slingshot Settings")]
     [SerializeField] private float minForce = 10f;
     [SerializeField] private float maxForce = 40f;
-    [SerializeField] private float chargeSpeed = 2f; // Adjusted for PingPong (lower is better, e.g., 2 or 3)
+    [SerializeField] private float chargeSpeed = 2f;
     [SerializeField] private float upwardArc = 2f;
 
     [Header("Trajectory Visuals")]
@@ -69,7 +75,7 @@ public class PlayerShoot : MonoBehaviour
 
     private float currentForce;
     private bool isCharging = false;
-    private float chargeTimer = 0f; // Tracks the ping-pong timing
+    private float chargeTimer = 0f;
 
     public int MaxAmmo => maxAmmo;
     public bool IsAmmoFull => ammoInventory.Count >= maxAmmo;
@@ -77,6 +83,16 @@ public class PlayerShoot : MonoBehaviour
     void Start()
     {
         if (mainCamera == null) mainCamera = Camera.main;
+
+        // Auto-assign or add AudioSource if left unassigned
+        if (shootAudioSource == null)
+        {
+            shootAudioSource = GetComponent<AudioSource>();
+            if (shootAudioSource == null)
+            {
+                shootAudioSource = gameObject.AddComponent<AudioSource>();
+            }
+        }
 
         if (forceBar != null)
         {
@@ -91,10 +107,6 @@ public class PlayerShoot : MonoBehaviour
         SyncAmmoState();
     }
 
-    /// <summary>
-    /// Adds ammo to the inventory. Returns false (and does nothing) if the slingshot is full or the ammo is invalid,
-    /// so the caller knows NOT to add a HUD icon or destroy the pickup.
-    /// </summary>
     public bool LoadAmmo(AmmoData pickedUpAmmo)
     {
         if (pickedUpAmmo == null) return false;
@@ -132,7 +144,6 @@ public class PlayerShoot : MonoBehaviour
 
     void Update()
     {
-        // Don't aim or shoot while paused or while a menu has the cursor (prevents firing when clicking Resume)
         if (Time.timeScale <= 0f || Cursor.lockState != CursorLockMode.Locked)
         {
             CancelCharge();
@@ -145,20 +156,17 @@ public class PlayerShoot : MonoBehaviour
 
         if (angleText != null)
         {
-            // Unity rotations go from 0 to 360. We convert this to a standard -90 to 90 format.
             float pitch = firePoint.eulerAngles.x;
             if (pitch > 180f) pitch -= 360f;
 
-            // Invert it so aiming UP is a positive number, and DOWN is negative
             float displayAngle = -pitch;
-
             angleText.text = Mathf.RoundToInt(displayAngle) + "°";
         }
 
         if (Input.GetMouseButtonDown(0))
         {
             isCharging = true;
-            chargeTimer = 0f; // Reset the timer on click
+            chargeTimer = 0f;
             currentForce = minForce;
 
             if (forceBar != null)
@@ -172,12 +180,8 @@ public class PlayerShoot : MonoBehaviour
 
         if (Input.GetMouseButton(0) && isCharging)
         {
-            // PingPong logic to make the bar fill up and then empty back out smoothly
             chargeTimer += Time.unscaledDeltaTime * chargeSpeed;
-
             float fillPercentage = Mathf.PingPong(chargeTimer, 1f);
-
-            // Map that percentage (0 to 1) to your actual shooting force (10 to 40)
             currentForce = Mathf.Lerp(minForce, maxForce, fillPercentage);
 
             if (forceBar != null) forceBar.value = currentForce;
@@ -195,12 +199,8 @@ public class PlayerShoot : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Searches the newly spawned character model for an anchor named "FirePoint" or "Hand_R"
-    /// </summary>
     public void RefreshFirePoint()
     {
-        // 1. Look for a designated FirePoint child on the new character model
         Transform customFirePoint = transform.FindDeepChild("FirePoint");
         if (customFirePoint != null)
         {
@@ -208,7 +208,6 @@ public class PlayerShoot : MonoBehaviour
             return;
         }
 
-        // 2. Fallback: If no FirePoint object is placed, shoot from standard eye/chest height
         if (firePoint == null)
         {
             GameObject autoPoint = new GameObject("Auto_FirePoint");
@@ -217,7 +216,6 @@ public class PlayerShoot : MonoBehaviour
             firePoint = autoPoint.transform;
         }
     }
-
 
     private void AimFirePoint()
     {
@@ -243,7 +241,6 @@ public class PlayerShoot : MonoBehaviour
         Vector3 startPosition = firePoint.position;
         Vector3 forceVector = (firePoint.forward * forceToApply) + (firePoint.up * upwardArc);
 
-        // Calculate initial velocity based on loaded ammo mass
         Vector3 initialVelocity = forceVector / currentAmmo.mass;
 
         trajectoryLine.positionCount = trajectoryPointCount;
@@ -263,7 +260,6 @@ public class PlayerShoot : MonoBehaviour
                 trajectoryLine.positionCount = i + 1;
                 trajectoryLine.SetPosition(i, hit.point);
 
-                // If the Trajectory Beam power-up is active, simulate and draw the bounce ricochet
                 if (isTrajectoryBeamActive)
                 {
                     Vector3 reflectDir = Vector3.Reflect(direction.normalized, hit.normal);
@@ -272,7 +268,6 @@ public class PlayerShoot : MonoBehaviour
                     trajectoryLine.positionCount = currentCount + extraPoints;
 
                     Vector3 bounceStart = hit.point;
-                    // Approximate retained velocity after impact (~80% speed)
                     Vector3 bounceVel = reflectDir * (initialVelocity.magnitude * 0.8f);
 
                     Vector3 prevBouncePos = bounceStart;
@@ -284,7 +279,6 @@ public class PlayerShoot : MonoBehaviour
                         Vector3 bDir = bPos - prevBouncePos;
                         float bDist = bDir.magnitude;
 
-                        // Stop ricochet line if it impacts a second surface
                         if (Physics.Raycast(prevBouncePos, bDir.normalized, out RaycastHit secondHit, bDist, trajectoryCollisionMask))
                         {
                             trajectoryLine.positionCount = currentCount + b + 1;
@@ -308,9 +302,11 @@ public class PlayerShoot : MonoBehaviour
     {
         if (currentAmmo == null || ammoInventory.Count == 0) return;
 
+        // Play slingshot release sound
+        PlayShootAudio();
+
         if (isScattershotActive)
         {
-            // Center shot, Left (-spreadAngle), Right (+spreadAngle)
             FireSingleBullet(forceToApply, 0f);
             FireSingleBullet(forceToApply, -spreadAngle);
             FireSingleBullet(forceToApply, spreadAngle);
@@ -320,7 +316,6 @@ public class PlayerShoot : MonoBehaviour
             FireSingleBullet(forceToApply, 0f);
         }
 
-        // Remove the exact ammo that was just fired, then work out what comes next
         int firedIndex = fireOldestFirst ? 0 : ammoInventory.Count - 1;
         ammoInventory.RemoveAt(firedIndex);
         SyncAmmoState();
@@ -328,6 +323,16 @@ public class PlayerShoot : MonoBehaviour
         if (AmmoHUDManager.Instance != null)
         {
             AmmoHUDManager.Instance.RemoveAmmoIcon();
+        }
+    }
+
+    private void PlayShootAudio()
+    {
+        if (shootAudioSource != null && shootSound != null)
+        {
+            // Slight pitch variance (0.95 to 1.05) so repeated shots don't sound robotic
+            shootAudioSource.pitch = Random.Range(0.95f, 1.05f);
+            shootAudioSource.PlayOneShot(shootSound, shootVolume);
         }
     }
 
@@ -386,7 +391,6 @@ public class PlayerShoot : MonoBehaviour
         Time.timeScale = timeDilation;
         Time.fixedDeltaTime = 0.02f * Time.timeScale;
 
-        // Use realtime so the buff duration does not get stretched by the slowdown
         yield return new WaitForSecondsRealtime(duration);
 
         Time.timeScale = 1f;
