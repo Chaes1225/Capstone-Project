@@ -368,27 +368,17 @@ public class JolenGameManager : MonoBehaviour
 
         int maxLevels = (targetSpawner != null) ? targetSpawner.GetTotalLevelCount() : 5;
 
+        // KAPAG NATAPOS ANG LEVEL 1, I-UNLOCK ANG LEVEL 2 AT I-SAVE
         if (currentLevel >= highestUnlockedLevel && highestUnlockedLevel < maxLevels)
         {
             highestUnlockedLevel = currentLevel + 1;
             PlayerPrefs.SetInt("HighestUnlockedLevel", highestUnlockedLevel);
-            PlayerPrefs.Save();
+            PlayerPrefs.Save(); // Tiyaking nai-save sa local storage
         }
 
         if (winTitleText != null)
         {
             winTitleText.text = (currentLevel >= maxLevels) ? "CONGRATULATIONS!\nLAHAT NG LEVEL TAPOS NA!" : $"LEVEL {currentLevel} CLEARED!";
-        }
-
-        if (roundScoreSummaryText != null)
-        {
-            roundScoreSummaryText.text = $"Total Score: {currentScore}";
-        }
-
-        if (clearTimeText != null)
-        {
-            float timeUsed = levelTimeLimit - currentCountdownTimer;
-            clearTimeText.text = $"Time Used: {timeUsed:F1}s";
         }
 
         Cursor.lockState = CursorLockMode.None;
