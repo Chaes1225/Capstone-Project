@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
+
 public static class TransformDeepChildExtension
 {
     public static Transform FindDeepChild(this Transform parent, string name)
@@ -17,7 +18,6 @@ public static class TransformDeepChildExtension
         return null;
     }
 }
-
 public class PlayerShoot : MonoBehaviour
 {
     [Header("References")]
@@ -25,19 +25,13 @@ public class PlayerShoot : MonoBehaviour
     [SerializeField] private Camera mainCamera;
     [SerializeField] private Slider forceBar;
 
-    [Header("Audio")]
-    [SerializeField] private AudioSource shootAudioSource;
-    [SerializeField] private AudioClip shootSound;
-    [Range(0f, 1f)]
-    [SerializeField] private float shootVolume = 1f;
-
     [Header("HUD Elements")]
     public TextMeshProUGUI angleText;
 
     [Header("Slingshot Settings")]
     [SerializeField] private float minForce = 10f;
     [SerializeField] private float maxForce = 40f;
-    [SerializeField] private float chargeSpeed = 2f;
+    [SerializeField] private float chargeSpeed = 2f; // Adjusted for PingPong (lower is better, e.g., 2 or 3)
     [SerializeField] private float upwardArc = 2f;
 
     [Header("Trajectory Visuals")]
@@ -47,17 +41,29 @@ public class PlayerShoot : MonoBehaviour
     [SerializeField] private LayerMask trajectoryCollisionMask;
 
     [Header("Inventory")]
-    [Tooltip("Max ammo the player can carry. Keep this equal to how many icons fit in the ammo HUD panel.")]
+    [Tooltip("Max rocks the player can carry. Keep this equal to how many icons fit in the ammo HUD panel.")]
     [SerializeField] private int maxAmmo = 5;
-    [Tooltip("ON: the first ammo picked up is fired first (HUD must remove its TOP icon). OFF: the last picked up is fired first (HUD must remove its BOTTOM icon).")]
-    [SerializeField] private bool fireOldestFirst = true;
     [Tooltip("Read-only mirror of the inventory size. Do not set this by hand.")]
     public int ammoCount = 0;
 
-    // The actual list of ammo being carried, in pickup order. This is the single source of truth.
+    [Header("Rock Selection")]
+    [Tooltip("Scroll the mouse wheel to switch to the previous / next rock in the ammo panel.")]
+    [SerializeField] private bool useMouseWheel = true;
+    [SerializeField] private bool invertMouseWheel = false;
+    [SerializeField] private KeyCode previousRockKey = KeyCode.Q;
+    [SerializeField] private KeyCode nextRockKey = KeyCode.E;
+    [Tooltip("Keys 1-5 jump straight to that slot in the ammo panel (top slot = 1).")]
+    [SerializeField] private bool useNumberKeys = true;
+
+    // The actual list of ammo being carried, in pickup order. Slot 0 = top icon in the ammo panel.
     private readonly List<AmmoData> ammoInventory = new List<AmmoData>();
-    // The ammo that will be fired next (always derived from ammoInventory).
+    // Which slot will be fired next. The player changes this with the wheel / Q / E / number keys.
+    private int selectedIndex = 0;
+    // The ammo that will be fired next (always derived from ammoInventory + selectedIndex).
     private AmmoData currentAmmo;
+
+    public int SelectedIndex => selectedIndex;
+    public AmmoData CurrentAmmo => currentAmmo;
 
     [Header("Level 1: Power-Up State")]
     public bool isScattershotActive = false;
@@ -75,7 +81,7 @@ public class PlayerShoot : MonoBehaviour
 
     private float currentForce;
     private bool isCharging = false;
-    private float chargeTimer = 0f;
+    private float chargeTimer = 0f; // Tracks the ping-pong timing
 
     public int MaxAmmo => maxAmmo;
     public bool IsAmmoFull => ammoInventory.Count >= maxAmmo;
@@ -83,16 +89,6 @@ public class PlayerShoot : MonoBehaviour
     void Start()
     {
         if (mainCamera == null) mainCamera = Camera.main;
-
-        // Auto-assign or add AudioSource if left unassigned
-        if (shootAudioSource == null)
-        {
-            shootAudioSource = GetComponent<AudioSource>();
-            if (shootAudioSource == null)
-            {
-                shootAudioSource = gameObject.AddComponent<AudioSource>();
-            }
-        }
 
         if (forceBar != null)
         {
@@ -107,12 +103,31 @@ public class PlayerShoot : MonoBehaviour
         SyncAmmoState();
     }
 
-    public bool LoadAmmo(AmmoData pickedUpAmmo)
+    /// <summary>
+    /// Adds ammo to the inventory. Returns false (and does nothing) if the slingshot is full or the ammo is invalid,
+    /// so the caller knows NOT to add a HUD icon or destroy the pickup.
+    /// </summary>
+    public bool LoadAmmo(AmmoData pickedUpAmmo, Sprite fallbackIcon = null)
     {
         if (pickedUpAmmo == null) return false;
         if (IsAmmoFull) return false;
 
+        bool wasEmpty = ammoInventory.Count == 0;
         ammoInventory.Add(pickedUpAmmo);
+        if (wasEmpty) selectedIndex = 0;
+
+        // The HUD icon is added here, in the same place as the inventory, so the two can never get out of step
+        // (this also covers pickups that grant several rocks at once, like the scattershot pouch).
+        if (AmmoHUDManager.Instance != null)
+        {
+            Sprite icon = pickedUpAmmo.Icon != null ? pickedUpAmmo.Icon : fallbackIcon;
+            if (icon == null)
+            {
+                Debug.LogWarning("[PlayerShoot] '" + pickedUpAmmo.ammoName + "' has no Icon on its AmmoData. The HUD slot will be blank.", this);
+            }
+            AmmoHUDManager.Instance.AddAmmoIcon(icon, pickedUpAmmo.mass);
+        }
+
         SyncAmmoState();
 
         Debug.Log("Picked up: " + pickedUpAmmo.ammoName + " | Mass: " + pickedUpAmmo.mass + " | Ammo: " + ammoCount + "/" + maxAmmo);
@@ -125,11 +140,73 @@ public class PlayerShoot : MonoBehaviour
 
         if (ammoCount == 0)
         {
+            selectedIndex = 0;
             currentAmmo = null;
         }
         else
         {
-            currentAmmo = fireOldestFirst ? ammoInventory[0] : ammoInventory[ammoCount - 1];
+            selectedIndex = Mathf.Clamp(selectedIndex, 0, ammoCount - 1);
+            currentAmmo = ammoInventory[selectedIndex];
+        }
+
+        if (AmmoHUDManager.Instance != null)
+        {
+            AmmoHUDManager.Instance.SetSelectedIndex(ammoCount == 0 ? -1 : selectedIndex);
+        }
+    }
+
+    /// <summary>Selects the rock in this slot (0 = top of the ammo panel) as the next one to fire.</summary>
+    public void SelectSlot(int index)
+    {
+        if (ammoInventory.Count == 0) return;
+        selectedIndex = Mathf.Clamp(index, 0, ammoInventory.Count - 1);
+        SyncAmmoState();
+    }
+
+    private void CycleSelection(int direction)
+    {
+        int count = ammoInventory.Count;
+        if (count < 2) return;
+        selectedIndex = (selectedIndex + direction + count) % count;
+        SyncAmmoState();
+    }
+
+    private void HandleRockSelection()
+    {
+        // Can't switch rocks while pulling back the slingshot, or when there is nothing to choose between
+        if (isCharging || ammoInventory.Count < 2) return;
+
+        int step = 0;
+
+        if (useMouseWheel)
+        {
+            float wheel = Input.GetAxis("Mouse ScrollWheel");
+            if (Mathf.Abs(wheel) > 0.01f)
+            {
+                step = wheel > 0f ? -1 : 1; // wheel up = slot above
+                if (invertMouseWheel) step = -step;
+            }
+        }
+
+        if (Input.GetKeyDown(previousRockKey)) step = -1;
+        if (Input.GetKeyDown(nextRockKey)) step = 1;
+
+        if (step != 0)
+        {
+            CycleSelection(step);
+            return;
+        }
+
+        if (useNumberKeys)
+        {
+            for (int i = 0; i < ammoInventory.Count && i < 9; i++)
+            {
+                if (Input.GetKeyDown(KeyCode.Alpha1 + i))
+                {
+                    SelectSlot(i);
+                    return;
+                }
+            }
         }
     }
 
@@ -144,6 +221,7 @@ public class PlayerShoot : MonoBehaviour
 
     void Update()
     {
+        // Don't aim or shoot while paused or while a menu has the cursor (prevents firing when clicking Resume)
         if (Time.timeScale <= 0f || Cursor.lockState != CursorLockMode.Locked)
         {
             CancelCharge();
@@ -152,21 +230,27 @@ public class PlayerShoot : MonoBehaviour
 
         if (ammoCount <= 0 || currentAmmo == null) return;
 
+        HandleRockSelection();
+        if (currentAmmo == null) return;
+
         AimFirePoint();
 
         if (angleText != null)
         {
+            // Unity rotations go from 0 to 360. We convert this to a standard -90 to 90 format.
             float pitch = firePoint.eulerAngles.x;
             if (pitch > 180f) pitch -= 360f;
 
+            // Invert it so aiming UP is a positive number, and DOWN is negative
             float displayAngle = -pitch;
+
             angleText.text = Mathf.RoundToInt(displayAngle) + "°";
         }
 
         if (Input.GetMouseButtonDown(0))
         {
             isCharging = true;
-            chargeTimer = 0f;
+            chargeTimer = 0f; // Reset the timer on click
             currentForce = minForce;
 
             if (forceBar != null)
@@ -180,8 +264,12 @@ public class PlayerShoot : MonoBehaviour
 
         if (Input.GetMouseButton(0) && isCharging)
         {
+            // PingPong logic to make the bar fill up and then empty back out smoothly
             chargeTimer += Time.unscaledDeltaTime * chargeSpeed;
+
             float fillPercentage = Mathf.PingPong(chargeTimer, 1f);
+
+            // Map that percentage (0 to 1) to your actual shooting force (10 to 40)
             currentForce = Mathf.Lerp(minForce, maxForce, fillPercentage);
 
             if (forceBar != null) forceBar.value = currentForce;
@@ -199,8 +287,12 @@ public class PlayerShoot : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Searches the newly spawned character model for an anchor named "FirePoint" or "Hand_R"
+    /// </summary>
     public void RefreshFirePoint()
     {
+        // 1. Look for a designated FirePoint child on the new character model
         Transform customFirePoint = transform.FindDeepChild("FirePoint");
         if (customFirePoint != null)
         {
@@ -208,6 +300,7 @@ public class PlayerShoot : MonoBehaviour
             return;
         }
 
+        // 2. Fallback: If no FirePoint object is placed, shoot from standard eye/chest height
         if (firePoint == null)
         {
             GameObject autoPoint = new GameObject("Auto_FirePoint");
@@ -216,6 +309,7 @@ public class PlayerShoot : MonoBehaviour
             firePoint = autoPoint.transform;
         }
     }
+
 
     private void AimFirePoint()
     {
@@ -241,6 +335,7 @@ public class PlayerShoot : MonoBehaviour
         Vector3 startPosition = firePoint.position;
         Vector3 forceVector = (firePoint.forward * forceToApply) + (firePoint.up * upwardArc);
 
+        // Calculate initial velocity based on loaded ammo mass
         Vector3 initialVelocity = forceVector / currentAmmo.mass;
 
         trajectoryLine.positionCount = trajectoryPointCount;
@@ -260,6 +355,7 @@ public class PlayerShoot : MonoBehaviour
                 trajectoryLine.positionCount = i + 1;
                 trajectoryLine.SetPosition(i, hit.point);
 
+                // If the Trajectory Beam power-up is active, simulate and draw the bounce ricochet
                 if (isTrajectoryBeamActive)
                 {
                     Vector3 reflectDir = Vector3.Reflect(direction.normalized, hit.normal);
@@ -268,6 +364,7 @@ public class PlayerShoot : MonoBehaviour
                     trajectoryLine.positionCount = currentCount + extraPoints;
 
                     Vector3 bounceStart = hit.point;
+                    // Approximate retained velocity after impact (~80% speed)
                     Vector3 bounceVel = reflectDir * (initialVelocity.magnitude * 0.8f);
 
                     Vector3 prevBouncePos = bounceStart;
@@ -279,6 +376,7 @@ public class PlayerShoot : MonoBehaviour
                         Vector3 bDir = bPos - prevBouncePos;
                         float bDist = bDir.magnitude;
 
+                        // Stop ricochet line if it impacts a second surface
                         if (Physics.Raycast(prevBouncePos, bDir.normalized, out RaycastHit secondHit, bDist, trajectoryCollisionMask))
                         {
                             trajectoryLine.positionCount = currentCount + b + 1;
@@ -302,11 +400,9 @@ public class PlayerShoot : MonoBehaviour
     {
         if (currentAmmo == null || ammoInventory.Count == 0) return;
 
-        // Play slingshot release sound
-        PlayShootAudio();
-
         if (isScattershotActive)
         {
+            // Center shot, Left (-spreadAngle), Right (+spreadAngle)
             FireSingleBullet(forceToApply, 0f);
             FireSingleBullet(forceToApply, -spreadAngle);
             FireSingleBullet(forceToApply, spreadAngle);
@@ -316,24 +412,17 @@ public class PlayerShoot : MonoBehaviour
             FireSingleBullet(forceToApply, 0f);
         }
 
-        int firedIndex = fireOldestFirst ? 0 : ammoInventory.Count - 1;
+        // Remove the exact rock that was just fired, together with its HUD icon.
+        // The selection stays on the same slot, so the next rock slides into place (or the last one is selected).
+        int firedIndex = selectedIndex;
         ammoInventory.RemoveAt(firedIndex);
-        SyncAmmoState();
 
         if (AmmoHUDManager.Instance != null)
         {
-            AmmoHUDManager.Instance.RemoveAmmoIcon();
+            AmmoHUDManager.Instance.RemoveAmmoIcon(firedIndex);
         }
-    }
 
-    private void PlayShootAudio()
-    {
-        if (shootAudioSource != null && shootSound != null)
-        {
-            // Slight pitch variance (0.95 to 1.05) so repeated shots don't sound robotic
-            shootAudioSource.pitch = Random.Range(0.95f, 1.05f);
-            shootAudioSource.PlayOneShot(shootSound, shootVolume);
-        }
+        SyncAmmoState();
     }
 
     private void FireSingleBullet(float forceToApply, float angleOffset)
@@ -391,6 +480,7 @@ public class PlayerShoot : MonoBehaviour
         Time.timeScale = timeDilation;
         Time.fixedDeltaTime = 0.02f * Time.timeScale;
 
+        // Use realtime so the buff duration does not get stretched by the slowdown
         yield return new WaitForSecondsRealtime(duration);
 
         Time.timeScale = 1f;

@@ -197,7 +197,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 0ab917d4687282941b7f73968f93df13, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -294,6 +294,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 7d5c81c704fe5934182f4c82314bbe75, type: 3}
       propertyPath: m_Name
       value: NPC 2.0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 7d5c81c704fe5934182f4c82314bbe75, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1567107424331199580, guid: 7d5c81c704fe5934182f4c82314bbe75, type: 3}
       propertyPath: m_Materials.Array.data[0]
@@ -5426,7 +5430,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 0ab917d4687282941b7f73968f93df13, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -10605,7 +10609,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 0ab917d4687282941b7f73968f93df13, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -11358,7 +11362,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 792847391}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -11940,7 +11944,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 0ab917d4687282941b7f73968f93df13, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -12256,7 +12260,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 0ab917d4687282941b7f73968f93df13, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -12344,7 +12348,7 @@ MonoBehaviour:
   maxScale: 2
   pulseSpeed: 1
   playerTarget: {fileID: 2018421795}
-  closeFadeDistance: 10
+  closeFadeDistance: 7
 --- !u!1 &1126981548
 GameObject:
   m_ObjectHideFlags: 0
@@ -22307,7 +22311,7 @@ MonoBehaviour:
   maxScale: 2
   pulseSpeed: 1
   playerTarget: {fileID: 2018421795}
-  closeFadeDistance: 10
+  closeFadeDistance: 7
 --- !u!1 &1343538748
 GameObject:
   m_ObjectHideFlags: 0
@@ -22689,7 +22693,7 @@ MonoBehaviour:
   maxScale: 2
   pulseSpeed: 1
   playerTarget: {fileID: 2018421795}
-  closeFadeDistance: 10
+  closeFadeDistance: 7
 --- !u!1 &1458201556
 GameObject:
   m_ObjectHideFlags: 0
@@ -27699,7 +27703,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 0ab917d4687282941b7f73968f93df13, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -27804,7 +27808,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 0ab917d4687282941b7f73968f93df13, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -28100,9 +28104,6 @@ MonoBehaviour:
   firePoint: {fileID: 1991101508}
   mainCamera: {fileID: 0}
   forceBar: {fileID: 0}
-  shootAudioSource: {fileID: 0}
-  shootSound: {fileID: 0}
-  shootVolume: 1
   angleText: {fileID: 0}
   minForce: 10
   maxForce: 40
@@ -28115,8 +28116,12 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 55
   maxAmmo: 5
-  fireOldestFirst: 1
   ammoCount: 0
+  useMouseWheel: 1
+  invertMouseWheel: 0
+  previousRockKey: 113
+  nextRockKey: 101
+  useNumberKeys: 1
   isScattershotActive: 0
   spreadAngle: 12
   isTrajectoryBeamActive: 0
@@ -28411,7 +28416,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 0ab917d4687282941b7f73968f93df13, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -28596,7 +28601,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 979240855957711089, guid: 9f8d516e63e817f44b7bd61993ade182, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -1.16
+      value: -0.95
       objectReference: {fileID: 0}
     - target: {fileID: 979240855957711089, guid: 9f8d516e63e817f44b7bd61993ade182, type: 3}
       propertyPath: m_LocalPosition.z
@@ -28723,7 +28728,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 0ab917d4687282941b7f73968f93df13, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -33933,7 +33938,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 979240855957711089, guid: 9f8d516e63e817f44b7bd61993ade182, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -1.16
+      value: -0.95
       objectReference: {fileID: 0}
     - target: {fileID: 979240855957711089, guid: 9f8d516e63e817f44b7bd61993ade182, type: 3}
       propertyPath: m_LocalPosition.z
@@ -34109,7 +34114,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 979240855957711089, guid: 9f8d516e63e817f44b7bd61993ade182, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -1.19
+      value: -0.95
       objectReference: {fileID: 0}
     - target: {fileID: 979240855957711089, guid: 9f8d516e63e817f44b7bd61993ade182, type: 3}
       propertyPath: m_LocalPosition.z
@@ -34225,7 +34230,7 @@ Rigidbody:
   m_UseGravity: 1
   m_IsKinematic: 0
   m_Interpolate: 0
-  m_Constraints: 10
+  m_Constraints: 90
   m_CollisionDetection: 0
 --- !u!136 &2121646102
 CapsuleCollider:

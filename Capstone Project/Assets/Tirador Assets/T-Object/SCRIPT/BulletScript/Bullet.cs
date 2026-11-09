@@ -7,6 +7,22 @@ public class Bullet : MonoBehaviour
     public GameObject particlePrefab;
     int bounceCount;
 
+    /// <summary>Where this bullet was fired from. Used by the range mission to measure the shot distance.</summary>
+    public Vector3 ShotOrigin { get; private set; }
+
+    private Rigidbody rb;
+
+    /// <summary>The rock's weight in kg (set by PlayerShoot from the AmmoData right after it is fired).</summary>
+    public float Mass => rb != null ? rb.mass : 1f;
+
+    private void Awake()
+    {
+        rb = GetComponentInParent<Rigidbody>();
+
+        // The bullet is created at the fire point, so its spawn position is where the shot was fired from.
+        ShotOrigin = transform.position;
+    }
+
     private void FixedUpdate()
     {
         Debug.Log("Bounce Counting: " + bounceCount);
@@ -15,6 +31,15 @@ public class Bullet : MonoBehaviour
     {
         if (collision.gameObject.CompareTag("Target"))
         {
+            // Heavy targets: a rock that is too light just bounces off (no break, no score)
+            TargetArmor armor = collision.gameObject.GetComponentInParent<TargetArmor>();
+            if (armor != null && !armor.CanBreak(Mass))
+            {
+                armor.OnBlocked(collision.contacts[0].point, Mass);
+                StartCoroutine(BounceCount());
+                return;
+            }
+
             Vector3 impactPoint = collision.contacts[0].point;
             if (particlePrefab != null)
             {
@@ -22,7 +47,7 @@ public class Bullet : MonoBehaviour
             }
 
             TargetDestruction targetScript = collision.gameObject.GetComponent<TargetDestruction>();
-            if(targetScript != null)
+            if (targetScript != null)
             {
                 targetScript.TriggerExplosion();
             }
@@ -30,12 +55,12 @@ public class Bullet : MonoBehaviour
             // Alert the GameManager that a target was destroyed
             if (GameManagerTirador.Instance != null)
             {
-                GameManagerTirador.Instance.TargetHit();
+                GameManagerTirador.Instance.TargetHit(ShotOrigin, collision.gameObject.transform.position);
             }
 
             Destroy(collision.gameObject);
             Destroy(gameObject);
-        }   
+        }
         else
         {
             StartCoroutine(BounceCount());

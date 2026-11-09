@@ -15,32 +15,17 @@ public class AmmoPickup : MonoBehaviour
         PlayerShoot shooter = other.GetComponent<PlayerShoot>();
         if (shooter == null) return;
 
-        // If the slingshot is full (or the ammo is invalid), leave the pickup on the ground
-        // and do NOT touch the HUD, so the icons always match the real ammo.
-        if (!shooter.LoadAmmo(ammoType)) return;
+        // Fallback icon for older pickups that only have an icon on RockItem.
+        // The icon normally comes from the AmmoData itself, so it always matches the rock that gets fired.
+        Sprite fallbackIcon = null;
+        RockItem rock = GetComponent<RockItem>();
+        if (rock != null) fallbackIcon = rock.rockIcon2D;
+
+        // If the slingshot is full (or the ammo is invalid), leave the pickup on the ground.
+        // PlayerShoot adds the HUD icon itself when it accepts the rock, so the HUD always matches the real ammo.
+        if (!shooter.LoadAmmo(ammoType, fallbackIcon)) return;
 
         collected = true;
-
-        // The icon comes from the same AmmoData that gets fired, so they can never disagree.
-        Sprite icon = ammoType.Icon;
-
-        // Fallback for older pickups that only have an icon on RockItem
-        if (icon == null)
-        {
-            RockItem rock = GetComponent<RockItem>();
-            if (rock != null) icon = rock.rockIcon2D;
-        }
-
-        if (icon == null)
-        {
-            Debug.LogWarning("[AmmoPickup] '" + ammoType.ammoName + "' has no Icon assigned on its AmmoData. The HUD slot will be blank.", this);
-        }
-
-        if (AmmoHUDManager.Instance != null)
-        {
-            AmmoHUDManager.Instance.AddAmmoIcon(icon);
-        }
-
         Destroy(gameObject);
     }
 }

@@ -45,7 +45,10 @@ public class MovingTargetPendulum : MonoBehaviour
 
         if (collision.gameObject.CompareTag("Ammo"))
         {
-            OnTargetHit(collision.contacts[0].point);
+            Bullet bullet = FindBullet(collision.collider);
+            if (IsBlockedByArmor(bullet, collision.contacts[0].point)) return;
+
+            OnTargetHit(collision.contacts[0].point, bullet);
         }
     }
 
@@ -55,11 +58,31 @@ public class MovingTargetPendulum : MonoBehaviour
 
         if (other.CompareTag("Ammo"))
         {
-            OnTargetHit(transform.position);
+            Bullet bullet = FindBullet(other);
+            if (IsBlockedByArmor(bullet, transform.position)) return;
+
+            OnTargetHit(transform.position, bullet);
         }
     }
 
-    private void OnTargetHit(Vector3 contactPoint)
+    // Heavy targets (TargetArmor): a rock that is too light bounces off and the target is not hit
+    private bool IsBlockedByArmor(Bullet bullet, Vector3 hitPoint)
+    {
+        if (bullet == null) return false;
+
+        TargetArmor armor = GetComponentInParent<TargetArmor>();
+        if (armor == null || armor.CanBreak(bullet.Mass)) return false;
+
+        armor.OnBlocked(hitPoint, bullet.Mass);
+        return true;
+    }
+
+    private static Bullet FindBullet(Collider hitCollider)
+    {
+        return hitCollider != null ? hitCollider.GetComponentInParent<Bullet>() : null;
+    }
+
+    private void OnTargetHit(Vector3 contactPoint, Bullet bullet)
     {
         isHit = true;
 
@@ -70,7 +93,11 @@ public class MovingTargetPendulum : MonoBehaviour
 
         if (GameManagerTirador.Instance != null)
         {
-            GameManagerTirador.Instance.TargetHit();
+            // Tell the manager where the shot came from so the level's range mission can check the distance.
+            if (bullet != null)
+                GameManagerTirador.Instance.TargetHit(bullet.ShotOrigin, transform.position);
+            else
+                GameManagerTirador.Instance.TargetHit();
         }
 
         Destroy(gameObject);

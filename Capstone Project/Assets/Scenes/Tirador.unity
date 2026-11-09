@@ -15,7 +15,7 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 9
   m_Fog: 0
-  m_FogColor: {r: 0.9811321, g: 0.54147387, b: 0.7234343, a: 1}
+  m_FogColor: {r: 0.764151, g: 0.764151, b: 0.764151, a: 1}
   m_FogMode: 2
   m_FogDensity: 0.1
   m_LinearFogStart: 0
@@ -27,7 +27,7 @@ RenderSettings:
   m_AmbientMode: 0
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
   m_SkyboxMaterial: {fileID: 2100000, guid: 6e00f8b39315691449f256740a5cb862, type: 2}
-  m_HaloStrength: 0.271
+  m_HaloStrength: 0.281
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
   m_HaloTexture: {fileID: 0}
@@ -171,6 +171,11 @@ MonoBehaviour:
     currentZoneIndex: 0
     levelTargetPrefabs: []
     zoneAnnouncements: []
+    useRangeMission: 0
+    minimumShotDistance: 15
+    rangeFailMode: 1
+    rangeIgnoreHeight: 0
+    missionText: 
   - levelName: Level_2(Trickshot_Alley)
     layoutParent: {fileID: 1784990874}
     targetsNeededToWin: 12
@@ -191,7 +196,7 @@ MonoBehaviour:
     - {fileID: 993034341}
     ammoSpawnAreaCenter: {fileID: 525750981}
     ammoSpawnRadius: 13
-    amountOfAmmoToSpawn: 3
+    amountOfAmmoToSpawn: 6
     zones:
     - {fileID: 364443458}
     - {fileID: 984508244}
@@ -203,6 +208,11 @@ MonoBehaviour:
       zoneDescription: Watch out for unbreakable glass barriers! Find clear angles
         to reach the hidden targets
       zoneIcon: {fileID: 0}
+    useRangeMission: 0
+    minimumShotDistance: 15
+    rangeFailMode: 1
+    rangeIgnoreHeight: 0
+    missionText: 
   - levelName: 'Level 3: Carnival Grounds'
     layoutParent: {fileID: 1949716462}
     targetsNeededToWin: 1
@@ -244,6 +254,11 @@ MonoBehaviour:
       zoneDescription: 'HAZARD ALERT: Periodic blackouts drop the lights across the
         arena! Memorize target trajectories and strike during bursts of illumination.'
       zoneIcon: {fileID: 0}
+    useRangeMission: 0
+    minimumShotDistance: 15
+    rangeFailMode: 1
+    rangeIgnoreHeight: 0
+    missionText: 
   - levelName: Level_4
     layoutParent: {fileID: 690094905}
     targetsNeededToWin: 1
@@ -258,6 +273,11 @@ MonoBehaviour:
     currentZoneIndex: 0
     levelTargetPrefabs: []
     zoneAnnouncements: []
+    useRangeMission: 0
+    minimumShotDistance: 15
+    rangeFailMode: 1
+    rangeIgnoreHeight: 0
+    missionText: 
   currentLevelIndex: 0
   currentScore: 0
   targetPrefab: {fileID: 4781896613704335447, guid: 0594ea9f0df7881479c4510408ad7918, type: 3}
@@ -6797,8 +6817,12 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 55
   maxAmmo: 5
-  fireOldestFirst: 1
   ammoCount: 0
+  useMouseWheel: 1
+  invertMouseWheel: 0
+  previousRockKey: 113
+  nextRockKey: 101
+  useNumberKeys: 1
   isScattershotActive: 0
   spreadAngle: 12
   isTrajectoryBeamActive: 0
@@ -12496,7 +12520,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1359018455
 Transform:
   m_ObjectHideFlags: 0
@@ -13200,7 +13224,7 @@ Transform:
   m_GameObject: {fileID: 1421241527}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 1.433, y: 0, z: -9.356}
+  m_LocalPosition: {x: 1.433, y: 0.865, z: -9.356}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -14591,6 +14615,13 @@ MonoBehaviour:
   ammoIconPrefab: {fileID: 3254194103270272195, guid: a931aec581bd97247a5459cc15ecf7a3, type: 3}
   maxIconSize: 80
   minIconSize: 30
+  selectedOutlineColor: {r: 1, g: 0.85, b: 0.2, a: 1}
+  selectedOutlineSize: 4
+  selectedScale: 1.12
+  unselectedTint: {r: 0.62, g: 0.62, b: 0.62, a: 1}
+  showWeightLabels: 1
+  weightFontSize: 18
+  weightFont: {fileID: 0}
 --- !u!114 &1574469051
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14863,7 +14894,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1615676765
 Transform:
   m_ObjectHideFlags: 0

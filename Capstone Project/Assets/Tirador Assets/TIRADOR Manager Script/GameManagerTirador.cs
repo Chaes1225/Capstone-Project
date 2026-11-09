@@ -2,6 +2,12 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using System.Collections;
 
+public enum RangeFailMode
+{
+    HitDoesNotCount, // the target is destroyed but does not count; a fresh target and ammo appear
+    FailLevel        // the level is failed immediately
+}
+
 [System.Serializable]
 public class LevelData
 {
@@ -28,6 +34,18 @@ public class LevelData
 
     [Header("Zone Tactical Briefings / Environmental Tips")]
     public ZoneAnnouncement[] zoneAnnouncements;
+
+    [Header("Range Mission (optional)")]
+    [Tooltip("ON: a target only counts if the shot was fired from at least 'Minimum Shot Distance' away from it.")]
+    public bool useRangeMission = false;
+    [Tooltip("Minimum distance in meters between where the shot is fired and the target it hits.")]
+    public float minimumShotDistance = 15f;
+    [Tooltip("What happens when a target is hit from closer than the minimum distance.")]
+    public RangeFailMode rangeFailMode = RangeFailMode.FailLevel;
+    [Tooltip("ON: measure distance along the ground only and ignore height differences.")]
+    public bool rangeIgnoreHeight = false;
+    [Tooltip("Optional. Your own mission text for the HUD. Leave empty for the automatic text.")]
+    public string missionText = "";
 }
 
 public class GameManagerTirador : MonoBehaviour
@@ -129,6 +147,8 @@ public class GameManagerTirador : MonoBehaviour
 
         highestUnlockedLevel = PlayerPrefs.GetInt("TiradorUnlockedLevel", 0);
 
+        ClearRangeMission();
+
         if (UIManagerTirador.Instance != null)
         {
             UIManagerTirador.Instance.ShowLevelSelectionMenu(highestUnlockedLevel);
@@ -187,6 +207,7 @@ public class GameManagerTirador : MonoBehaviour
 
         currentScore = 0;
         UpdateMissionTracker();
+        SetupRangeMission(currentLvl);
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -249,6 +270,101 @@ public class GameManagerTirador : MonoBehaviour
     // ==========================================
     // SCORE & TARGET RESOLUTION
     // ==========================================
+
+    // ==========================================
+    // RANGE MISSION (minimum shot distance)
+    // ==========================================
+
+    /// <summary>True if the current level has a range mission, and how far (meters) the shot must be.</summary>
+    public bool TryGetRangeMission(out float minimumDistance)
+    {
+        minimumDistance = 0f;
+        if (levels == null || currentLevelIndex < 0 || currentLevelIndex >= levels.Length) return false;
+
+        LevelData lvl = levels[currentLevelIndex];
+        if (!lvl.useRangeMission) return false;
+
+        minimumDistance = lvl.minimumShotDistance;
+        return true;
+    }
+
+    /// <summary>Distance between two points, measured the way the current level's mission measures it.</summary>
+    public float MeasureDistance(Vector3 from, Vector3 to)
+    {
+        if (levels != null && currentLevelIndex >= 0 && currentLevelIndex < levels.Length
+            && levels[currentLevelIndex].rangeIgnoreHeight)
+        {
+            from.y = 0f;
+            to.y = 0f;
+        }
+        return Vector3.Distance(from, to);
+    }
+
+    /// <summary>
+    /// Call this when a target is hit and you know where the shot was fired from.
+    /// On levels with a range mission, hits from closer than the minimum distance do not count.
+    /// </summary>
+    public void TargetHit(Vector3 shotOrigin, Vector3 targetPosition)
+    {
+        if (!TryGetRangeMission(out float minimumDistance))
+        {
+            TargetHit();
+            return;
+        }
+
+        LevelData lvl = levels[currentLevelIndex];
+        float distance = MeasureDistance(shotOrigin, targetPosition);
+        bool farEnough = distance >= minimumDistance;
+        bool failsLevel = lvl.rangeFailMode == RangeFailMode.FailLevel;
+
+        if (MissionRangeHUD.Instance != null)
+        {
+            MissionRangeHUD.Instance.ShowHitResult(distance, minimumDistance, farEnough, failsLevel);
+        }
+
+        if (farEnough)
+        {
+            TargetHit();
+            return;
+        }
+
+        if (failsLevel)
+        {
+            LevelFailed();
+        }
+        else
+        {
+            // The hit does not count: bring in a fresh target and ammo so the level can continue.
+            SpawnTarget();
+            RespawnAmmo();
+        }
+    }
+
+    private void SetupRangeMission(LevelData lvl)
+    {
+        if (MissionRangeHUD.Instance == null) return;
+
+        if (lvl.useRangeMission)
+            MissionRangeHUD.Instance.SetMission(BuildMissionText(lvl), lvl.minimumShotDistance);
+        else
+            MissionRangeHUD.Instance.ClearMission();
+    }
+
+    private void ClearRangeMission()
+    {
+        if (MissionRangeHUD.Instance != null) MissionRangeHUD.Instance.ClearMission();
+    }
+
+    private string BuildMissionText(LevelData lvl)
+    {
+        if (!string.IsNullOrWhiteSpace(lvl.missionText)) return lvl.missionText;
+
+        string rule = lvl.rangeFailMode == RangeFailMode.FailLevel
+            ? "Closer shots fail the level."
+            : "Closer hits don't count.";
+
+        return "Hit targets from " + lvl.minimumShotDistance.ToString("0") + " m or farther.\n" + rule;
+    }
 
     public void TargetHit()
     {
@@ -375,6 +491,8 @@ public class GameManagerTirador : MonoBehaviour
         // Destroy leftover targets
         GameObject[] targets = GameObject.FindGameObjectsWithTag("Target");
         foreach (GameObject t in targets) Destroy(t);
+
+        ClearRangeMission();
 
         if (UIManagerTirador.Instance != null)
         {
