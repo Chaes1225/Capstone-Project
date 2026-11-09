@@ -7354,7 +7354,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a5fe84a333c73164095d08a7d2850782, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  targetPrefab: {fileID: 7535817504637429908, guid: b98e28a404b84a0428e38e0432782797, type: 3}
+  targetPrefab: {fileID: 5704904574923290412, guid: 668c29c53551ad74ba44684bb8af08bd, type: 3}
   levelDataList:
   - {fileID: 11400000, guid: 06f6ef1e802e45b4a831467deb4ca188, type: 2}
   - {fileID: 11400000, guid: 83909fb4e39d6064cb42e7f484d700e0, type: 2}
@@ -16726,7 +16726,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c720a6bf0bcb7f5429596c9b2bc45a07, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  moveDirection: {x: 1, y: 0, z: 0}
+  moveDirection: {x: 0, y: 0, z: 1}
   moveDistance: 4
   moveSpeed: 2
 --- !u!1 &1039888496
@@ -17423,7 +17423,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c720a6bf0bcb7f5429596c9b2bc45a07, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  moveDirection: {x: 1, y: 0, z: 0}
+  moveDirection: {x: 0, y: 0, z: 1}
   moveDistance: 4
   moveSpeed: 2
 --- !u!1 &1079303917
@@ -34096,6 +34096,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6227077310892800244, guid: c1a0e07e3553dc3489a324f266ec92b8, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6227077310892800244, guid: c1a0e07e3553dc3489a324f266ec92b8, type: 3}
+      propertyPath: m_ConstrainProportionsScale
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6514568968733333133, guid: c1a0e07e3553dc3489a324f266ec92b8, type: 3}
