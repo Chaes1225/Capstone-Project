@@ -13047,7 +13047,7 @@ GameObject:
   - component: {fileID: 855522494}
   - component: {fileID: 855522493}
   m_Layer: 5
-  m_Name: Lvl 2
+  m_Name: Lvl 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -13290,7 +13290,7 @@ GameObject:
   - component: {fileID: 862558857}
   - component: {fileID: 862558856}
   m_Layer: 5
-  m_Name: Lvl 5
+  m_Name: Lvl 4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -13367,7 +13367,7 @@ GameObject:
   - component: {fileID: 869162106}
   - component: {fileID: 869162105}
   m_Layer: 5
-  m_Name: Lvl 5 (1)
+  m_Name: Lvl 5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -16990,7 +16990,7 @@ GameObject:
   - component: {fileID: 1051112912}
   - component: {fileID: 1051112911}
   m_Layer: 5
-  m_Name: Lvl 3
+  m_Name: Lvl 2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29589,7 +29589,7 @@ GameObject:
   - component: {fileID: 1912999362}
   - component: {fileID: 1912999361}
   m_Layer: 5
-  m_Name: Lvl 4
+  m_Name: Lvl 3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -32119,7 +32119,7 @@ GameObject:
   - component: {fileID: 2115820589}
   - component: {fileID: 2115820588}
   m_Layer: 5
-  m_Name: Lvl 1
+  m_Name: Tutorial
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
