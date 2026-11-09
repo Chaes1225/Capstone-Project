@@ -567,7 +567,21 @@ public class GameManagerTirador : MonoBehaviour
         Transform[] points = currentLvl.targetSpawnPoints;
         if (points == null || points.Length == 0) return;
 
-        Transform randomPoint = points[Random.Range(0, points.Length)];
+        // Only use spawn points that are active, so points inside a disabled zone are skipped.
+        System.Collections.Generic.List<Transform> activePoints = new System.Collections.Generic.List<Transform>();
+        for (int i = 0; i < points.Length; i++)
+        {
+            if (points[i] != null && points[i].gameObject.activeInHierarchy)
+                activePoints.Add(points[i]);
+        }
+
+        if (activePoints.Count == 0)
+        {
+            Debug.LogWarning("[GameManagerTirador] No active target spawn point in the current zone. Move the spawn points under the zone objects.");
+            return;
+        }
+
+        Transform randomPoint = activePoints[Random.Range(0, activePoints.Count)];
         GameObject chosenPrefab = availableTargets[Random.Range(0, availableTargets.Length)];
 
         if (randomPoint != null && chosenPrefab != null)
