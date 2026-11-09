@@ -16,6 +16,6 @@ MonoBehaviour:
   levelName: Level 3
   targetCount: 4
   showObstacles: 1
-  enableMovingObstacles: 1
+  enableMovingObstacles: 0
   timeLimitSeconds: 35
   minDistanceBetweenTargets: 5.5
