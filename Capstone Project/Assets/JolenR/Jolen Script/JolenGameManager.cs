@@ -33,7 +33,6 @@ public class JolenGameManager : MonoBehaviour
     private bool isTimerRunning = false;
 
     [Header("Level Buttons (UI List)")]
-    [Tooltip("I-drag dito ang Level Buttons (Level 1 to 5) sa UI Canvas sa tamang order")]
     [SerializeField] private Button[] levelButtons;
 
     [Header("Cinematic Slow-Motion")]
@@ -65,10 +64,9 @@ public class JolenGameManager : MonoBehaviour
 
         Instance = this;
 
-        Time.timeScale = 0f;
-        Time.fixedDeltaTime = 0f;
+        Time.timeScale = 1.0f;
+        Time.fixedDeltaTime = 0.02f;
 
-        // KUNIN ANG UNLOCKED LEVEL PROGRESSION
         highestUnlockedLevel = PlayerPrefs.GetInt("HighestUnlockedLevel", 1);
     }
 
@@ -186,10 +184,9 @@ public class JolenGameManager : MonoBehaviour
 
     public void LoadSelectedLevel(int levelNumber)
     {
-        // HARD CHECK: KAPAG MAS MATAAS SA UNLOCKED LEVEL, HARANGIN AGAD!
         if (levelNumber > highestUnlockedLevel)
         {
-            Debug.LogWarning($"[LOCKED] Hindi pa puwedeng laruin ang Level {levelNumber}! Highest Unlocked Level: {highestUnlockedLevel}");
+            Debug.LogWarning($"Level {levelNumber} is locked!");
             return;
         }
 
@@ -313,9 +310,16 @@ public class JolenGameManager : MonoBehaviour
         activeTargetCount--;
         currentRequiredIndex++;
 
+        // 1. I-update ang 2D HUD Sequence Tracker UI
         if (targetOrderUI != null)
         {
             targetOrderUI.UpdateActiveHighlight(currentRequiredIndex);
+        }
+
+        // 2. I-update ang 3D Target Circle Indicator sa sahig
+        if (targetSpawner != null)
+        {
+            targetSpawner.UpdateWorldTargetIndicator(currentRequiredIndex);
         }
 
         UpdateScoreUI();
@@ -368,12 +372,11 @@ public class JolenGameManager : MonoBehaviour
 
         int maxLevels = (targetSpawner != null) ? targetSpawner.GetTotalLevelCount() : 5;
 
-        // KAPAG NATAPOS ANG LEVEL 1, I-UNLOCK ANG LEVEL 2 AT I-SAVE
         if (currentLevel >= highestUnlockedLevel && highestUnlockedLevel < maxLevels)
         {
             highestUnlockedLevel = currentLevel + 1;
             PlayerPrefs.SetInt("HighestUnlockedLevel", highestUnlockedLevel);
-            PlayerPrefs.Save(); // Tiyaking nai-save sa local storage
+            PlayerPrefs.Save();
         }
 
         if (winTitleText != null)
@@ -381,18 +384,27 @@ public class JolenGameManager : MonoBehaviour
             winTitleText.text = (currentLevel >= maxLevels) ? "CONGRATULATIONS!\nLAHAT NG LEVEL TAPOS NA!" : $"LEVEL {currentLevel} CLEARED!";
         }
 
+        if (roundScoreSummaryText != null)
+        {
+            roundScoreSummaryText.text = $"Total Score: {currentScore}";
+        }
+
+        if (clearTimeText != null)
+        {
+            float timeUsed = levelTimeLimit - currentCountdownTimer;
+            clearTimeText.text = $"Time Used: {timeUsed:F1}s";
+        }
+
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
 
-    // --- LEVEL BUTTON HANDLERS (STRICT LOCK ENFORCED) ---
     public void PlayLevel1() => LoadSelectedLevel(1);
     public void PlayLevel2() => LoadSelectedLevel(2);
     public void PlayLevel3() => LoadSelectedLevel(3);
     public void PlayLevel4() => LoadSelectedLevel(4);
     public void PlayLevel5() => LoadSelectedLevel(5);
 
-    // CALL THIS TO CLEAR PLAYERPREFS IN TESTING
     [ContextMenu("Reset Level Progress")]
     public void ResetLevelProgress()
     {
@@ -401,7 +413,7 @@ public class JolenGameManager : MonoBehaviour
         PlayerPrefs.DeleteKey("LastActiveLevel");
         highestUnlockedLevel = 1;
         UpdateLevelButtonsState();
-        Debug.Log("Level progression has been reset to Level 1!");
+        Debug.Log("Na-reset na ang level progress!");
     }
 
     private void UpdateLevelButtonsState()
@@ -421,9 +433,7 @@ public class JolenGameManager : MonoBehaviour
                     btnText.text = data.levelName;
                 }
 
-                // PINAPATAY ANG BUTTON INTERACTABILITY SA LOCKED LEVELS
-                bool isUnlocked = (levelNum <= highestUnlockedLevel);
-                levelButtons[i].interactable = isUnlocked;
+                levelButtons[i].interactable = (levelNum <= highestUnlockedLevel);
             }
         }
     }

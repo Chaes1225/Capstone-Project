@@ -156,6 +156,8 @@ public class TargetJolen : MonoBehaviour
         }
     }
 
+
+
     private void SpawnHitSparks(Collision collision)
     {
         if (hitSparksPrefab == null) return;

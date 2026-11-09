@@ -17,5 +17,5 @@ MonoBehaviour:
   targetCount: 5
   showObstacles: 1
   enableMovingObstacles: 1
-  timeLimitSeconds: 45
+  timeLimitSeconds: 100
   minDistanceBetweenTargets: 5.5
