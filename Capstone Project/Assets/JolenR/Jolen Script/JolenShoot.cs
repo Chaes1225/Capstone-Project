@@ -14,12 +14,12 @@ public class Shoot : MonoBehaviour
     [SerializeField] private TextMeshProUGUI tmpAngleText;
     [SerializeField] private Text legacyText;
     [SerializeField] private TextMeshProUGUI weightStatusText;
-    [SerializeField] private Slider powerBarSlider; // UI Slider indicator para sa lakas ng tira
+    [SerializeField] private Slider powerBarSlider;
 
     [Header("Aim & Camera Orbit Controls")]
     [SerializeField] private float mouseSensitivity = 2.5f;
-    [SerializeField] private float minPitchAngle = 0f;
-    [SerializeField] private float maxPitchAngle = 55f;
+    [SerializeField] private float minPitchAngle = 5f;
+    [SerializeField] private float maxPitchAngle = 60f;
     [SerializeField] private float cameraDistance = 4.5f;
     [SerializeField] private float cameraHeight = 1.8f;
     [SerializeField] private float cameraSmoothSpeed = 6f;
@@ -34,11 +34,25 @@ public class Shoot : MonoBehaviour
     [SerializeField] private float normalFOV = 60f;
     [SerializeField] private float overviewFOV = 60f;
 
-    [Header("Force & Ping-Pong Charge Settings")]
+    [Header("Space Charge Settings")]
     [SerializeField] private float minForce = 5f;
-    [SerializeField] private float maxForce = 25f;
-    [SerializeField] private float chargeSpeed = 20f;
-    private bool isChargingUpward = true; // Flag para sa Ping-Pong charge (taas-baba ng power)
+    [SerializeField] private float maxForce = 30f;
+    [SerializeField] private float chargeSpeed = 15f;
+    private bool isChargingUpward = true;
+
+    [Header("Side Curve Trajectory Settings")]
+    [Tooltip("Lakas ng Side Curve (A/D Keys para baguhin ang kurba ng linya)")]
+    [SerializeField] private float maxCurveOffset = 4.0f;
+    [SerializeField] private float curveAdjustSpeed = 3.0f;
+    private float currentCurveAmount = 0f;
+
+    // Variables para sa Accurate Trajectory Flight
+    private float shotStartTime = 0f;
+    private float totalFlightTime = 1.75f; // Estimated total flight duration
+    private Vector3 initialLaunchVelocity = Vector3.zero;
+    private Vector3 initialPosition = Vector3.zero;
+    private Vector3 initialSideDir = Vector3.zero;
+    private float shotCurveAmount = 0f;
 
     [Header("Turn / Fast Stop Detection")]
     [SerializeField] private float stopVelocityThreshold = 0.35f;
@@ -55,15 +69,15 @@ public class Shoot : MonoBehaviour
     [SerializeField] private float delayBeforeFocusTarget = 0.8f;
 
     [Header("Curved Trajectory Settings")]
-    [SerializeField] private int trajectoryPoints = 40;
-    [SerializeField] private float timeStep = 0.04f;
+    [SerializeField] private int trajectoryPoints = 50;
+    [SerializeField] private float timeStep = 0.035f;
     [SerializeField] private LayerMask collisionLayers;
 
     private LineRenderer lineRenderer;
     private Collider ballCollider;
     private float currentForce;
     private float yaw = 0f;
-    private float pitch = 15f;
+    private float pitch = 20f;
     private bool isCharging = false;
     private bool isShot = false;
     private float stopTimer = 0f;
@@ -143,6 +157,7 @@ public class Shoot : MonoBehaviour
 
         if (isShot)
         {
+            ApplySideCurvePhysics();
             CheckIfBallStopped();
             return;
         }
@@ -159,18 +174,18 @@ public class Shoot : MonoBehaviour
 
         ballRigidbody.transform.position = lockedPosition;
 
-        // 1. SISIMULAN ANG CHARGING O PAG-AIM
         if (Input.GetKeyDown(KeyCode.Space))
         {
             isInitialOverview = false;
             isCharging = true;
             currentForce = minForce;
             isChargingUpward = true;
+            currentCurveAmount = 0f;
 
             if (powerBarSlider != null)
             {
                 powerBarSlider.gameObject.SetActive(true);
-                powerBarSlider.value = minForce;
+                powerBarSlider.value = currentForce;
             }
 
             Cursor.lockState = CursorLockMode.Locked;
@@ -180,21 +195,16 @@ public class Shoot : MonoBehaviour
             FaceNearestTarget();
         }
 
-        // 2. HABANG HAWAK ANG SPACE: ATRAS-ABANTE ANG CHARGE AT GUMUGUHIT NG PAKURBANG LINYA
         if (isCharging && Input.GetKey(KeyCode.Space))
         {
             float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
             float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
 
             yaw += mouseX;
-            pitch += mouseY;
+            pitch += mouseY * 0.5f;
             pitch = Mathf.Clamp(pitch, minPitchAngle, maxPitchAngle);
-
             ballRigidbody.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            UpdateAngleUI();
-
-            // PING-PONG POWER CHARGE (Lalakas at hahina habang nakahawak sa Space)
             if (isChargingUpward)
             {
                 currentForce += chargeSpeed * Time.deltaTime;
@@ -214,18 +224,20 @@ public class Shoot : MonoBehaviour
                 }
             }
 
-            // Update UI Slider
+            float curveInput = Input.GetAxis("Horizontal");
+            currentCurveAmount = Mathf.MoveTowards(currentCurveAmount, curveInput * maxCurveOffset, curveAdjustSpeed * Time.deltaTime);
+
+            UpdateAngleUI();
+
             if (powerBarSlider != null)
             {
                 powerBarSlider.value = currentForce;
             }
 
-            // Iguhit ang pakurbang arko base sa velocity
             currentCalculatedVelocity = CalculateLaunchVelocity(currentForce);
-            DrawCurvedTrajectory(lockedPosition, currentCalculatedVelocity);
+            DrawSideCurvedTrajectory(lockedPosition, currentCalculatedVelocity, currentCurveAmount);
         }
 
-        // 3. PAG-RELEASE NG SPACE: PAPAPUTUKIN ANG JOLEN
         if (isCharging && Input.GetKeyUp(KeyCode.Space))
         {
             isCharging = false;
@@ -369,6 +381,30 @@ public class Shoot : MonoBehaviour
         return closest;
     }
 
+    // ACCURATE SIDE CURVE PHYSICS (EKSAKTONG SUMUSUNOD SA TRAJECTORY LINE)
+    private void ApplySideCurvePhysics()
+    {
+        if (Mathf.Abs(shotCurveAmount) > 0.05f && ballRigidbody.velocity.magnitude > 0.5f)
+        {
+            float elapsedTime = Time.time - shotStartTime;
+            float maxDuration = trajectoryPoints * timeStep;
+
+            if (elapsedTime <= maxDuration)
+            {
+                // Kinu-kwenta ang derivative ng Sine Wave displacement para sa exact velocity vector adjustment
+                float derivativeSin = (Mathf.PI / maxDuration) * Mathf.Cos((elapsedTime / maxDuration) * Mathf.PI);
+                Vector3 desiredSidewaysVelocity = initialSideDir * (shotCurveAmount * derivativeSin);
+
+                // Pantay na pinagsasama ang forward physics velocity at sideways curve velocity
+                Vector3 currentVel = ballRigidbody.velocity;
+                Vector3 forwardVel = Vector3.Project(currentVel, initialLaunchVelocity.normalized);
+                Vector3 verticalVel = Vector3.up * currentVel.y;
+
+                ballRigidbody.velocity = forwardVel + verticalVel + desiredSidewaysVelocity;
+            }
+        }
+    }
+
     private void CheckIfBallStopped()
     {
         if (ballRigidbody.velocity.magnitude < 2f)
@@ -425,6 +461,13 @@ public class Shoot : MonoBehaviour
         ballRigidbody.isKinematic = false;
         ballRigidbody.transform.position = lockedPosition;
         ballRigidbody.velocity = velocity;
+
+        // I-SAVE ANG EXACT TRAJECTORY PARAMETERS SA MOMENT NG TIRA
+        initialPosition = lockedPosition;
+        initialLaunchVelocity = velocity;
+        initialSideDir = Vector3.Cross(Vector3.up, velocity.normalized);
+        shotCurveAmount = currentCurveAmount;
+        shotStartTime = Time.time;
 
         Vector3 rollAxis = Vector3.Cross(Vector3.up, velocity.normalized);
         ballRigidbody.angularVelocity = rollAxis * (velocity.magnitude / 0.5f);
@@ -484,18 +527,20 @@ public class Shoot : MonoBehaviour
         }
     }
 
-    // PAKURBANG TRAJECTORY SIMULATOR (Physics Parabola)
-    private void DrawCurvedTrajectory(Vector3 startPos, Vector3 startVelocity)
+    private void DrawSideCurvedTrajectory(Vector3 startPos, Vector3 startVelocity, float curveOffset)
     {
         lineRenderer.positionCount = trajectoryPoints;
         Vector3 currentPos = startPos;
         Vector3 gravity = Physics.gravity;
 
+        Vector3 sideDir = Vector3.Cross(Vector3.up, startVelocity.normalized);
+
         for (int i = 0; i < trajectoryPoints; i++)
         {
             float t = i * timeStep;
-            // Physical Projectile Motion Equation: S = Ut + 1/2(a * t^2)
             Vector3 point = startPos + startVelocity * t + 0.5f * gravity * (t * t);
+
+            point += sideDir * (curveOffset * Mathf.Sin((t / (trajectoryPoints * timeStep)) * Mathf.PI));
 
             if (i > 0)
             {
@@ -514,7 +559,7 @@ public class Shoot : MonoBehaviour
 
     private void UpdateAngleUI()
     {
-        string textValue = $"Angle: {pitch:F1}°";
+        string textValue = $"Angle: {pitch:F1}° | Curve: {currentCurveAmount:F1}";
 
         if (tmpAngleText != null)
         {
@@ -547,7 +592,9 @@ public class Shoot : MonoBehaviour
 
         currentPenaltyLevel = 0;
         currentForce = minForce;
-        pitch = 15f;
+        currentCurveAmount = 0f;
+        shotCurveAmount = 0f;
+        pitch = 20f;
         isShot = false;
         isCharging = false;
 
