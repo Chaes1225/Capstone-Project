@@ -69,6 +69,12 @@ public class JolenGameManager : MonoBehaviour
         Time.fixedDeltaTime = 0.02f;
 
         highestUnlockedLevel = PlayerPrefs.GetInt("HighestUnlockedLevel", 1);
+
+        // Awtomatikong hahanapin ang Shoot script kung nakalimutang i-drag sa Inspector
+        if (playerShoot == null)
+        {
+            playerShoot = FindFirstObjectByType<Shoot>();
+        }
     }
 
     private void Start()
@@ -112,7 +118,8 @@ public class JolenGameManager : MonoBehaviour
             }
         }
 
-        if (isTimerRunning && !isTransitioning && !isPaused && !isTutorialActive)
+        // Hihinto ang timer kung nasa Tutorial mode (Level 1) o kung hindi pa nag-ii-start
+        if (isTimerRunning && !isTransitioning && !isPaused && !isTutorialActive && currentLevel > 1)
         {
             currentCountdownTimer -= Time.deltaTime;
 
@@ -208,7 +215,7 @@ public class JolenGameManager : MonoBehaviour
         if (pausePanel != null) pausePanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
 
-        // SIGURADONG BUMABALIK SA ORIHINAL NA POSISYON AT NORMAL NA BIGAT
+        // SIGURADONG BUMABALIK SA ORIHINAL NA POSISYON AT NA-RESET ANG BIGAT NG BOLA
         if (playerShoot != null)
         {
             playerShoot.ResetToOrigin();
@@ -225,6 +232,12 @@ public class JolenGameManager : MonoBehaviour
                 tutorialOverlayPanel.SetActive(true);
             }
 
+            // Itago ang timer UI sa Level 1 (Tutorial) dahil walang time limit
+            if (timerText != null)
+            {
+                timerText.gameObject.SetActive(false);
+            }
+
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -233,6 +246,12 @@ public class JolenGameManager : MonoBehaviour
             isTutorialActive = false;
             isTimerRunning = true;
             if (tutorialOverlayPanel != null) tutorialOverlayPanel.SetActive(false);
+
+            // Ipakita ulit ang timer para sa mga susunod na level
+            if (timerText != null)
+            {
+                timerText.gameObject.SetActive(true);
+            }
         }
 
         if (targetSpawner != null)
@@ -248,6 +267,12 @@ public class JolenGameManager : MonoBehaviour
         else
         {
             levelTimeLimit = 15f;
+        }
+
+        // Kung Level 1, gawing walang hanggan o huwag pansinin ang time limit
+        if (currentLevel == 1)
+        {
+            levelTimeLimit = 999999f;
         }
 
         currentCountdownTimer = levelTimeLimit;
@@ -295,7 +320,6 @@ public class JolenGameManager : MonoBehaviour
         PlayerPrefs.SetInt("IsRetrying", 0);
         PlayerPrefs.Save();
 
-        // KAPAG BUMALIK SA HOME/MENU, NALALAPATAN DIN NG RESET ANG JOLEN
         if (playerShoot != null)
         {
             playerShoot.ResetToOrigin();
@@ -360,6 +384,8 @@ public class JolenGameManager : MonoBehaviour
 
     private void TriggerGameOver()
     {
+        if (currentLevel == 1) return; // Walang game over sa tutorial kahit maubos ang oras
+
         isTransitioning = true;
         isTimerRunning = false;
         Time.timeScale = 0f;
@@ -420,7 +446,7 @@ public class JolenGameManager : MonoBehaviour
         if (clearTimeText != null)
         {
             float timeUsed = levelTimeLimit - currentCountdownTimer;
-            clearTimeText.text = $"Time Used: {timeUsed:F1}s";
+            clearTimeText.text = (currentLevel == 1) ? "Tutorial Completed!" : $"Time Used: {timeUsed:F1}s";
         }
 
         Cursor.lockState = CursorLockMode.None;
@@ -468,7 +494,7 @@ public class JolenGameManager : MonoBehaviour
 
     private void UpdateTimerUI()
     {
-        if (timerText != null)
+        if (timerText != null && currentLevel > 1)
         {
             int seconds = Mathf.CeilToInt(currentCountdownTimer);
             if (seconds <= 5)

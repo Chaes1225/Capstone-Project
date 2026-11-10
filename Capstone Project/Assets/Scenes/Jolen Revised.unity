@@ -1394,8 +1394,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 770, y: -498}
-  m_SizeDelta: {x: 160, y: 20}
+  m_AnchoredPosition: {x: 753.0261, y: -486.04108}
+  m_SizeDelta: {x: 176.8794, y: 44.9355}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &69425174
 MonoBehaviour:
@@ -18829,7 +18829,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1171079947
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -25935,7 +25935,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 0.9490196}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -34799,7 +34799,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7018511576881575880, guid: c1a0e07e3553dc3489a324f266ec92b8, type: 3}
       propertyPath: mapOverviewKey
-      value: 9
+      value: 304
       objectReference: {fileID: 0}
     - target: {fileID: 7018511576881575880, guid: c1a0e07e3553dc3489a324f266ec92b8, type: 3}
       propertyPath: powerBarSlider
