@@ -49,10 +49,35 @@ public class PlayerThrow : MonoBehaviour
     private Vector3 tsinelasStartPos;
     private Quaternion tsinelasStartRot;
 
+    [Header("Tsinelas Power-Up Stats (kusang binabago ng Quest system)")]
+    public float speedMultiplier = 1f;   // Bilis ng hagis
+    public float windMultiplier = 1f;    // Lakas ng tama ng hangin (0 = hindi tinatablan)
+    private Renderer tsinelasRenderer;
+    private Material originalMaterial;
+
+    [Header("Hawak na Tsinelas (mga model na child ng Tsinelas)")]
+    [Tooltip("0 = Normal, 1 = Spartan, 2 = Dora Light, 3 = Sandugo, 4 = Bakal. Isang model lang ang makikita.")]
+    public GameObject[] tsinelasModels;
+
+    // Para sa Quest system at Inventory
+    public bool IsBusy => isThrown || isCharging;
+
+    public int TsinelasUsed
+    {
+        get
+        {
+            int total = (gameManager != null && gameManager.currentLevelIndex == 5) ? 1 : maxTsinelas;
+            return total - tsinelasLeft;
+        }
+    }
+
     void Awake()
     {
         tsinelasStartPos = tsinelasTransform.localPosition;
         tsinelasStartRot = tsinelasTransform.localRotation;
+
+        tsinelasRenderer = tsinelasTransform.GetComponentInChildren<Renderer>();
+        if (tsinelasRenderer != null) originalMaterial = tsinelasRenderer.sharedMaterial;
 
         // Siguraduhing iisang LineRenderer ang gamit
         if (trajectoryLine == null && bouncingTrajectory != null)
@@ -62,11 +87,12 @@ public class PlayerThrow : MonoBehaviour
     void Start()
     {
         if (trajectoryLine != null) trajectoryLine.enabled = false;
+        ApplyTsinelasStats();
     }
 
     void Update()
     {
-        if (isThrown) return;
+        if (isThrown || QuestUI.IsOpen) return;
 
         if (allowA && Input.GetKey(KeyCode.A)) transform.Rotate(0, -45f * Time.deltaTime, 0);
         if (allowD && Input.GetKey(KeyCode.D)) transform.Rotate(0, 45f * Time.deltaTime, 0);
@@ -120,7 +146,7 @@ public class PlayerThrow : MonoBehaviour
         Vector3 startPosition = tsinelasTransform.position;
         float angleRad = throwAngle * Mathf.Deg2Rad;
         Vector3 throwDirection = transform.forward * Mathf.Cos(angleRad) + transform.up * Mathf.Sin(angleRad);
-        Vector3 initialVelocity = (throwDirection.normalized * currentPower) / tsinelasRb.mass;
+        Vector3 initialVelocity = (throwDirection.normalized * currentPower * speedMultiplier) / tsinelasRb.mass;
         // Walang wind sa preview, para straight ang trajectory line
         bouncingTrajectory.DrawBouncingTrajectory(startPosition, initialVelocity, Vector3.zero);
     }
@@ -137,7 +163,9 @@ public class PlayerThrow : MonoBehaviour
 
         float angleRad = throwAngle * Mathf.Deg2Rad;
         Vector3 throwDirection = transform.forward * Mathf.Cos(angleRad) + transform.up * Mathf.Sin(angleRad);
-        tsinelasRb.AddForce(throwDirection.normalized * currentPower, ForceMode.Impulse);
+        tsinelasRb.AddForce(throwDirection.normalized * currentPower * speedMultiplier, ForceMode.Impulse);
+
+        if (QuestManager.Instance != null) QuestManager.Instance.NotifyThrow();
 
         StartCoroutine(ResetTsinelasTimer());
     }
@@ -165,11 +193,41 @@ public class PlayerThrow : MonoBehaviour
         }
     }
 
+    // Kinukuha ang stats ng napiling tsinelas mula sa QuestManager
+    public void ApplyTsinelasStats()
+    {
+        speedMultiplier = 1f;
+        windMultiplier = 1f;
+
+        if (QuestManager.Instance == null || gameManager == null) return;
+
+        var t = QuestManager.Instance.GetActiveTsinelas(gameManager.currentLevelIndex);
+        speedMultiplier = t.speedMultiplier;
+        windMultiplier = t.windMultiplier;
+
+        bool hasModels = tsinelasModels != null && tsinelasModels.Length > 0;
+
+        // Palitan ang mismong model na hawak
+        if (hasModels)
+        {
+            int active = QuestManager.Instance.tsinelasTypes.IndexOf(t);
+            for (int i = 0; i < tsinelasModels.Length; i++)
+            {
+                if (tsinelasModels[i] != null) tsinelasModels[i].SetActive(i == active);
+            }
+        }
+        // Kung walang models, kulay/material na lang ang papalitan
+        else if (tsinelasRenderer != null)
+        {
+            tsinelasRenderer.material = t.material != null ? t.material : originalMaterial;
+        }
+    }
+
     void FixedUpdate()
     {
         if (isThrown && tsinelasRb != null && tsinelasRb.velocity.sqrMagnitude > 0.1f)
         {
-            tsinelasRb.AddForce(windForce, ForceMode.Force);
+            tsinelasRb.AddForce(windForce * windMultiplier, ForceMode.Force);
         }
     }
 
@@ -205,6 +263,8 @@ public class PlayerThrow : MonoBehaviour
         {
             RandomizeWind();
         }
+
+        ApplyTsinelasStats();
     }
 
     void RandomizeWind()

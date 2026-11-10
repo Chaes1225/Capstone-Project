@@ -7034,6 +7034,9 @@ MonoBehaviour:
   firePoint: {fileID: 827519017}
   mainCamera: {fileID: 963194227}
   forceBar: {fileID: 1770231719}
+  shootAudioSource: {fileID: 0}
+  shootSound: {fileID: 0}
+  shootVolume: 1
   angleText: {fileID: 1884863924}
   minForce: 10
   maxForce: 40
