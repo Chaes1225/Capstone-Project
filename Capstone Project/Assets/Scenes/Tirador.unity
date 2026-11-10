@@ -6579,6 +6579,7 @@ GameObject:
   m_Component:
   - component: {fileID: 705507995}
   - component: {fileID: 705507994}
+  - component: {fileID: 705507996}
   m_Layer: 0
   m_Name: Directional Light
   m_TagString: Untagged
@@ -6663,6 +6664,29 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 38.641, y: 91.614, z: 96.665}
+--- !u!114 &705507996
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 705507993}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Version: 3
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_LightLayerMask: 1
+  m_RenderingLayers: 1
+  m_CustomShadowLayers: 0
+  m_ShadowLayerMask: 1
+  m_ShadowRenderingLayers: 1
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
 --- !u!64 &706458934
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -7034,9 +7058,6 @@ MonoBehaviour:
   firePoint: {fileID: 827519017}
   mainCamera: {fileID: 963194227}
   forceBar: {fileID: 1770231719}
-  shootAudioSource: {fileID: 0}
-  shootSound: {fileID: 0}
-  shootVolume: 1
   angleText: {fileID: 1884863924}
   minForce: 10
   maxForce: 40
@@ -11233,7 +11254,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1531114101}
   m_Father: {fileID: 1784990875}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1175614064
@@ -11256,7 +11278,7 @@ MonoBehaviour:
   affectOnlyBullets: 1
   noWindSeconds: 0.15
   rampInSeconds: 0.4
-  windParticles: {fileID: 0}
+  windParticles: {fileID: 1531114102}
 --- !u!65 &1175614065
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -14224,6 +14246,73 @@ Transform:
   - {fileID: 1634740958}
   m_Father: {fileID: 690094906}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1531114100
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1175614063}
+    m_Modifications:
+    - target: {fileID: 2006623364017883943, guid: ab30de08977fd534cb5788ea21d426c4, type: 3}
+      propertyPath: m_Name
+      value: _ VFX
+      objectReference: {fileID: 0}
+    - target: {fileID: 5028758889210256737, guid: ab30de08977fd534cb5788ea21d426c4, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5028758889210256737, guid: ab30de08977fd534cb5788ea21d426c4, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5028758889210256737, guid: ab30de08977fd534cb5788ea21d426c4, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5028758889210256737, guid: ab30de08977fd534cb5788ea21d426c4, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5028758889210256737, guid: ab30de08977fd534cb5788ea21d426c4, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5028758889210256737, guid: ab30de08977fd534cb5788ea21d426c4, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5028758889210256737, guid: ab30de08977fd534cb5788ea21d426c4, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5028758889210256737, guid: ab30de08977fd534cb5788ea21d426c4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5028758889210256737, guid: ab30de08977fd534cb5788ea21d426c4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 90
+      objectReference: {fileID: 0}
+    - target: {fileID: 5028758889210256737, guid: ab30de08977fd534cb5788ea21d426c4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ab30de08977fd534cb5788ea21d426c4, type: 3}
+--- !u!4 &1531114101 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5028758889210256737, guid: ab30de08977fd534cb5788ea21d426c4, type: 3}
+  m_PrefabInstance: {fileID: 1531114100}
+  m_PrefabAsset: {fileID: 0}
+--- !u!198 &1531114102 stripped
+ParticleSystem:
+  m_CorrespondingSourceObject: {fileID: 4822469299918524559, guid: ab30de08977fd534cb5788ea21d426c4, type: 3}
+  m_PrefabInstance: {fileID: 1531114100}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1532813983
 GameObject:
   m_ObjectHideFlags: 0
@@ -29906,7 +29995,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2086600976039516832, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -33244,7 +33333,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2086600976039516832, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -34700,7 +34789,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2086600976039516832, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -39306,7 +39395,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2086600976039516832, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -40201,7 +40290,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2086600976039516832, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
