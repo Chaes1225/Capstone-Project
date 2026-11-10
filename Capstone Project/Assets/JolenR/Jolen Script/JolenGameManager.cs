@@ -22,10 +22,11 @@ public class JolenGameManager : MonoBehaviour
     [SerializeField] private GameObject levelSelectPanel;
     [SerializeField] private GameObject tutorialOverlayPanel;
 
-    [Header("UI Text Summaries")]
+    [Header("Win Panel UI & Buttons")]
     [SerializeField] private TextMeshProUGUI winTitleText;
     [SerializeField] private TextMeshProUGUI roundScoreSummaryText;
     [SerializeField] private TextMeshProUGUI clearTimeText;
+    [SerializeField] private Button nextLevelButton;
 
     [Header("Countdown Timer Settings")]
     private float levelTimeLimit = 15f;
@@ -207,6 +208,12 @@ public class JolenGameManager : MonoBehaviour
         if (pausePanel != null) pausePanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
 
+        // SIGURADONG BUMABALIK SA ORIHINAL NA POSISYON AT NORMAL NA BIGAT
+        if (playerShoot != null)
+        {
+            playerShoot.ResetToOrigin();
+        }
+
         if (currentLevel == 1)
         {
             isTutorialActive = true;
@@ -269,15 +276,30 @@ public class JolenGameManager : MonoBehaviour
         SceneManager.LoadScene(activeScene.name);
     }
 
+    public void PlayNextLevel()
+    {
+        int maxLevels = (targetSpawner != null) ? targetSpawner.GetTotalLevelCount() : 5;
+        if (currentLevel < maxLevels)
+        {
+            LoadSelectedLevel(currentLevel + 1);
+        }
+    }
+
     public void OpenLevelSelectMenu()
     {
         isPaused = false;
         isTimerRunning = false;
         isTutorialActive = false;
-        Time.timeScale = 1.0f;
+        Time.timeScale = 0f;
 
         PlayerPrefs.SetInt("IsRetrying", 0);
         PlayerPrefs.Save();
+
+        // KAPAG BUMALIK SA HOME/MENU, NALALAPATAN DIN NG RESET ANG JOLEN
+        if (playerShoot != null)
+        {
+            playerShoot.ResetToOrigin();
+        }
 
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
@@ -310,13 +332,11 @@ public class JolenGameManager : MonoBehaviour
         activeTargetCount--;
         currentRequiredIndex++;
 
-        // 1. I-update ang 2D HUD Sequence Tracker UI
         if (targetOrderUI != null)
         {
             targetOrderUI.UpdateActiveHighlight(currentRequiredIndex);
         }
 
-        // 2. I-update ang 3D Target Circle Indicator sa sahig
         if (targetSpawner != null)
         {
             targetSpawner.UpdateWorldTargetIndicator(currentRequiredIndex);
@@ -342,6 +362,7 @@ public class JolenGameManager : MonoBehaviour
     {
         isTransitioning = true;
         isTimerRunning = false;
+        Time.timeScale = 0f;
 
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
 
@@ -372,11 +393,18 @@ public class JolenGameManager : MonoBehaviour
 
         int maxLevels = (targetSpawner != null) ? targetSpawner.GetTotalLevelCount() : 5;
 
-        if (currentLevel >= highestUnlockedLevel && highestUnlockedLevel < maxLevels)
+        if (currentLevel >= highestUnlockedLevel && currentLevel < maxLevels)
         {
             highestUnlockedLevel = currentLevel + 1;
             PlayerPrefs.SetInt("HighestUnlockedLevel", highestUnlockedLevel);
             PlayerPrefs.Save();
+        }
+
+        UpdateLevelButtonsState();
+
+        if (nextLevelButton != null)
+        {
+            nextLevelButton.interactable = (currentLevel < maxLevels);
         }
 
         if (winTitleText != null)

@@ -46,13 +46,12 @@ public class Shoot : MonoBehaviour
     [SerializeField] private float curveAdjustSpeed = 3.0f;
     private float currentCurveAmount = 0f;
 
-    // Variables para sa Accurate Trajectory Flight
     private float shotStartTime = 0f;
-    private float totalFlightTime = 1.75f; // Estimated total flight duration
     private Vector3 initialLaunchVelocity = Vector3.zero;
     private Vector3 initialPosition = Vector3.zero;
     private Vector3 initialSideDir = Vector3.zero;
     private float shotCurveAmount = 0f;
+    private bool isShotFinishedCurving = false;
 
     [Header("Turn / Fast Stop Detection")]
     [SerializeField] private float stopVelocityThreshold = 0.35f;
@@ -90,6 +89,7 @@ public class Shoot : MonoBehaviour
     private bool hitCorrectTargetThisTurn = false;
 
     private Vector3 lockedPosition;
+    private Vector3 originalStartPosition;
     private Vector3 currentCalculatedVelocity;
     private Transform currentTarget;
     private Vector3 currentLookAtPoint;
@@ -123,6 +123,8 @@ public class Shoot : MonoBehaviour
             ballRigidbody.isKinematic = true;
             ballRigidbody.constraints = RigidbodyConstraints.FreezeAll;
             lockedPosition = ballRigidbody.transform.position;
+
+            originalStartPosition = lockedPosition;
 
             if (ballRenderer == null) ballRenderer = ballRigidbody.GetComponent<MeshRenderer>();
             UpdateWeightDisplay();
@@ -190,9 +192,6 @@ public class Shoot : MonoBehaviour
 
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
-
-            shouldFocusTarget = true;
-            FaceNearestTarget();
         }
 
         if (isCharging && Input.GetKey(KeyCode.Space))
@@ -225,7 +224,8 @@ public class Shoot : MonoBehaviour
             }
 
             float curveInput = Input.GetAxis("Horizontal");
-            currentCurveAmount = Mathf.MoveTowards(currentCurveAmount, curveInput * maxCurveOffset, curveAdjustSpeed * Time.deltaTime);
+            float dynamicMaxCurve = Mathf.Min(maxCurveOffset, currentForce * 0.25f);
+            currentCurveAmount = Mathf.MoveTowards(currentCurveAmount, curveInput * dynamicMaxCurve, curveAdjustSpeed * Time.deltaTime);
 
             UpdateAngleUI();
 
@@ -381,26 +381,32 @@ public class Shoot : MonoBehaviour
         return closest;
     }
 
-    // ACCURATE SIDE CURVE PHYSICS (EKSAKTONG SUMUSUNOD SA TRAJECTORY LINE)
     private void ApplySideCurvePhysics()
     {
-        if (Mathf.Abs(shotCurveAmount) > 0.05f && ballRigidbody.velocity.magnitude > 0.5f)
+        if (Mathf.Abs(shotCurveAmount) > 0.05f && !isShotFinishedCurving)
         {
             float elapsedTime = Time.time - shotStartTime;
             float maxDuration = trajectoryPoints * timeStep;
 
             if (elapsedTime <= maxDuration)
             {
-                // Kinu-kwenta ang derivative ng Sine Wave displacement para sa exact velocity vector adjustment
+                float angleDiff = Vector3.Angle(ballRigidbody.velocity, initialLaunchVelocity);
+                if (angleDiff > 35f || ballRigidbody.velocity.magnitude < initialLaunchVelocity.magnitude * 0.3f)
+                {
+                    isShotFinishedCurving = true;
+                    return;
+                }
+
                 float derivativeSin = (Mathf.PI / maxDuration) * Mathf.Cos((elapsedTime / maxDuration) * Mathf.PI);
                 Vector3 desiredSidewaysVelocity = initialSideDir * (shotCurveAmount * derivativeSin);
 
-                // Pantay na pinagsasama ang forward physics velocity at sideways curve velocity
                 Vector3 currentVel = ballRigidbody.velocity;
-                Vector3 forwardVel = Vector3.Project(currentVel, initialLaunchVelocity.normalized);
-                Vector3 verticalVel = Vector3.up * currentVel.y;
-
-                ballRigidbody.velocity = forwardVel + verticalVel + desiredSidewaysVelocity;
+                Vector3 forwardAndVerticalVel = currentVel - Vector3.Project(currentVel, initialSideDir);
+                ballRigidbody.velocity = forwardAndVerticalVel + desiredSidewaysVelocity;
+            }
+            else
+            {
+                isShotFinishedCurving = true;
             }
         }
     }
@@ -462,12 +468,12 @@ public class Shoot : MonoBehaviour
         ballRigidbody.transform.position = lockedPosition;
         ballRigidbody.velocity = velocity;
 
-        // I-SAVE ANG EXACT TRAJECTORY PARAMETERS SA MOMENT NG TIRA
         initialPosition = lockedPosition;
         initialLaunchVelocity = velocity;
         initialSideDir = Vector3.Cross(Vector3.up, velocity.normalized);
         shotCurveAmount = currentCurveAmount;
         shotStartTime = Time.time;
+        isShotFinishedCurving = false;
 
         Vector3 rollAxis = Vector3.Cross(Vector3.up, velocity.normalized);
         ballRigidbody.angularVelocity = rollAxis * (velocity.magnitude / 0.5f);
@@ -577,28 +583,49 @@ public class Shoot : MonoBehaviour
         initialOverviewTimer = 0f;
     }
 
-    public void ResetToOrigin(Vector3 resetPosition)
+    // GUMAGANA NA KAHIT MAY O WALA PANG IPASANG PARAMETER (OVP-FRIENDLY)
+    public void ResetToOrigin(Vector3 resetPosition = default)
     {
-        transform.position = resetPosition;
+        Vector3 targetPos = (resetPosition == default) ? originalStartPosition : resetPosition;
+
+        transform.position = targetPos;
+        lockedPosition = targetPos;
 
         if (ballRigidbody != null)
         {
+            ballRigidbody.position = targetPos;
             ballRigidbody.velocity = Vector3.zero;
             ballRigidbody.angularVelocity = Vector3.zero;
             ballRigidbody.isKinematic = true;
             ballRigidbody.constraints = RigidbodyConstraints.FreezeAll;
+
+            // I-RESET ANG BIGAT SA BASE MASS
+            currentPenaltyLevel = 0;
             ballRigidbody.mass = baseMass;
         }
 
-        currentPenaltyLevel = 0;
         currentForce = minForce;
         currentCurveAmount = 0f;
         shotCurveAmount = 0f;
         pitch = 20f;
         isShot = false;
         isCharging = false;
+        isShotFinishedCurving = false;
 
         if (powerBarSlider != null) powerBarSlider.gameObject.SetActive(false);
+
+        // I-UPDATE ANG UI AT KULAY NG BOLA PABALIK SA NORMAL
+        UpdateWeightDisplay();
+    }
+
+    public void ResetWeightPenaltyCompletely()
+    {
+        currentPenaltyLevel = 0;
+
+        if (ballRigidbody != null)
+        {
+            ballRigidbody.mass = baseMass;
+        }
 
         UpdateWeightDisplay();
     }
