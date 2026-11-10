@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   levelNumber: 1
   levelName: Level 1
-  targetCount: 3
-  showObstacles: 1
+  targetCount: 2
+  showObstacles: 0
   enableMovingObstacles: 0
-  timeLimitSeconds: 30
+  timeLimitSeconds: 40
   minDistanceBetweenTargets: 5.5

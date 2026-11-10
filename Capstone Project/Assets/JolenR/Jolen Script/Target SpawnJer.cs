@@ -17,6 +17,9 @@ public class TargetSpawner : MonoBehaviour
     [Header("UI Order Display Reference")]
     [SerializeField] private JolenTargetOrderUI targetOrderUI;
 
+    [Header("World Space Circle Indicator Reference")]
+    [SerializeField] private JolenTargetCircle targetCircle;
+
     [Header("Map & Fence Boundaries")]
     [Tooltip("Center position ng iyong Grass Ground Plane")]
     [SerializeField] private Vector3 mapCenter = new Vector3(0f, -2.5f, 0f);
@@ -76,6 +79,11 @@ public class TargetSpawner : MonoBehaviour
         {
             targetOrderUI.ClearIcons();
         }
+
+        if (targetCircle != null)
+        {
+            targetCircle.HideCircle();
+        }
     }
 
     public void SetupLevel(int levelIndex)
@@ -122,6 +130,38 @@ public class TargetSpawner : MonoBehaviour
     public JolenLevelData GetCurrentLevelData(int levelNumber)
     {
         return GetLevelData(levelNumber);
+    }
+
+    // UPDATE TARGET INDICATOR (WALANG GETORDERNUMBER DEPENDENCY)
+    public void UpdateWorldTargetIndicator(int requiredIndex)
+    {
+        if (targetCircle == null) return;
+
+        TargetJolen currentTarget = null;
+        int targetArrayIndex = requiredIndex - 1; // 0-based index
+
+        // Kunin ang active target object sa spawned list
+        if (activeSpawnedObjects != null && targetArrayIndex >= 0 && targetArrayIndex < activeSpawnedObjects.Count)
+        {
+            GameObject targetObj = activeSpawnedObjects[targetArrayIndex];
+            if (targetObj != null)
+            {
+                currentTarget = targetObj.GetComponent<TargetJolen>();
+            }
+        }
+
+        if (currentTarget != null)
+        {
+            Color targetColor = (targetColors != null && targetArrayIndex < targetColors.Length)
+                ? targetColors[targetArrayIndex]
+                : Color.red;
+
+            targetCircle.TrackTarget(currentTarget.transform, targetColor);
+        }
+        else
+        {
+            targetCircle.HideCircle();
+        }
     }
 
     private JolenLevelData GetLevelData(int levelNumber)
@@ -197,10 +237,11 @@ public class TargetSpawner : MonoBehaviour
             }
         }
 
-        // I-SETUP ANG TARGET ORDER VISUAL UI OVERLAY
         if (targetOrderUI != null)
         {
             targetOrderUI.SetupOrderDisplay(count, targetColors);
         }
+
+        UpdateWorldTargetIndicator(1);
     }
 }

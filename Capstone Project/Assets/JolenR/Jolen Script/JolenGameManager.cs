@@ -22,10 +22,11 @@ public class JolenGameManager : MonoBehaviour
     [SerializeField] private GameObject levelSelectPanel;
     [SerializeField] private GameObject tutorialOverlayPanel;
 
-    [Header("UI Text Summaries")]
+    [Header("Win Panel UI & Buttons")]
     [SerializeField] private TextMeshProUGUI winTitleText;
     [SerializeField] private TextMeshProUGUI roundScoreSummaryText;
     [SerializeField] private TextMeshProUGUI clearTimeText;
+    [SerializeField] private Button nextLevelButton;
 
     [Header("Countdown Timer Settings")]
     private float levelTimeLimit = 15f;
@@ -33,7 +34,6 @@ public class JolenGameManager : MonoBehaviour
     private bool isTimerRunning = false;
 
     [Header("Level Buttons (UI List)")]
-    [Tooltip("I-drag dito ang Level Buttons (Level 1 to 5) sa UI Canvas sa tamang order")]
     [SerializeField] private Button[] levelButtons;
 
     [Header("Cinematic Slow-Motion")]
@@ -65,11 +65,16 @@ public class JolenGameManager : MonoBehaviour
 
         Instance = this;
 
-        Time.timeScale = 0f;
-        Time.fixedDeltaTime = 0f;
+        Time.timeScale = 1.0f;
+        Time.fixedDeltaTime = 0.02f;
 
-        // KUNIN ANG UNLOCKED LEVEL PROGRESSION
         highestUnlockedLevel = PlayerPrefs.GetInt("HighestUnlockedLevel", 1);
+
+        // Awtomatikong hahanapin ang Shoot script kung nakalimutang i-drag sa Inspector
+        if (playerShoot == null)
+        {
+            playerShoot = FindFirstObjectByType<Shoot>();
+        }
     }
 
     private void Start()
@@ -113,7 +118,8 @@ public class JolenGameManager : MonoBehaviour
             }
         }
 
-        if (isTimerRunning && !isTransitioning && !isPaused && !isTutorialActive)
+        // Hihinto ang timer kung nasa Tutorial mode (Level 1) o kung hindi pa nag-ii-start
+        if (isTimerRunning && !isTransitioning && !isPaused && !isTutorialActive && currentLevel > 1)
         {
             currentCountdownTimer -= Time.deltaTime;
 
@@ -186,10 +192,9 @@ public class JolenGameManager : MonoBehaviour
 
     public void LoadSelectedLevel(int levelNumber)
     {
-        // HARD CHECK: KAPAG MAS MATAAS SA UNLOCKED LEVEL, HARANGIN AGAD!
         if (levelNumber > highestUnlockedLevel)
         {
-            Debug.LogWarning($"[LOCKED] Hindi pa puwedeng laruin ang Level {levelNumber}! Highest Unlocked Level: {highestUnlockedLevel}");
+            Debug.LogWarning($"Level {levelNumber} is locked!");
             return;
         }
 
@@ -210,6 +215,12 @@ public class JolenGameManager : MonoBehaviour
         if (pausePanel != null) pausePanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
 
+        // SIGURADONG BUMABALIK SA ORIHINAL NA POSISYON AT NA-RESET ANG BIGAT NG BOLA
+        if (playerShoot != null)
+        {
+            playerShoot.ResetToOrigin();
+        }
+
         if (currentLevel == 1)
         {
             isTutorialActive = true;
@@ -221,6 +232,12 @@ public class JolenGameManager : MonoBehaviour
                 tutorialOverlayPanel.SetActive(true);
             }
 
+            // Itago ang timer UI sa Level 1 (Tutorial) dahil walang time limit
+            if (timerText != null)
+            {
+                timerText.gameObject.SetActive(false);
+            }
+
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -229,6 +246,12 @@ public class JolenGameManager : MonoBehaviour
             isTutorialActive = false;
             isTimerRunning = true;
             if (tutorialOverlayPanel != null) tutorialOverlayPanel.SetActive(false);
+
+            // Ipakita ulit ang timer para sa mga susunod na level
+            if (timerText != null)
+            {
+                timerText.gameObject.SetActive(true);
+            }
         }
 
         if (targetSpawner != null)
@@ -244,6 +267,12 @@ public class JolenGameManager : MonoBehaviour
         else
         {
             levelTimeLimit = 15f;
+        }
+
+        // Kung Level 1, gawing walang hanggan o huwag pansinin ang time limit
+        if (currentLevel == 1)
+        {
+            levelTimeLimit = 999999f;
         }
 
         currentCountdownTimer = levelTimeLimit;
@@ -272,15 +301,29 @@ public class JolenGameManager : MonoBehaviour
         SceneManager.LoadScene(activeScene.name);
     }
 
+    public void PlayNextLevel()
+    {
+        int maxLevels = (targetSpawner != null) ? targetSpawner.GetTotalLevelCount() : 5;
+        if (currentLevel < maxLevels)
+        {
+            LoadSelectedLevel(currentLevel + 1);
+        }
+    }
+
     public void OpenLevelSelectMenu()
     {
         isPaused = false;
         isTimerRunning = false;
         isTutorialActive = false;
-        Time.timeScale = 1.0f;
+        Time.timeScale = 0f;
 
         PlayerPrefs.SetInt("IsRetrying", 0);
         PlayerPrefs.Save();
+
+        if (playerShoot != null)
+        {
+            playerShoot.ResetToOrigin();
+        }
 
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
@@ -318,6 +361,11 @@ public class JolenGameManager : MonoBehaviour
             targetOrderUI.UpdateActiveHighlight(currentRequiredIndex);
         }
 
+        if (targetSpawner != null)
+        {
+            targetSpawner.UpdateWorldTargetIndicator(currentRequiredIndex);
+        }
+
         UpdateScoreUI();
 
         if (activeTargetCount <= 0 && !isTransitioning)
@@ -336,8 +384,11 @@ public class JolenGameManager : MonoBehaviour
 
     private void TriggerGameOver()
     {
+        if (currentLevel == 1) return; // Walang game over sa tutorial kahit maubos ang oras
+
         isTransitioning = true;
         isTimerRunning = false;
+        Time.timeScale = 0f;
 
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
 
@@ -368,11 +419,18 @@ public class JolenGameManager : MonoBehaviour
 
         int maxLevels = (targetSpawner != null) ? targetSpawner.GetTotalLevelCount() : 5;
 
-        if (currentLevel >= highestUnlockedLevel && highestUnlockedLevel < maxLevels)
+        if (currentLevel >= highestUnlockedLevel && currentLevel < maxLevels)
         {
             highestUnlockedLevel = currentLevel + 1;
             PlayerPrefs.SetInt("HighestUnlockedLevel", highestUnlockedLevel);
             PlayerPrefs.Save();
+        }
+
+        UpdateLevelButtonsState();
+
+        if (nextLevelButton != null)
+        {
+            nextLevelButton.interactable = (currentLevel < maxLevels);
         }
 
         if (winTitleText != null)
@@ -388,21 +446,19 @@ public class JolenGameManager : MonoBehaviour
         if (clearTimeText != null)
         {
             float timeUsed = levelTimeLimit - currentCountdownTimer;
-            clearTimeText.text = $"Time Used: {timeUsed:F1}s";
+            clearTimeText.text = (currentLevel == 1) ? "Tutorial Completed!" : $"Time Used: {timeUsed:F1}s";
         }
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
 
-    // --- LEVEL BUTTON HANDLERS (STRICT LOCK ENFORCED) ---
     public void PlayLevel1() => LoadSelectedLevel(1);
     public void PlayLevel2() => LoadSelectedLevel(2);
     public void PlayLevel3() => LoadSelectedLevel(3);
     public void PlayLevel4() => LoadSelectedLevel(4);
     public void PlayLevel5() => LoadSelectedLevel(5);
 
-    // CALL THIS TO CLEAR PLAYERPREFS IN TESTING
     [ContextMenu("Reset Level Progress")]
     public void ResetLevelProgress()
     {
@@ -411,7 +467,7 @@ public class JolenGameManager : MonoBehaviour
         PlayerPrefs.DeleteKey("LastActiveLevel");
         highestUnlockedLevel = 1;
         UpdateLevelButtonsState();
-        Debug.Log("Level progression has been reset to Level 1!");
+        Debug.Log("Na-reset na ang level progress!");
     }
 
     private void UpdateLevelButtonsState()
@@ -431,16 +487,14 @@ public class JolenGameManager : MonoBehaviour
                     btnText.text = data.levelName;
                 }
 
-                // PINAPATAY ANG BUTTON INTERACTABILITY SA LOCKED LEVELS
-                bool isUnlocked = (levelNum <= highestUnlockedLevel);
-                levelButtons[i].interactable = isUnlocked;
+                levelButtons[i].interactable = (levelNum <= highestUnlockedLevel);
             }
         }
     }
 
     private void UpdateTimerUI()
     {
-        if (timerText != null)
+        if (timerText != null && currentLevel > 1)
         {
             int seconds = Mathf.CeilToInt(currentCountdownTimer);
             if (seconds <= 5)
