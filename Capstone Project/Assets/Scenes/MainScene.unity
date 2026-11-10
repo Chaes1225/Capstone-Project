@@ -47699,8 +47699,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 697.80457, y: 0}
-  m_SizeDelta: {x: 1395.6091, y: 0}
+  m_AnchoredPosition: {x: 960, y: 0}
+  m_SizeDelta: {x: 1920, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2116276862
 MonoBehaviour:
@@ -47714,8 +47714,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8dc0149f3682f884c8abd25998e40270, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  leftColor: {r: 0, g: 0, b: 0, a: 0.87058824}
-  rightColor: {r: 0, g: 0, b: 0, a: 0}
+  leftColor: {r: 0, g: 0, b: 0, a: 1}
+  rightColor: {r: 0.20754719, g: 0.20754719, b: 0.20754719, a: 0}
 --- !u!114 &2116276863
 MonoBehaviour:
   m_ObjectHideFlags: 0
