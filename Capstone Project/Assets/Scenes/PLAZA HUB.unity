@@ -22688,7 +22688,7 @@ MonoBehaviour:
   characterVisualPrefabs:
   - {fileID: 534663191356503731, guid: 446edd9f422ed1b4f9fd666aec45838a, type: 3}
   - {fileID: 8739620518842649317, guid: c8161ceb8bfbfbe4a9e086ef80024a4a, type: 3}
-  - {fileID: 7765290277343101534, guid: 1ee5c5f3018963f47abddbb1c861173b, type: 3}
+  - {fileID: 4792170225922132971, guid: 623bbbda13eb4de4ca5bfa8377d8b99e, type: 3}
 --- !u!4 &1440573889
 Transform:
   m_ObjectHideFlags: 0

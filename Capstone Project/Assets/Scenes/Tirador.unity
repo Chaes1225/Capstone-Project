@@ -518,7 +518,7 @@ MonoBehaviour:
   characterVisualPrefabs:
   - {fileID: 534663191356503731, guid: 446edd9f422ed1b4f9fd666aec45838a, type: 3}
   - {fileID: 8739620518842649317, guid: c8161ceb8bfbfbe4a9e086ef80024a4a, type: 3}
-  - {fileID: 7765290277343101534, guid: 1ee5c5f3018963f47abddbb1c861173b, type: 3}
+  - {fileID: 4792170225922132971, guid: 623bbbda13eb4de4ca5bfa8377d8b99e, type: 3}
 --- !u!4 &26305938
 Transform:
   m_ObjectHideFlags: 0
@@ -15888,7 +15888,7 @@ MonoBehaviour:
   chargeSpeed: 1
   upwardArc: 6
   trajectoryLine: {fileID: 827519018}
-  trajectoryPointCount: 5
+  trajectoryPointCount: 4
   timeBetweenPoints: 0.05
   trajectoryCollisionMask:
     serializedVersion: 2
@@ -17828,7 +17828,6 @@ LineRenderer:
   m_SortingOrder: 0
   m_Positions:
   - {x: 0, y: 0, z: 0}
-  - {x: 0, y: 0, z: 1}
   m_Parameters:
     serializedVersion: 3
     widthMultiplier: 1
