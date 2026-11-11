@@ -155,6 +155,24 @@ public class PlayerShoot : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Empties the slingshot completely: every rock in the inventory AND every icon in the ammo panel.
+    /// Called by the game manager when a level starts, ends or is left, so no ammo carries over to the next level.
+    /// </summary>
+    public void ClearAmmo()
+    {
+        CancelCharge();
+        ammoInventory.Clear();
+        selectedIndex = 0;
+
+        if (AmmoHUDManager.Instance != null)
+        {
+            AmmoHUDManager.Instance.ClearAllIcons();
+        }
+
+        SyncAmmoState();
+    }
+
     /// <summary>Selects the rock in this slot (0 = top of the ammo panel) as the next one to fire.</summary>
     public void SelectSlot(int index)
     {

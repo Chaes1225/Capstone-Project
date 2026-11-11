@@ -139,6 +139,7 @@ public class GameManagerTirador : MonoBehaviour
 
     public void OpenLevelMenu()
     {
+        ResetPlayerAmmo();
         Time.timeScale = 0f;
         if (playerObject != null) playerObject.SetActive(false);
 
@@ -183,6 +184,7 @@ public class GameManagerTirador : MonoBehaviour
     private void LoadLevel(int index)
     {
         Time.timeScale = 1f;
+        ResetPlayerAmmo();
         if (levels == null || index < 0 || index >= levels.Length) return;
 
         // Manage layout parents
@@ -478,6 +480,7 @@ public class GameManagerTirador : MonoBehaviour
 
     private void LevelComplete()
     {
+        ResetPlayerAmmo();
         if (currentLevelIndex >= highestUnlockedLevel)
         {
             highestUnlockedLevel = currentLevelIndex + 1;
@@ -502,6 +505,7 @@ public class GameManagerTirador : MonoBehaviour
 
     public void LevelFailed()
     {
+        ResetPlayerAmmo();
         isTimerRunning = false;
         Time.timeScale = 0f;
 
@@ -617,6 +621,18 @@ public class GameManagerTirador : MonoBehaviour
                 Vector3 safeSpawnLocation = hit.point + new Vector3(0f, ammoSpawnHeightOffset, 0f);
                 Instantiate(ammoPrefabs[Random.Range(0, ammoPrefabs.Length)], safeSpawnLocation, Quaternion.identity);
             }
+        }
+    }
+    private void ResetPlayerAmmo()
+    {
+        PlayerShoot shooter = FindObjectOfType<PlayerShoot>(true);
+        if (shooter != null)
+        {
+            shooter.ClearAmmo();
+        }
+        else if (AmmoHUDManager.Instance != null)
+        {
+            AmmoHUDManager.Instance.ClearAllIcons();
         }
     }
 
