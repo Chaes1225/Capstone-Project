@@ -21,6 +21,12 @@ public class QuestUI : MonoBehaviour
         public Button equipButton;            // Optional: pindutan para gamitin (puwedeng wala, may inventory bar)
         public TextMeshProUGUI equipButtonText;
         public GameObject lockedOverlay;      // Optional: kandado / dark layer kapag locked
+
+        [Header("Optional: markers na kusang lumalabas kapag tapos na ang quest")]
+        public GameObject quest1Done;         // Hal. check mark o 'TAPOS' na larawan sa tabi ng Quest 1
+        public GameObject quest2Done;         // Para sa Quest 2
+        public TextMeshProUGUI quest1ProgressText;  // Hal. '2/5' (para sa Quest 7 at 8 lang)
+        public TextMeshProUGUI quest2ProgressText;
     }
 
     [Header("Panel")]
@@ -32,6 +38,10 @@ public class QuestUI : MonoBehaviour
     [Header("Slots (Spartan, Dora Light, Sandugo, Bakal - ayon sa pagkakasunod)")]
     public Slot[] slots;
     public Button normalEquipButton;          // Optional: para ibalik sa Normal na tsinelas
+
+    [Header("Text Mode")]
+    [Tooltip("TRUE = ikaw ang magta-type ng text at maglalagay ng larawan mismo sa UI sa Hierarchy. Hindi ito papalitan ng script.")]
+    public bool manualText = true;
 
     [Header("Iba pa")]
     public PlayerThrow player;                // Para agad magamit ang napiling tsinelas
@@ -136,21 +146,38 @@ public class QuestUI : MonoBehaviour
             bool unlocked = qm.IsTsinelasUnlocked(typeIndex);
             bool equipped = qm.equippedIndex == typeIndex;
 
-            if (s.nameText != null)
-                s.nameText.text = t.displayName + "\n<size=60%>" + t.description + "</size>";
+            // ---- Kusang pagsulat ng text at larawan (kung HINDI manual) ----
+            if (!manualText)
+            {
+                if (s.nameText != null)
+                    s.nameText.text = t.displayName + "\n<size=60%>" + t.description + "</size>";
 
-            if (s.iconImage != null && t.icon != null)
-            {
-                s.iconImage.sprite = t.icon;
+                if (s.iconImage != null && t.icon != null)
+                    s.iconImage.sprite = t.icon;
+
+                if (s.statsText != null)
+                {
+                    string header = "";
+                    if (s.nameText == null)
+                    {
+                        header = "<b>" + t.displayName + "</b>\n";
+                        if (!string.IsNullOrEmpty(t.description))
+                            header += "<size=85%>" + t.description + "</size>\n";
+                    }
+                    s.statsText.text = header + BuildStats(t);
+                }
+                if (s.quest1Text != null) s.quest1Text.text = QuestLine(qm, t.questA);
+                if (s.quest2Text != null) s.quest2Text.text = QuestLine(qm, t.questB);
+            }
+
+            // ---- Laging ginagawa (kahit manual ang text) ----
+            if (s.iconImage != null)
                 s.iconImage.color = unlocked ? Color.white : new Color(0.25f, 0.25f, 0.25f, 1f);
-            }
-            if (s.statsText != null)
-            {
-                string header = s.nameText == null ? "<b>" + t.displayName + "</b>\n" : "";
-                s.statsText.text = header + BuildStats(t);
-            }
-            if (s.quest1Text != null) s.quest1Text.text = QuestLine(qm, t.questA);
-            if (s.quest2Text != null) s.quest2Text.text = QuestLine(qm, t.questB);
+
+            if (s.quest1Done != null) s.quest1Done.SetActive(qm.IsQuestCompleted(t.questA));
+            if (s.quest2Done != null) s.quest2Done.SetActive(qm.IsQuestCompleted(t.questB));
+            if (s.quest1ProgressText != null) s.quest1ProgressText.text = qm.GetProgressText(t.questA);
+            if (s.quest2ProgressText != null) s.quest2ProgressText.text = qm.GetProgressText(t.questB);
             if (s.lockedOverlay != null) s.lockedOverlay.SetActive(!unlocked);
 
             if (s.equipButton != null)

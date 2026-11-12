@@ -38,8 +38,11 @@ public class PlayerThrow : MonoBehaviour
 
     [Header("Environment")]
     public Vector3 windForce = new Vector3(0f, 0, 0);
+
+    [Header("Hangin kada Level (isang direksyon lang, hindi nagbabago)")]
+    [Tooltip("Element 0 = Level 1, Element 1 = Level 2, ... (+) = papunta sa kanan, (-) = papunta sa kaliwa. Mas mataas ang numero = mas malakas.")]
+    public float[] levelWind = { 1f, -1.5f, 2f, -3f, 4f, -5f };
     private bool isThrown = false;
-    private Coroutine dynamicWindCoroutine;
 
     [Header("Game Flow")]
     public GameManager gameManager;
@@ -66,7 +69,7 @@ public class PlayerThrow : MonoBehaviour
     {
         get
         {
-            int total = (gameManager != null && gameManager.currentLevelIndex == 5) ? 1 : maxTsinelas;
+            int total = maxTsinelas;
             return total - tsinelasLeft;
         }
     }
@@ -120,7 +123,7 @@ public class PlayerThrow : MonoBehaviour
         if (angleText != null) angleText.text = Mathf.RoundToInt(throwAngle).ToString() + "°";
 
         if (tsinelasTextUI != null && gameManager != null)
-            tsinelasTextUI.text = "Tsinelas: " + tsinelasLeft + " / " + (gameManager.currentLevelIndex == 5 ? 1 : maxTsinelas);
+            tsinelasTextUI.text = "Tsinelas: " + tsinelasLeft + " / " + maxTsinelas;
 
         if (Input.GetKeyUp(KeyCode.Space) && isCharging)
         {
@@ -205,7 +208,14 @@ public class PlayerThrow : MonoBehaviour
         speedMultiplier = t.speedMultiplier;
         windMultiplier = t.windMultiplier;
 
-        bool hasModels = tsinelasModels != null && tsinelasModels.Length > 0;
+        bool hasModels = false;
+        if (tsinelasModels != null)
+        {
+            foreach (var m in tsinelasModels)
+            {
+                if (m != null) { hasModels = true; break; }
+            }
+        }
 
         // Palitan ang mismong model na hawak
         if (hasModels)
@@ -240,7 +250,7 @@ public class PlayerThrow : MonoBehaviour
         allowCharge = true;
         allowThrow = true;
 
-        tsinelasLeft = (gameManager.currentLevelIndex == 5) ? 1 : maxTsinelas;
+        tsinelasLeft = maxTsinelas;
 
         tsinelasRb.isKinematic = true;
         tsinelasRb.velocity = Vector3.zero;
@@ -253,46 +263,23 @@ public class PlayerThrow : MonoBehaviour
         currentPower = 0f;
         isThrown = false;
 
-        if (dynamicWindCoroutine != null) StopCoroutine(dynamicWindCoroutine);
-
-        if (gameManager != null && gameManager.currentLevelIndex == 5)
-        {
-            dynamicWindCoroutine = StartCoroutine(DynamicWindRoutine());
-        }
-        else
-        {
-            RandomizeWind();
-        }
-
+        ApplyLevelWind();
         ApplyTsinelasStats();
     }
 
-    void RandomizeWind()
+    // Isang hangin lang kada level. Pareho ang direksyon at lakas sa lahat ng tsinelas ng level.
+    void ApplyLevelWind()
     {
-        int level = gameManager.currentLevelIndex;
-        float randomLakas = 0f;
+        float wind = 0f;
 
-        if (level == 0) randomLakas = Random.Range(1f, 3f);
-        else if (level == 1) randomLakas = Random.Range(3f, 6f);
-        else if (level == 2) randomLakas = Random.Range(6f, 10f);
-        else if (level == 3) randomLakas = Random.Range(10f, 15f);
-        else if (level == 4) randomLakas = Random.Range(15f, 20f);
-        else if (level == 5) randomLakas = Random.Range(20f, 30f);
-        else randomLakas = Random.Range(1f, 5f);
-
-        if (Random.value > 0.5f) randomLakas = -randomLakas;
-
-        windForce = new Vector3(randomLakas, 0, 0);
-        UpdateWindUI();
-    }
-
-    IEnumerator DynamicWindRoutine()
-    {
-        while (true)
+        if (levelWind != null && levelWind.Length > 0 && gameManager != null)
         {
-            RandomizeWind();
-            yield return new WaitForSeconds(3f);
+            int level = Mathf.Clamp(gameManager.currentLevelIndex, 0, levelWind.Length - 1);
+            wind = levelWind[level];
         }
+
+        windForce = new Vector3(wind, 0, 0);
+        UpdateWindUI();
     }
 
     void UpdateWindUI()
