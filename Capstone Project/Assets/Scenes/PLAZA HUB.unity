@@ -28704,14 +28704,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6590695392245281419, guid: 9f8d516e63e817f44b7bd61993ade182, type: 3}
-      propertyPath: m_Controller
-      value: 
-      objectReference: {fileID: 9100000, guid: 961b31901d9a44e47b76667ba15f529a, type: 2}
-    - target: {fileID: 6590695392245281419, guid: 9f8d516e63e817f44b7bd61993ade182, type: 3}
-      propertyPath: m_ApplyRootMotion
-      value: 1
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -34044,7 +34036,7 @@ PrefabInstance:
     - target: {fileID: 6590695392245281419, guid: 9f8d516e63e817f44b7bd61993ade182, type: 3}
       propertyPath: m_Controller
       value: 
-      objectReference: {fileID: 9100000, guid: 961b31901d9a44e47b76667ba15f529a, type: 2}
+      objectReference: {fileID: 9100000, guid: fbcc5f676a050cf418b4b7e1a6b8d147, type: 2}
     - target: {fileID: 6590695392245281419, guid: 9f8d516e63e817f44b7bd61993ade182, type: 3}
       propertyPath: m_ApplyRootMotion
       value: 1
