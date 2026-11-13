@@ -692,6 +692,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2048,6 +2052,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (4)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2181,6 +2189,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (6)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3035,6 +3047,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3784,7 +3800,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 66703695}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong  (14)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4716,6 +4732,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -5038,6 +5058,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (5)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -6370,6 +6394,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -6472,6 +6500,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -9252,7 +9284,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 180084555}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (17)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10609,6 +10641,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -10900,6 +10936,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -11785,6 +11825,16 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 220127742}
   m_Mesh: {fileID: 6454085764649993281, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
+--- !u!1 &220234514 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+  m_PrefabInstance: {fileID: 743838933}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &220234517 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+  m_PrefabInstance: {fileID: 743838933}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &221749905
 GameObject:
   m_ObjectHideFlags: 0
@@ -11931,7 +11981,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -0.4731721, y: 1.6565732, z: 2.4779997}
-  m_LocalScale: {x: 14.688067, y: 21.460032, z: 14.688067}
+  m_LocalScale: {x: 14.688067, y: 21.460032, z: 15.9850235}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1514728330}
@@ -12316,6 +12366,79 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2062789601}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &236790321
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 746706010}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 12.569677
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 15.09744
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 12.569677
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.11599994
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.016
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.139
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.50000006
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.4999999
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+      propertyPath: m_Name
+      value: Model_Bakal
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
 --- !u!1 &239268343
 GameObject:
   m_ObjectHideFlags: 0
@@ -14508,6 +14631,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -14610,6 +14737,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -15084,7 +15215,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 285457190}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (4)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16332,6 +16463,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -17046,6 +17181,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -17454,7 +17593,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 336251459}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18272,7 +18411,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 350041518}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (18)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18636,6 +18775,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (4)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -19565,6 +19708,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -20264,7 +20411,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 398681199}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (5)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20358,6 +20505,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
       propertyPath: m_Name
       value: ball 3d  (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
       propertyPath: m_IsActive
@@ -20519,7 +20670,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 408067398}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (6)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22066,6 +22217,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (5)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -23553,6 +23708,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -23655,6 +23814,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -24015,7 +24178,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -0.27208653, y: -0.722, z: 2.4827404}
-  m_LocalScale: {x: 0.3030484, y: 0.23980828, z: 0.3030484}
+  m_LocalScale: {x: 0.3030484, y: 0.23980828, z: 0.32980758}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2064771013}
@@ -24365,6 +24528,16 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1257211793}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &472622238 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+  m_PrefabInstance: {fileID: 948438115}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &472622241 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+  m_PrefabInstance: {fileID: 948438115}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &473127177
 GameObject:
   m_ObjectHideFlags: 0
@@ -24534,6 +24707,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -25164,6 +25341,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (5)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -26334,6 +26515,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -26898,7 +27083,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.08, y: 0, z: -0.523}
-  m_LocalScale: {x: 0.69948, y: 0.69948, z: 0.69948}
+  m_LocalScale: {x: 0.69948, y: 0.69948, z: 0.76124406}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2064771013}
@@ -27800,6 +27985,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (5)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -29115,7 +29304,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 568122150}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (7)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29418,6 +29607,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -29866,7 +30059,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 581050579}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong  (12)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31281,6 +31474,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -31927,6 +32124,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (6)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -32278,6 +32479,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -33057,7 +33262,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 628839246}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (15)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34206,6 +34411,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -34280,7 +34489,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 723.2, y: 275.44}
+  m_AnchoredPosition: {x: 843, y: 402}
   m_SizeDelta: {x: 102.2131, y: 99.1264}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &655315724
@@ -35160,6 +35369,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -37080,6 +37293,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -37265,6 +37482,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: a1a13e07e23d04247abba1c461770902, type: 3}
       propertyPath: m_Name
       value: plank single (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: a1a13e07e23d04247abba1c461770902, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -38594,6 +38815,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -38673,7 +38898,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
-  m_AnchoredPosition: {x: -90, y: 0}
+  m_AnchoredPosition: {x: -126, y: 0}
   m_SizeDelta: {x: 140, y: 650}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &727156787
@@ -38912,6 +39137,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
       propertyPath: m_Name
       value: BALL
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -39333,6 +39562,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -39704,6 +39937,79 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2062789601}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &743838933
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 746706010}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 12.569677
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 15.09744
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 12.569677
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.11599994
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.016
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.139
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.50000006
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.4999999
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+      propertyPath: m_Name
+      value: Model_DoraLight
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: eb9a1e38264c3a94aac34bea102751de, type: 3}
 --- !u!1001 &744602335
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -39768,6 +40074,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -39816,10 +40126,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 746706010}
-  - component: {fileID: 746706009}
-  - component: {fileID: 746706008}
-  - component: {fileID: 746706007}
   - component: {fileID: 746706011}
+  - component: {fileID: 746706012}
   m_Layer: 0
   m_Name: Tsinelas
   m_TagString: Untagged
@@ -39827,79 +40135,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!136 &746706007
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 746706006}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.5
-  m_Height: 2
-  m_Direction: 1
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!23 &746706008
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 746706006}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &746706009
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 746706006}
-  m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!4 &746706010
 Transform:
   m_ObjectHideFlags: 0
@@ -39910,9 +40145,14 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0.94, y: 0.016, z: 0.139}
-  m_LocalScale: {x: 0.35129726, y: 0.35129726, z: 0.16953255}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 2061319584}
+  - {fileID: 760848791}
+  - {fileID: 220234517}
+  - {fileID: 472622241}
+  - {fileID: 1929681659}
   m_Father: {fileID: 2049820038}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &746706011
@@ -39942,6 +40182,27 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 1
+--- !u!65 &746706012
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 746706006}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.37320995, y: 0.80439526, z: 0.111399695}
+  m_Center: {x: -0.13758287, y: -0.07968348, z: -0.1408646}
 --- !u!1001 &748001326
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -40197,6 +40458,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -40669,6 +40934,75 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 755860921}
   m_Mesh: {fileID: 2885099528940303804, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
+--- !u!1001 &756343339
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 746706010}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 12.569677
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 15.09744
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 12.569677
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.116
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.016
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.139
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.50000006
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.4999999
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+      propertyPath: m_Name
+      value: Model_Normal
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e598076132077e14595fbf4437a1e75d, type: 3}
 --- !u!1 &757638453
 GameObject:
   m_ObjectHideFlags: 0
@@ -40837,6 +41171,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -41024,6 +41362,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -41063,6 +41405,16 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.032452554, y: 0.03245256, z: 0.010973245}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &760848788 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+  m_PrefabInstance: {fileID: 1249861119}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &760848791 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+  m_PrefabInstance: {fileID: 1249861119}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &761599359
 GameObject:
   m_ObjectHideFlags: 0
@@ -42672,6 +43024,10 @@ PrefabInstance:
       value: ball 3d  (2)
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
@@ -43122,6 +43478,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -43844,8 +44204,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: 8a2786d2cee54a34db978b2bc3dea5f4, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -44021,6 +44381,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -45530,6 +45894,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -45800,6 +46168,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -45985,6 +46357,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -46768,6 +47144,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -47016,7 +47396,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
       propertyPath: m_LocalScale.x
-      value: 29.662117
+      value: 32.28128
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
       propertyPath: m_LocalScale.y
@@ -47231,6 +47611,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: e556cbe7a6aeff94b8f45e8eb402cda2, type: 3}
       propertyPath: m_Name
       value: Planks_0002:WoodPlank_SinglePiece
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: e556cbe7a6aeff94b8f45e8eb402cda2, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects:
@@ -47640,7 +48024,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 874224567}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (13)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -48073,7 +48457,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 882015583}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (9)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -48902,6 +49286,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -49339,6 +49727,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: plank single (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: a1a13e07e23d04247abba1c461770902, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -49578,6 +49970,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (4)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -49870,6 +50266,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (5)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -50287,6 +50687,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -50495,6 +50899,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -50621,6 +51029,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -50810,6 +51222,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: plank single (4)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: a1a13e07e23d04247abba1c461770902, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -50912,6 +51328,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -51581,6 +52001,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -51861,6 +52285,79 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 948280155}
   m_Mesh: {fileID: -2511725557020826287, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
+--- !u!1001 &948438115
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 746706010}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 12.569677
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 15.09744
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 12.569677
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.11599994
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.016
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.139
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.50000006
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.4999999
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+      propertyPath: m_Name
+      value: Model_Sandugo
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: aa3f0bd7e4ff6a8488929a947aeb4e46, type: 3}
 --- !u!1 &948605295
 GameObject:
   m_ObjectHideFlags: 0
@@ -51958,6 +52455,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -53023,6 +53524,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -53292,6 +53797,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -53528,6 +54037,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -53914,6 +54427,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: plank single
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: a1a13e07e23d04247abba1c461770902, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -54122,6 +54639,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -55354,6 +55875,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (5)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -55865,6 +56390,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -56466,6 +56995,10 @@ PrefabInstance:
       value: ball 3d  (1)
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
@@ -56598,6 +57131,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -57857,6 +58394,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -58750,6 +59291,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -59089,6 +59634,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -59306,6 +59855,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -59514,6 +60067,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -60336,6 +60893,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -61328,6 +61889,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (4)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -61376,7 +61941,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1107026045}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (17)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -61412,7 +61977,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1110116157}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (10)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -62346,6 +62911,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (6)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -62670,6 +63239,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -63392,6 +63965,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -63747,7 +64324,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1155391497}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong  (13)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -64973,6 +65550,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -65487,6 +66068,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -65620,6 +66205,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -66286,6 +66875,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (4)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -66440,7 +67033,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1204803446}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66457,7 +67050,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
   m_LocalPosition: {x: 1.997, y: -0.947, z: 0.6357403}
-  m_LocalScale: {x: 36.79869, y: 36.79869, z: 36.79869}
+  m_LocalScale: {x: 36.79869, y: 40.048016, z: 36.79869}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 924852863}
@@ -67876,7 +68469,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1226227557}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (14)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -67998,6 +68591,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -69171,6 +69768,79 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1246421889}
   m_CullTransparentMesh: 1
+--- !u!1001 &1249861119
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 746706010}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 12.569677
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 15.09744
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 12.569677
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.11599994
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.016
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.139
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.50000006
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.4999999
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+      propertyPath: m_Name
+      value: Model_Spartan
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b373158de77172944ba38fe8c3e799bf, type: 3}
 --- !u!1 &1251373829
 GameObject:
   m_ObjectHideFlags: 0
@@ -69457,6 +70127,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (4)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -69559,6 +70233,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -70974,7 +71652,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1268352571}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70991,7 +71669,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
   m_LocalPosition: {x: -2.9560866, y: -0.94, z: 0.6357403}
-  m_LocalScale: {x: 36.79869, y: 36.79869, z: 36.79869}
+  m_LocalScale: {x: 36.79869, y: 40.048016, z: 36.79869}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1721918013}
@@ -71686,7 +72364,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1291164735}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (19)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -72747,6 +73425,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (6)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -72849,6 +73531,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -75261,6 +75947,10 @@ PrefabInstance:
       value: ball 3d  (3)
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
@@ -75457,8 +76147,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: 8a2786d2cee54a34db978b2bc3dea5f4, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -76058,6 +76748,10 @@ PrefabInstance:
       value: ball 3d  (2)
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
@@ -76434,6 +77128,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (4)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -76653,6 +77351,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -76759,6 +77461,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
       propertyPath: m_Name
       value: ball 3d  (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
       propertyPath: m_IsActive
@@ -78552,6 +79258,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -79455,7 +80165,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1425997964}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (18)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -82026,6 +82736,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -82370,6 +83084,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -82449,7 +83167,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1484714547}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (16)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -82572,6 +83290,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (4)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -82873,6 +83595,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -82975,6 +83701,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -84216,7 +84946,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 5.6085343, y: -0.48225737, z: -2.6930294}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1.0883}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2064771013}
@@ -84443,8 +85173,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: 8a2786d2cee54a34db978b2bc3dea5f4, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -85450,7 +86180,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1530518064}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong  (10)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -86124,6 +86854,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (4)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -86417,6 +87151,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -87447,6 +88185,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -88008,6 +88750,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -88951,6 +89697,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -88999,7 +89749,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1583637082}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (3)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -90426,6 +91176,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -90595,7 +91349,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1619940337}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (12)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -92021,6 +92775,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (4)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -93879,6 +94637,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (7)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -93982,6 +94744,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -94084,6 +94850,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -94461,6 +95231,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (4)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -94615,7 +95389,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1693433464}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (20)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -96244,6 +97018,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -96881,7 +97659,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1732964528}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (11)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -97958,7 +98736,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1289709588}
   m_HandleRect: {fileID: 1289709587}
   m_Direction: 2
-  m_Value: 1
+  m_Value: 1.000001
   m_Size: 0.6038558
   m_NumberOfSteps: 0
   m_OnValueChanged:
@@ -98854,6 +99632,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (5)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -99039,6 +99821,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -100299,6 +101085,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -100539,6 +101329,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -100724,6 +101518,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -101443,6 +102241,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (4)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -102570,6 +103372,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -103540,6 +104346,10 @@ PrefabInstance:
       value: ball 3d  (1)
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 1191c4eb00e5ef141b1c9ca548e69bde, type: 3}
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
@@ -103755,6 +104565,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 4c8bc74bcfa532343981e223d4456199, type: 3}
       propertyPath: m_Name
       value: BALL BALL
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 4c8bc74bcfa532343981e223d4456199, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -105333,6 +106147,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -105733,6 +106551,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -106320,6 +107142,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -106529,6 +107355,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -106716,6 +107546,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (4)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -107135,6 +107969,16 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1927747711}
   m_Mesh: {fileID: -7236413022195266558, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
+--- !u!1 &1929681656 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+  m_PrefabInstance: {fileID: 236790321}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1929681659 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 67d2779d4dc0fd7428ddada8c4054553, type: 3}
+  m_PrefabInstance: {fileID: 236790321}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1930460855
 GameObject:
   m_ObjectHideFlags: 0
@@ -107752,6 +108596,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -107854,6 +108702,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (4)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -110502,6 +111354,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (4)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -110687,6 +111543,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (5)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -111150,7 +112010,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: -0.00058364536}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &2007307694
@@ -111426,8 +112286,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: 8a2786d2cee54a34db978b2bc3dea5f4, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -112651,7 +113511,7 @@ GameObject:
   - component: {fileID: 2029696878}
   - component: {fileID: 2029696877}
   - component: {fileID: 2029696876}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: 'Preso Obs '
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -114034,8 +114894,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: 8a2786d2cee54a34db978b2bc3dea5f4, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -114400,11 +115260,11 @@ MonoBehaviour:
   speedMultiplier: 1
   windMultiplier: 1
   tsinelasModels:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 2061319581}
+  - {fileID: 760848788}
+  - {fileID: 220234514}
+  - {fileID: 472622238}
+  - {fileID: 1929681656}
 --- !u!120 &2049820040
 LineRenderer:
   serializedVersion: 2
@@ -114877,7 +115737,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2053874149}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: gulong group (8)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -115333,6 +116193,16 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1257211793}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2061319581 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+  m_PrefabInstance: {fileID: 756343339}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2061319584 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: e598076132077e14595fbf4437a1e75d, type: 3}
+  m_PrefabInstance: {fileID: 756343339}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &2061646491
 GameObject:
   m_ObjectHideFlags: 0
@@ -116929,6 +117799,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (4)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -117906,6 +118780,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -118674,6 +119552,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: a1a13e07e23d04247abba1c461770902, type: 3}
       propertyPath: m_Name
       value: plank single (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: a1a13e07e23d04247abba1c461770902, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -119876,6 +120758,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GULONG (4)
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -120009,6 +120895,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (5)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -120461,6 +121351,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -121029,6 +121923,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
       propertyPath: m_Name
       value: GULONG (8)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ce78b73d5ab850e45ab594f48d5bceff, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
