@@ -82,6 +82,7 @@ public class PlayerShoot : MonoBehaviour
     private float currentForce;
     private bool isCharging = false;
     private float chargeTimer = 0f; // Tracks the ping-pong timing
+    private bool announcedFullPower;
 
     public int MaxAmmo => maxAmmo;
     public bool IsAmmoFull => ammoInventory.Count >= maxAmmo;
@@ -129,6 +130,7 @@ public class PlayerShoot : MonoBehaviour
         }
 
         SyncAmmoState();
+        TiradorSfx.PlayPickup();
 
         Debug.Log("Picked up: " + pickedUpAmmo.ammoName + " | Mass: " + pickedUpAmmo.mass + " | Ammo: " + ammoCount + "/" + maxAmmo);
         return true;
@@ -246,7 +248,11 @@ public class PlayerShoot : MonoBehaviour
             return;
         }
 
-        if (ammoCount <= 0 || currentAmmo == null) return;
+        if (ammoCount <= 0 || currentAmmo == null)
+        {
+            if (Input.GetMouseButtonDown(0)) TiradorSfx.PlayEmpty();
+            return;
+        }
 
         HandleRockSelection();
         if (currentAmmo == null) return;
@@ -269,7 +275,9 @@ public class PlayerShoot : MonoBehaviour
         {
             isCharging = true;
             chargeTimer = 0f; // Reset the timer on click
+            announcedFullPower = false;
             currentForce = minForce;
+            TiradorSfx.PlayDraw();
 
             if (forceBar != null)
             {
@@ -286,6 +294,20 @@ public class PlayerShoot : MonoBehaviour
             chargeTimer += Time.unscaledDeltaTime * chargeSpeed;
 
             float fillPercentage = Mathf.PingPong(chargeTimer, 1f);
+
+            // A short tick each time the bar reaches a full pull, so the sweet spot is audible.
+            if (fillPercentage > 0.96f)
+            {
+                if (!announcedFullPower)
+                {
+                    announcedFullPower = true;
+                    TiradorSfx.PlayFullPower();
+                }
+            }
+            else if (fillPercentage < 0.75f)
+            {
+                announcedFullPower = false;
+            }
 
             // Map that percentage (0 to 1) to your actual shooting force (10 to 40)
             currentForce = Mathf.Lerp(minForce, maxForce, fillPercentage);
@@ -418,6 +440,9 @@ public class PlayerShoot : MonoBehaviour
     {
         if (currentAmmo == null || ammoInventory.Count == 0) return;
 
+        float power = Mathf.InverseLerp(minForce, maxForce, forceToApply);
+        TiradorSfx.PlayShot(power, isScattershotActive);
+
         if (isScattershotActive)
         {
             // Center shot, Left (-spreadAngle), Right (+spreadAngle)
@@ -469,6 +494,7 @@ public class PlayerShoot : MonoBehaviour
     private IEnumerator ScattershotRoutine(float duration)
     {
         isScattershotActive = true;
+        TiradorSfx.PlayPowerUp();
         yield return new WaitForSeconds(duration);
         isScattershotActive = false;
     }
@@ -482,6 +508,7 @@ public class PlayerShoot : MonoBehaviour
     private IEnumerator TrajectoryBeamRoutine(float duration)
     {
         isTrajectoryBeamActive = true;
+        TiradorSfx.PlayPowerUp();
         yield return new WaitForSeconds(duration);
         isTrajectoryBeamActive = false;
     }
@@ -495,6 +522,7 @@ public class PlayerShoot : MonoBehaviour
     private IEnumerator ChronosRoutine(float duration, float timeDilation)
     {
         isChronosActive = true;
+        TiradorSfx.PlayPowerUp();
         Time.timeScale = timeDilation;
         Time.fixedDeltaTime = 0.02f * Time.timeScale;
 

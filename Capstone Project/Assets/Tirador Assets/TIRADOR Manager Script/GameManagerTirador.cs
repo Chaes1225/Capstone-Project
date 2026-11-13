@@ -75,6 +75,7 @@ public class GameManagerTirador : MonoBehaviour
     public TutorialManagerTirador level1Tutorial;
 
     private float currentTimer;
+    private Transform lastTargetSpawnPoint;
     private bool isTimerRunning = false;
     private int highestUnlockedLevel = 0;
 
@@ -185,6 +186,7 @@ public class GameManagerTirador : MonoBehaviour
     {
         Time.timeScale = 1f;
         ResetPlayerAmmo();
+        lastTargetSpawnPoint = null;
         if (levels == null || index < 0 || index >= levels.Length) return;
 
         // Manage layout parents
@@ -480,7 +482,9 @@ public class GameManagerTirador : MonoBehaviour
 
     private void LevelComplete()
     {
+        TiradorSfx.PlayWin();
         ResetPlayerAmmo();
+
         if (currentLevelIndex >= highestUnlockedLevel)
         {
             highestUnlockedLevel = currentLevelIndex + 1;
@@ -505,7 +509,9 @@ public class GameManagerTirador : MonoBehaviour
 
     public void LevelFailed()
     {
+        TiradorSfx.PlayFail();
         ResetPlayerAmmo();
+
         isTimerRunning = false;
         Time.timeScale = 0f;
 
@@ -572,10 +578,11 @@ public class GameManagerTirador : MonoBehaviour
         if (points == null || points.Length == 0) return;
 
         // Only use spawn points that are active, so points inside a disabled zone are skipped.
+        // The same point listed twice is counted once.
         System.Collections.Generic.List<Transform> activePoints = new System.Collections.Generic.List<Transform>();
         for (int i = 0; i < points.Length; i++)
         {
-            if (points[i] != null && points[i].gameObject.activeInHierarchy)
+            if (points[i] != null && points[i].gameObject.activeInHierarchy && !activePoints.Contains(points[i]))
                 activePoints.Add(points[i]);
         }
 
@@ -585,7 +592,14 @@ public class GameManagerTirador : MonoBehaviour
             return;
         }
 
+        // Never spawn at the same point as the previous target (unless it is the only point available).
+        if (activePoints.Count > 1 && lastTargetSpawnPoint != null)
+        {
+            activePoints.Remove(lastTargetSpawnPoint);
+        }
+
         Transform randomPoint = activePoints[Random.Range(0, activePoints.Count)];
+        lastTargetSpawnPoint = randomPoint;
         GameObject chosenPrefab = availableTargets[Random.Range(0, availableTargets.Length)];
 
         if (randomPoint != null && chosenPrefab != null)
@@ -594,6 +608,22 @@ public class GameManagerTirador : MonoBehaviour
             // then apply the prefab's own rotation so its model correction is preserved.
             Quaternion upright = Quaternion.Euler(0f, randomPoint.eulerAngles.y, 0f);
             Instantiate(chosenPrefab, randomPoint.position, upright * chosenPrefab.transform.rotation);
+        }
+    }
+
+    /// <summary>
+    /// Empties the player's ammo and the ammo panel, so nothing carries over from one level to the next.
+    /// </summary>
+    private void ResetPlayerAmmo()
+    {
+        PlayerShoot shooter = FindObjectOfType<PlayerShoot>(true);
+        if (shooter != null)
+        {
+            shooter.ClearAmmo();
+        }
+        else if (AmmoHUDManager.Instance != null)
+        {
+            AmmoHUDManager.Instance.ClearAllIcons();
         }
     }
 
@@ -621,18 +651,6 @@ public class GameManagerTirador : MonoBehaviour
                 Vector3 safeSpawnLocation = hit.point + new Vector3(0f, ammoSpawnHeightOffset, 0f);
                 Instantiate(ammoPrefabs[Random.Range(0, ammoPrefabs.Length)], safeSpawnLocation, Quaternion.identity);
             }
-        }
-    }
-    private void ResetPlayerAmmo()
-    {
-        PlayerShoot shooter = FindObjectOfType<PlayerShoot>(true);
-        if (shooter != null)
-        {
-            shooter.ClearAmmo();
-        }
-        else if (AmmoHUDManager.Instance != null)
-        {
-            AmmoHUDManager.Instance.ClearAllIcons();
         }
     }
 

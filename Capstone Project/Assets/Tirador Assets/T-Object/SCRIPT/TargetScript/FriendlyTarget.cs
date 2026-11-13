@@ -32,6 +32,15 @@ public class FriendlyTarget : MonoBehaviour
             Instantiate(hitVfxPrefab, transform.position, transform.rotation);
         }
 
+        if (penaltySfx != null)
+        {
+            AudioSource.PlayClipAtPoint(penaltySfx, transform.position);
+        }
+        else
+        {
+            TiradorSfx.PlayPenalty(transform.position);
+        }
+
         if (GameManagerTirador.Instance != null)
         {
             GameManagerTirador.Instance.FriendlyTargetHit(scorePenalty);
