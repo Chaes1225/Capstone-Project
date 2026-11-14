@@ -18,15 +18,18 @@ public class GameManager : MonoBehaviour
 
     [Header("UI Panels")]
     public TextMeshProUGUI levelTextUI;
-    public TextMeshProUGUI attemptTextUI; 
+    public TextMeshProUGUI attemptTextUI;
     public GameObject levelCompletePanel;
     public GameObject gameOverPanel;
     public GameObject gameClearPanel;
 
+    // BAGO: para isang beses lang mabilang ang panalo sa bawat level
+    private bool levelCompleted = false;
+
     void Start()
     {
-        currentRetries = maxRetries; 
-        UpdateAttemptUI(); 
+        currentRetries = maxRetries;
+        UpdateAttemptUI();
 
         if (levelCompletePanel != null) levelCompletePanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
@@ -37,6 +40,8 @@ public class GameManager : MonoBehaviour
 
     public void LoadLevel(int levelIndex)
     {
+        levelCompleted = false; // BAGO: bagong level o retry, hindi pa tapos
+
         for (int i = 0; i < levels.Length; i++)
         {
             if (levels[i] != null) levels[i].SetActive(false);
@@ -65,11 +70,11 @@ public class GameManager : MonoBehaviour
                 levelTextUI.text = "LEVEL " + (levelIndex + 1);
             }
 
-            UpdateAttemptUI(); 
+            UpdateAttemptUI();
         }
     }
 
-    
+
     void UpdateAttemptUI()
     {
         if (attemptTextUI != null)
@@ -90,6 +95,16 @@ public class GameManager : MonoBehaviour
 
     public void LevelComplete()
     {
+        // BAGO: isang beses lang kada panalo
+        if (levelCompleted) return;
+        levelCompleted = true;
+
+        // BAGO: sabihin sa Quest system na nanalo (bago tumaas ang level index)
+        if (QuestManager.Instance != null && playerThrowScript != null)
+        {
+            QuestManager.Instance.OnLevelWon(currentLevelIndex, playerThrowScript.TsinelasUsed);
+        }
+
         if (currentLevelIndex == levels.Length - 1)
         {
             if (gameClearPanel != null) gameClearPanel.SetActive(true);
@@ -102,7 +117,7 @@ public class GameManager : MonoBehaviour
 
     public void NextLevelButton()
     {
-        currentRetries = maxRetries; 
+        currentRetries = maxRetries;
         UpdateAttemptUI();
 
         if (levelCompletePanel != null) levelCompletePanel.SetActive(false);
@@ -114,8 +129,8 @@ public class GameManager : MonoBehaviour
     {
         if (lataNatumba < totalLataSaLevel)
         {
-            currentRetries--; 
-            UpdateAttemptUI(); 
+            currentRetries--;
+            UpdateAttemptUI();
 
             if (gameOverPanel != null) gameOverPanel.SetActive(true);
 
@@ -132,12 +147,12 @@ public class GameManager : MonoBehaviour
 
         if (currentRetries > 0)
         {
-           
+
             LoadLevel(currentLevelIndex);
         }
         else
         {
-           
+
             currentLevelIndex = 0;
             currentRetries = maxRetries;
             UpdateAttemptUI();

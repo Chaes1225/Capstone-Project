@@ -39,9 +39,27 @@ public class PlayerThrow : MonoBehaviour
     [Header("Environment")]
     public Vector3 windForce = new Vector3(0f, 0, 0);
 
-    [Header("Hangin kada Level (isang direksyon lang, hindi nagbabago)")]
-    [Tooltip("Element 0 = Level 1, Element 1 = Level 2, ... (+) = papunta sa kanan, (-) = papunta sa kaliwa. Mas mataas ang numero = mas malakas.")]
-    public float[] levelWind = { 1f, -1.5f, 2f, -3f, 4f, -5f };
+    [System.Serializable]
+    public class WindRange
+    {
+        public float min = 1f;   // Pinakamahina (m/s)
+        public float max = 2f;   // Pinakamalakas (m/s)
+    }
+
+    [Header("Hangin kada Level: RANDOM sa bawat simula ng level, pero isang direksyon lang habang nilalaro")]
+    [Tooltip("Element 0 = Level 1, Element 1 = Level 2, ... Pipili ng random na lakas sa pagitan ng Min at Max.")]
+    public WindRange[] levelWind =
+    {
+        new WindRange { min = 1f, max = 2f },    // Level 1
+        new WindRange { min = 2f, max = 4f },    // Level 2
+        new WindRange { min = 4f, max = 6f },    // Level 3
+        new WindRange { min = 6f, max = 8f },    // Level 4
+        new WindRange { min = 8f, max = 10f },   // Level 5
+        new WindRange { min = 9f, max = 12f },   // Level 6
+    };
+
+    [Tooltip("Kung naka-check, random din kung papuntang kanan o kaliwa ang hangin sa bawat simula ng level.")]
+    public bool randomDirection = true;
     private bool isThrown = false;
 
     [Header("Game Flow")]
@@ -275,7 +293,12 @@ public class PlayerThrow : MonoBehaviour
         if (levelWind != null && levelWind.Length > 0 && gameManager != null)
         {
             int level = Mathf.Clamp(gameManager.currentLevelIndex, 0, levelWind.Length - 1);
-            wind = levelWind[level];
+            WindRange range = levelWind[level];
+
+            wind = Random.Range(Mathf.Min(range.min, range.max), Mathf.Max(range.min, range.max));
+            wind = Mathf.Round(wind * 10f) / 10f;   // isang decimal lang, mas malinis sa UI
+
+            if (randomDirection && Random.value > 0.5f) wind = -wind;
         }
 
         windForce = new Vector3(wind, 0, 0);

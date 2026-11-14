@@ -27,6 +27,10 @@ public class QuestUI : MonoBehaviour
         public GameObject quest2Done;         // Para sa Quest 2
         public TextMeshProUGUI quest1ProgressText;  // Hal. '2/5' (para sa Quest 7 at 8 lang)
         public TextMeshProUGUI quest2ProgressText;
+
+        // Kusang naitatala ang orihinal na kulay ng text (hindi lumalabas sa Inspector)
+        [System.NonSerialized] public Color quest1BaseColor = Color.white;
+        [System.NonSerialized] public Color quest2BaseColor = Color.white;
     }
 
     [Header("Panel")]
@@ -43,6 +47,12 @@ public class QuestUI : MonoBehaviour
     [Tooltip("TRUE = ikaw ang magta-type ng text at maglalagay ng larawan mismo sa UI sa Hierarchy. Hindi ito papalitan ng script.")]
     public bool manualText = true;
 
+    [Header("Indicator ng natapos na quest")]
+    [Tooltip("Ang kulay ng quest text kapag natapos na ang quest.")]
+    public Color completedColor = new Color(0.2f, 0.6f, 0.2f, 1f);
+    [Tooltip("Lagyan din ng guhit sa gitna ng text kapag tapos na.")]
+    public bool strikethroughWhenDone = false;
+
     [Header("Iba pa")]
     public PlayerThrow player;                // Para agad magamit ang napiling tsinelas
     public TextMeshProUGUI toastText;         // Optional: lalabas kapag may na-unlock
@@ -52,6 +62,13 @@ public class QuestUI : MonoBehaviour
 
     void Start()
     {
+        // Itala ang orihinal na kulay ng quest text
+        foreach (var slot in slots)
+        {
+            if (slot.quest1Text != null) slot.quest1BaseColor = slot.quest1Text.color;
+            if (slot.quest2Text != null) slot.quest2BaseColor = slot.quest2Text.color;
+        }
+
         if (panel != null) panel.SetActive(false);
         IsOpen = false;
         if (toastText != null) toastText.gameObject.SetActive(false);
@@ -75,6 +92,8 @@ public class QuestUI : MonoBehaviour
             qm.OnTsinelasUnlocked += HandleTsinelasUnlocked;
             qm.OnStateChanged += Refresh;
         }
+
+        Refresh();
     }
 
     void OnDestroy()
@@ -180,6 +199,10 @@ public class QuestUI : MonoBehaviour
             if (s.quest2ProgressText != null) s.quest2ProgressText.text = qm.GetProgressText(t.questB);
             if (s.lockedOverlay != null) s.lockedOverlay.SetActive(!unlocked);
 
+            // Palitan ang kulay ng quest text kapag tapos na
+            ApplyQuestColor(s.quest1Text, s.quest1BaseColor, qm.IsQuestCompleted(t.questA));
+            ApplyQuestColor(s.quest2Text, s.quest2BaseColor, qm.IsQuestCompleted(t.questB));
+
             if (s.equipButton != null)
             {
                 s.equipButton.interactable = unlocked && !equipped;
@@ -190,6 +213,19 @@ public class QuestUI : MonoBehaviour
 
         if (normalEquipButton != null)
             normalEquipButton.interactable = qm.equippedIndex != 0;
+    }
+
+    void ApplyQuestColor(TextMeshProUGUI text, Color baseColor, bool done)
+    {
+        if (text == null) return;
+
+        text.color = done ? completedColor : baseColor;
+
+        if (strikethroughWhenDone)
+        {
+            if (done) text.fontStyle |= FontStyles.Strikethrough;
+            else text.fontStyle &= ~FontStyles.Strikethrough;
+        }
     }
 
     string BuildStats(QuestManager.TsinelasType t)
