@@ -39,6 +39,8 @@ public class PlayerShoot : MonoBehaviour
     [SerializeField] private int trajectoryPointCount = 30;
     [SerializeField] private float timeBetweenPoints = 0.05f;
     [SerializeField] private LayerMask trajectoryCollisionMask;
+    [Tooltip("Normal shots: the guide line is always this long (meters), for every bullet weight, so heavy and light bullets get the same help. The full, accurate line with bounce only shows while the Trajectory Beam power-up is active.")]
+    [SerializeField] private float guideLineLength = 3f;
 
     [Header("Inventory")]
     [Tooltip("Max rocks the player can carry. Keep this equal to how many icons fit in the ammo HUD panel.")]
@@ -82,7 +84,6 @@ public class PlayerShoot : MonoBehaviour
     private float currentForce;
     private bool isCharging = false;
     private float chargeTimer = 0f; // Tracks the ping-pong timing
-    private bool announcedFullPower;
 
     public int MaxAmmo => maxAmmo;
     public bool IsAmmoFull => ammoInventory.Count >= maxAmmo;
@@ -130,7 +131,6 @@ public class PlayerShoot : MonoBehaviour
         }
 
         SyncAmmoState();
-        TiradorSfx.PlayPickup();
 
         Debug.Log("Picked up: " + pickedUpAmmo.ammoName + " | Mass: " + pickedUpAmmo.mass + " | Ammo: " + ammoCount + "/" + maxAmmo);
         return true;
@@ -248,11 +248,7 @@ public class PlayerShoot : MonoBehaviour
             return;
         }
 
-        if (ammoCount <= 0 || currentAmmo == null)
-        {
-            if (Input.GetMouseButtonDown(0)) TiradorSfx.PlayEmpty();
-            return;
-        }
+        if (ammoCount <= 0 || currentAmmo == null) return;
 
         HandleRockSelection();
         if (currentAmmo == null) return;
@@ -275,9 +271,7 @@ public class PlayerShoot : MonoBehaviour
         {
             isCharging = true;
             chargeTimer = 0f; // Reset the timer on click
-            announcedFullPower = false;
             currentForce = minForce;
-            TiradorSfx.PlayDraw();
 
             if (forceBar != null)
             {
@@ -294,20 +288,6 @@ public class PlayerShoot : MonoBehaviour
             chargeTimer += Time.unscaledDeltaTime * chargeSpeed;
 
             float fillPercentage = Mathf.PingPong(chargeTimer, 1f);
-
-            // A short tick each time the bar reaches a full pull, so the sweet spot is audible.
-            if (fillPercentage > 0.96f)
-            {
-                if (!announcedFullPower)
-                {
-                    announcedFullPower = true;
-                    TiradorSfx.PlayFullPower();
-                }
-            }
-            else if (fillPercentage < 0.75f)
-            {
-                announcedFullPower = false;
-            }
 
             // Map that percentage (0 to 1) to your actual shooting force (10 to 40)
             currentForce = Mathf.Lerp(minForce, maxForce, fillPercentage);
@@ -369,6 +349,62 @@ public class PlayerShoot : MonoBehaviour
     }
 
     private void DrawTrajectory(float forceToApply)
+    {
+        if (trajectoryLine == null || currentAmmo == null) return;
+
+        if (isTrajectoryBeamActive) DrawFullTrajectory(forceToApply);
+        else DrawGuideTrajectory(forceToApply);
+    }
+
+    // Normal shots: a short guide of fixed length that follows the real path but never shows where the bullet lands.
+    private void DrawGuideTrajectory(float forceToApply)
+    {
+        Vector3 startPosition = firePoint.position;
+        Vector3 forceVector = (firePoint.forward * forceToApply) + (firePoint.up * upwardArc);
+        Vector3 initialVelocity = forceVector / currentAmmo.mass;
+
+        float step = Mathf.Max(0.01f, timeBetweenPoints * 0.5f);
+        float remaining = Mathf.Max(0.5f, guideLineLength);
+
+        guidePoints.Clear();
+        guidePoints.Add(startPosition);
+        Vector3 prev = startPosition;
+
+        for (int i = 1; i <= 200 && remaining > 0f; i++)
+        {
+            float t = i * step;
+            Vector3 cur = startPosition + (initialVelocity * t) + (Physics.gravity * 0.5f * t * t);
+
+            Vector3 seg = cur - prev;
+            float len = seg.magnitude;
+            if (len < 0.0001f) continue;
+
+            // Stop at a surface so the line never goes through walls.
+            if (Physics.Raycast(prev, seg / len, out RaycastHit hit, len, trajectoryCollisionMask))
+            {
+                guidePoints.Add(hit.point);
+                break;
+            }
+
+            if (len >= remaining)
+            {
+                guidePoints.Add(prev + (seg / len) * remaining);
+                break;
+            }
+
+            guidePoints.Add(cur);
+            remaining -= len;
+            prev = cur;
+        }
+
+        trajectoryLine.positionCount = guidePoints.Count;
+        for (int i = 0; i < guidePoints.Count; i++) trajectoryLine.SetPosition(i, guidePoints[i]);
+    }
+
+    private readonly System.Collections.Generic.List<Vector3> guidePoints = new System.Collections.Generic.List<Vector3>();
+
+    // Trajectory Beam power-up: the full accurate line with the ricochet.
+    private void DrawFullTrajectory(float forceToApply)
     {
         if (trajectoryLine == null || currentAmmo == null) return;
 
@@ -440,9 +476,6 @@ public class PlayerShoot : MonoBehaviour
     {
         if (currentAmmo == null || ammoInventory.Count == 0) return;
 
-        float power = Mathf.InverseLerp(minForce, maxForce, forceToApply);
-        TiradorSfx.PlayShot(power, isScattershotActive);
-
         if (isScattershotActive)
         {
             // Center shot, Left (-spreadAngle), Right (+spreadAngle)
@@ -494,7 +527,6 @@ public class PlayerShoot : MonoBehaviour
     private IEnumerator ScattershotRoutine(float duration)
     {
         isScattershotActive = true;
-        TiradorSfx.PlayPowerUp();
         yield return new WaitForSeconds(duration);
         isScattershotActive = false;
     }
@@ -508,7 +540,6 @@ public class PlayerShoot : MonoBehaviour
     private IEnumerator TrajectoryBeamRoutine(float duration)
     {
         isTrajectoryBeamActive = true;
-        TiradorSfx.PlayPowerUp();
         yield return new WaitForSeconds(duration);
         isTrajectoryBeamActive = false;
     }
@@ -522,7 +553,6 @@ public class PlayerShoot : MonoBehaviour
     private IEnumerator ChronosRoutine(float duration, float timeDilation)
     {
         isChronosActive = true;
-        TiradorSfx.PlayPowerUp();
         Time.timeScale = timeDilation;
         Time.fixedDeltaTime = 0.02f * Time.timeScale;
 
