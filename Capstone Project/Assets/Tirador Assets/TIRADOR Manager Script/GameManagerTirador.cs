@@ -8,6 +8,33 @@ public enum RangeFailMode
     FailLevel        // the level is failed immediately
 }
 
+/// <summary>
+/// One kind of target with its OWN spawn points. Add one entry per target type
+/// (e.g. one for the pendulum, one for the sliding rail, one for the static target).
+/// The spawn points are normal empty GameObjects: drag them from the Hierarchy into 'Spawn Points'
+/// and move them anywhere in the scene. Put each one under the Zone object it belongs to,
+/// so it is only used while that zone is active.
+/// </summary>
+[System.Serializable]
+public class TargetSpawnRule
+{
+    [Tooltip("Just a name so you can recognize this entry (e.g. 'Zone 2 - Pendulum').")]
+    public string label = "Target Type";
+
+    [Tooltip("The target prefab spawned at these points.")]
+    public GameObject targetPrefab;
+
+    [Tooltip("Where this target type can appear. Drag empty GameObjects here and move them freely in the Scene view.\n" +
+             "The spawn point's Y rotation decides the direction of a rail track or the swing plane of a pendulum.")]
+    public Transform[] spawnPoints;
+
+    [Tooltip("How often this type is picked compared to the others. 2 = twice as often as 1. 0 = never.")]
+    [Min(0)] public int weight = 1;
+
+    [Tooltip("-1 = any zone. 0 = only in Zone 1, 1 = only in Zone 2, 2 = only in Zone 3.")]
+    public int onlyInZone = -1;
+}
+
 [System.Serializable]
 public class LevelData
 {
@@ -31,6 +58,11 @@ public class LevelData
     [Header("Level Target Prefabs")]
     [Tooltip("Target prefabs specific to this level (e.g., Static, Rail, Pendulum)")]
     public GameObject[] levelTargetPrefabs;
+
+    [Header("Target Spawn Rules (optional)")]
+    [Tooltip("When this list is NOT empty it replaces 'Target Spawn Points' + 'Level Target Prefabs' above. " +
+             "Each entry is one target type with its own spawn points.")]
+    public TargetSpawnRule[] spawnRules;
 
     [Header("Zone Tactical Briefings / Environmental Tips")]
     public ZoneAnnouncement[] zoneAnnouncements;
@@ -76,6 +108,7 @@ public class GameManagerTirador : MonoBehaviour
 
     private float currentTimer;
     private Transform lastTargetSpawnPoint;
+    private TargetSpawnRule lastSpawnRule;
     private bool isTimerRunning = false;
     private int highestUnlockedLevel = 0;
 
@@ -187,6 +220,7 @@ public class GameManagerTirador : MonoBehaviour
         Time.timeScale = 1f;
         ResetPlayerAmmo();
         lastTargetSpawnPoint = null;
+        lastSpawnRule = null;
         if (levels == null || index < 0 || index >= levels.Length) return;
 
         // Manage layout parents
@@ -482,7 +516,6 @@ public class GameManagerTirador : MonoBehaviour
 
     private void LevelComplete()
     {
-        TiradorSfx.PlayWin();
         ResetPlayerAmmo();
 
         if (currentLevelIndex >= highestUnlockedLevel)
@@ -509,7 +542,6 @@ public class GameManagerTirador : MonoBehaviour
 
     public void LevelFailed()
     {
-        TiradorSfx.PlayFail();
         ResetPlayerAmmo();
 
         isTimerRunning = false;
@@ -568,6 +600,13 @@ public class GameManagerTirador : MonoBehaviour
         if (levels == null || currentLevelIndex >= levels.Length) return;
         LevelData currentLvl = levels[currentLevelIndex];
 
+        // New system: every target type has its own spawn points.
+        if (currentLvl.spawnRules != null && currentLvl.spawnRules.Length > 0)
+        {
+            if (SpawnFromRules(currentLvl)) return;
+            Debug.LogWarning("[GameManagerTirador] Spawn Rules are set but none has an active spawn point in this zone. Falling back to the old spawn list.");
+        }
+
         GameObject[] availableTargets = (currentLvl.levelTargetPrefabs != null && currentLvl.levelTargetPrefabs.Length > 0)
             ? currentLvl.levelTargetPrefabs
             : (targetPrefab != null ? new GameObject[] { targetPrefab } : null);
@@ -609,6 +648,67 @@ public class GameManagerTirador : MonoBehaviour
             Quaternion upright = Quaternion.Euler(0f, randomPoint.eulerAngles.y, 0f);
             Instantiate(chosenPrefab, randomPoint.position, upright * chosenPrefab.transform.rotation);
         }
+    }
+
+    /// <summary>
+    /// Picks a target type (by weight) and one of ITS spawn points. Returns false if nothing could be spawned.
+    /// - Only spawn points that are active are used, so points under a disabled zone are skipped.
+    /// - The next target never uses the same spawn point as the previous one (if the type has another point).
+    /// - The type that was just spawned is half as likely to come up again, so types alternate.
+    /// </summary>
+    private bool SpawnFromRules(LevelData lvl)
+    {
+        var usableRules = new System.Collections.Generic.List<TargetSpawnRule>();
+        var usablePoints = new System.Collections.Generic.List<System.Collections.Generic.List<Transform>>();
+        var effectiveWeights = new System.Collections.Generic.List<float>();
+        float totalWeight = 0f;
+
+        for (int r = 0; r < lvl.spawnRules.Length; r++)
+        {
+            TargetSpawnRule rule = lvl.spawnRules[r];
+            if (rule == null || rule.targetPrefab == null || rule.weight <= 0) continue;
+            if (rule.onlyInZone >= 0 && rule.onlyInZone != lvl.currentZoneIndex) continue;
+            if (rule.spawnPoints == null) continue;
+
+            var points = new System.Collections.Generic.List<Transform>();
+            for (int i = 0; i < rule.spawnPoints.Length; i++)
+            {
+                Transform p = rule.spawnPoints[i];
+                if (p != null && p.gameObject.activeInHierarchy && !points.Contains(p)) points.Add(p);
+            }
+
+            if (points.Count > 1 && lastTargetSpawnPoint != null) points.Remove(lastTargetSpawnPoint);
+            if (points.Count == 0) continue;
+
+            float w = rule.weight * (rule == lastSpawnRule ? 0.5f : 1f);
+            usableRules.Add(rule);
+            usablePoints.Add(points);
+            effectiveWeights.Add(w);
+            totalWeight += w;
+        }
+
+        if (usableRules.Count == 0) return false;
+
+        float roll = Random.value * totalWeight;
+        int chosen = usableRules.Count - 1;
+        for (int i = 0; i < usableRules.Count; i++)
+        {
+            if (roll < effectiveWeights[i]) { chosen = i; break; }
+            roll -= effectiveWeights[i];
+        }
+
+        TargetSpawnRule chosenRule = usableRules[chosen];
+        System.Collections.Generic.List<Transform> chosenPoints = usablePoints[chosen];
+        Transform point = chosenPoints[Random.Range(0, chosenPoints.Count)];
+
+        // Keep targets upright: only the spawn point's Y rotation is used (it sets the rail direction / pendulum swing plane),
+        // then the prefab's own rotation is applied so its model correction is preserved.
+        Quaternion upright = Quaternion.Euler(0f, point.eulerAngles.y, 0f);
+        Instantiate(chosenRule.targetPrefab, point.position, upright * chosenRule.targetPrefab.transform.rotation);
+
+        lastTargetSpawnPoint = point;
+        lastSpawnRule = chosenRule;
+        return true;
     }
 
     /// <summary>

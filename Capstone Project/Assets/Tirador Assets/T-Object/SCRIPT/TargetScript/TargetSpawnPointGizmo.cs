@@ -1,0 +1,85 @@
+using UnityEngine;
+
+/// <summary>
+/// Put this on a target spawn point (an empty GameObject) to SEE it in the Scene view:
+///  - Static   : a colored sphere.
+///  - Rail     : the sphere plus the line the rail target slides along (it uses the point's local X axis,
+///               so rotate the point around Y to change the track direction).
+///  - Pendulum : the sphere is the pivot; the rope and the swing arc are drawn below it.
+/// Nothing here runs in the game. It only draws gizmos, so it is safe to leave on the objects.
+/// </summary>
+public class TargetSpawnPointGizmo : MonoBehaviour
+{
+    public enum Kind { Static, Rail, Pendulum }
+
+    [SerializeField] private Kind kind = Kind.Static;
+    [SerializeField] private string label = "";
+
+    [Header("Rail preview (match the prefab's values)")]
+    [SerializeField] private float railTravel = 5f;
+
+    [Header("Pendulum preview (match the prefab's values)")]
+    [SerializeField] private float ropeLength = 2.4f;
+    [SerializeField] private float swingAngle = 45f;
+
+    public Kind PointKind { get => kind; set => kind = value; }
+    public string Label { get => label; set => label = value; }
+
+    private Color GetColor()
+    {
+        switch (kind)
+        {
+            case Kind.Rail: return new Color(1f, 0.55f, 0.1f, 1f);
+            case Kind.Pendulum: return new Color(0.75f, 0.35f, 1f, 1f);
+            default: return new Color(0.2f, 0.9f, 0.4f, 1f);
+        }
+    }
+
+    private void OnDrawGizmos()
+    {
+        Gizmos.color = GetColor();
+        Vector3 p = transform.position;
+        Gizmos.DrawWireSphere(p, 0.35f);
+        Gizmos.DrawSphere(p, 0.12f);
+
+        // Line down to the floor level of the point (helps judge the height)
+        Gizmos.color = new Color(GetColor().r, GetColor().g, GetColor().b, 0.25f);
+        Gizmos.DrawLine(p, new Vector3(p.x, p.y - 3f, p.z));
+
+        Gizmos.color = GetColor();
+
+        if (kind == Kind.Rail)
+        {
+            Vector3 axis = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * Vector3.right;
+            Vector3 a = p - axis * (railTravel * 0.5f);
+            Vector3 b = p + axis * (railTravel * 0.5f);
+            Gizmos.DrawLine(a, b);
+            Gizmos.DrawWireCube(a, Vector3.one * 0.5f);
+            Gizmos.DrawWireCube(b, Vector3.one * 0.5f);
+        }
+        else if (kind == Kind.Pendulum)
+        {
+            // The pendulum swings in the plane of the point's local X axis and world up.
+            Quaternion yaw = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+
+            Vector3 prev = Vector3.zero;
+            const int steps = 16;
+            for (int i = 0; i <= steps; i++)
+            {
+                float angle = Mathf.Lerp(-swingAngle, swingAngle, i / (float)steps);
+                Vector3 end = p + (yaw * Quaternion.AngleAxis(angle, Vector3.forward)) * (Vector3.down * ropeLength);
+                if (i > 0) Gizmos.DrawLine(prev, end);
+                prev = end;
+            }
+
+            Gizmos.DrawLine(p, p + Vector3.down * ropeLength);
+            Gizmos.DrawWireSphere(p + Vector3.down * ropeLength, 0.3f);
+        }
+
+#if UNITY_EDITOR
+        string text = string.IsNullOrEmpty(label) ? name : label;
+        UnityEditor.Handles.color = GetColor();
+        UnityEditor.Handles.Label(p + Vector3.up * 0.7f, text);
+#endif
+    }
+}
