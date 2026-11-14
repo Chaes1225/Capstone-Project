@@ -7641,6 +7641,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 917521596}
+  - {fileID: 984087614}
   - {fileID: 1840492627}
   m_Father: {fileID: 1949716463}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -21895,6 +21896,68 @@ Transform:
   - {fileID: 1402481833}
   m_Father: {fileID: 1477511527}
   m_LocalEulerAnglesHint: {x: 0, y: 16.156, z: 0}
+--- !u!1001 &984087613
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 306244989}
+    m_Modifications:
+    - target: {fileID: 5276134692956852044, guid: 7ae47f475aae05e46b4554be2b295b89, type: 3}
+      propertyPath: m_Name
+      value: Pendulum_Target_Prefab
+      objectReference: {fileID: 0}
+    - target: {fileID: 6863889176389702866, guid: 7ae47f475aae05e46b4554be2b295b89, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -4.45
+      objectReference: {fileID: 0}
+    - target: {fileID: 6863889176389702866, guid: 7ae47f475aae05e46b4554be2b295b89, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 3.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 6863889176389702866, guid: 7ae47f475aae05e46b4554be2b295b89, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6863889176389702866, guid: 7ae47f475aae05e46b4554be2b295b89, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6863889176389702866, guid: 7ae47f475aae05e46b4554be2b295b89, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6863889176389702866, guid: 7ae47f475aae05e46b4554be2b295b89, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6863889176389702866, guid: 7ae47f475aae05e46b4554be2b295b89, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6863889176389702866, guid: 7ae47f475aae05e46b4554be2b295b89, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6863889176389702866, guid: 7ae47f475aae05e46b4554be2b295b89, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6863889176389702866, guid: 7ae47f475aae05e46b4554be2b295b89, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 7ae47f475aae05e46b4554be2b295b89, type: 3}
+--- !u!4 &984087614 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6863889176389702866, guid: 7ae47f475aae05e46b4554be2b295b89, type: 3}
+  m_PrefabInstance: {fileID: 984087613}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &984508244
 GameObject:
   m_ObjectHideFlags: 0
@@ -38240,7 +38303,7 @@ Transform:
   - {fileID: 224620161}
   - {fileID: 1263238209}
   - {fileID: 1942939631}
-  m_Father: {fileID: 1784990875}
+  m_Father: {fileID: 1949716463}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!64 &1746793725
 MeshCollider:
@@ -39186,7 +39249,6 @@ Transform:
   - {fileID: 984508245}
   - {fileID: 1615676765}
   - {fileID: 1175614063}
-  - {fileID: 1742326553}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1785537346
@@ -40258,7 +40320,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 3247339975250576896, guid: e15ba74ff8cba7e479c756c7dad82e14, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -42493,7 +42555,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1949716463
 Transform:
   m_ObjectHideFlags: 0
@@ -42507,6 +42569,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1742326553}
   - {fileID: 1244222064}
   - {fileID: 833095461}
   - {fileID: 1467149726}
@@ -46233,6 +46296,111 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2143708210}
   m_Mesh: {fileID: -6120811170944953824, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
+--- !u!1 &8123456701
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8123456703}
+  - component: {fileID: 8123456702}
+  - component: {fileID: 8123456704}
+  m_Layer: 0
+  m_Name: Tirador Sfx
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &8123456702
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8123456701}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b686ab5c4dd5f2e4eb2452ce5e415ffc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  drawSound: {fileID: 0}
+  drawVolume: 0.45
+  fullPowerSound: {fileID: 0}
+  fullPowerVolume: 0.35
+  shotSound: {fileID: 0}
+  shotVolume: 1
+  emptySound: {fileID: 0}
+  emptyVolume: 0.55
+  pickupSound: {fileID: 0}
+  pickupVolume: 0.55
+  powerUpSound: {fileID: 0}
+  powerUpVolume: 0.7
+  hitSound: {fileID: 0}
+  hitVolume: 1
+  breakSound: {fileID: 0}
+  breakVolume: 0.95
+  armorSound: {fileID: 0}
+  armorVolume: 0.8
+  penaltySound: {fileID: 0}
+  penaltyVolume: 0.85
+  winSound: {fileID: 0}
+  winVolume: 0.75
+  failSound: {fileID: 0}
+  failVolume: 0.7
+--- !u!4 &8123456703
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8123456701}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8123456704
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8123456701}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b686ab5c4dd5f2e4eb2452ce5e415ffc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  drawSound: {fileID: 0}
+  drawVolume: 0.45
+  fullPowerSound: {fileID: 0}
+  fullPowerVolume: 0.35
+  shotSound: {fileID: 0}
+  shotVolume: 1
+  emptySound: {fileID: 0}
+  emptyVolume: 0.55
+  pickupSound: {fileID: 0}
+  pickupVolume: 0.55
+  powerUpSound: {fileID: 0}
+  powerUpVolume: 0.7
+  hitSound: {fileID: 0}
+  hitVolume: 1
+  breakSound: {fileID: 0}
+  breakVolume: 0.95
+  armorSound: {fileID: 0}
+  armorVolume: 0.8
+  penaltySound: {fileID: 0}
+  penaltyVolume: 0.85
+  winSound: {fileID: 0}
+  winVolume: 0.75
+  failSound: {fileID: 0}
+  failVolume: 0.7
 --- !u!23 &2165481194996380
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -85695,74 +85863,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
---- !u!1 &8123456701
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8123456703}
-  - component: {fileID: 8123456702}
-  m_Layer: 0
-  m_Name: Tirador Sfx
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &8123456702
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8123456701}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b686ab5c4dd5f2e4eb2452ce5e415ffc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  drawSound: {fileID: 0}
-  drawVolume: 0.45
-  fullPowerSound: {fileID: 0}
-  fullPowerVolume: 0.35
-  shotSound: {fileID: 0}
-  shotVolume: 1
-  emptySound: {fileID: 0}
-  emptyVolume: 0.55
-  pickupSound: {fileID: 0}
-  pickupVolume: 0.55
-  powerUpSound: {fileID: 0}
-  powerUpVolume: 0.7
-  hitSound: {fileID: 0}
-  hitVolume: 1
-  breakSound: {fileID: 0}
-  breakVolume: 0.95
-  armorSound: {fileID: 0}
-  armorVolume: 0.8
-  penaltySound: {fileID: 0}
-  penaltyVolume: 0.85
-  winSound: {fileID: 0}
-  winVolume: 0.75
-  failSound: {fileID: 0}
-  failVolume: 0.7
---- !u!4 &8123456703
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8123456701}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
