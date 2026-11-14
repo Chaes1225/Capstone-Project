@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TMPro;
 
 // Ang panel ng Quest at power-up na tsinelas.
@@ -53,6 +54,22 @@ public class QuestUI : MonoBehaviour
     [Tooltip("Lagyan din ng guhit sa gitna ng text kapag tapos na.")]
     public bool strikethroughWhenDone = false;
 
+    [Header("Harang sa ibang UI")]
+    [Tooltip("Naglalagay ng nakatagong takip sa likod ng panel para hindi mapindot ang ibang button habang bukas ito.")]
+    public bool blockOtherUI = true;
+    [Tooltip("Kulay ng takip sa likod ng panel. Itaas ang Alpha para mas madilim.")]
+    public Color dimColor = new Color(0f, 0f, 0f, 0.5f);
+    [Tooltip("Isara ang panel kapag nag-click sa labas nito.")]
+    public bool closeOnOutsideClick = true;
+
+    private GameObject blocker;
+
+    [Header("Bawal buksan kapag...")]
+    [Tooltip("Hindi mabubuksan ang Quest panel habang may nakasarang kontrol ng tutorial (A, D, W, S, Space).")]
+    public bool blockDuringTutorial = true;
+    [Tooltip("Dagdag: mga panel na kapag nakabukas ay bawal buksan ang Quest panel (hal. TutorialPanel, LevelCompletePanel, GameOverPanel). Ilagay lang ang mga naka-hide kapag hindi ginagamit.")]
+    public GameObject[] blockWhileActive;
+
     [Header("Iba pa")]
     public PlayerThrow player;                // Para agad magamit ang napiling tsinelas
     public TextMeshProUGUI toastText;         // Optional: lalabas kapag may na-unlock
@@ -72,6 +89,8 @@ public class QuestUI : MonoBehaviour
         if (panel != null) panel.SetActive(false);
         IsOpen = false;
         if (toastText != null) toastText.gameObject.SetActive(false);
+
+        if (blockOtherUI && panel != null) CreateBlocker();
 
         if (openButton != null) openButton.onClick.AddListener(TogglePanel);
         if (closeButton != null) closeButton.onClick.AddListener(ClosePanel);
@@ -94,6 +113,36 @@ public class QuestUI : MonoBehaviour
         }
 
         Refresh();
+    }
+
+    void Update()
+    {
+        // Gawing kulay abo (hindi mapipindot) ang Quest button kapag bawal buksan
+        if (openButton != null)
+            openButton.interactable = IsOpen || !IsBlocked();
+    }
+
+    // TRUE kung bawal buksan ang Quest panel ngayon
+    bool IsBlocked()
+    {
+        if (IsOpen) return false;   // laging puwedeng isara
+
+        if (blockDuringTutorial && player != null)
+        {
+            if (!player.allowA || !player.allowD || !player.allowW ||
+                !player.allowS || !player.allowCharge || !player.allowThrow)
+                return true;
+        }
+
+        if (blockWhileActive != null)
+        {
+            foreach (GameObject g in blockWhileActive)
+            {
+                if (g != null && g.activeInHierarchy) return true;
+            }
+        }
+
+        return false;
     }
 
     void OnDestroy()
@@ -119,8 +168,19 @@ public class QuestUI : MonoBehaviour
     public void OpenPanel()
     {
         if (panel == null) return;
+        if (IsBlocked()) return;   // bawal buksan habang tutorial
+
+        // Ilagay ang takip at panel sa pinakaibabaw ng lahat ng UI
+        if (blocker != null)
+        {
+            blocker.SetActive(true);
+            blocker.transform.SetAsLastSibling();
+        }
         panel.SetActive(true);
+        panel.transform.SetAsLastSibling();
+
         IsOpen = true;
+        ClearSelection();
         Refresh();
 
         // Ibalik sa taas ng listahan tuwing bubuksan
@@ -135,13 +195,52 @@ public class QuestUI : MonoBehaviour
     {
         if (panel == null) return;
         panel.SetActive(false);
+        if (blocker != null) blocker.SetActive(false);
         IsOpen = false;
+        ClearSelection();
+    }
+
+    // Itinatayo ang malaking transparent na takip para hindi mapindot ang ibang UI sa likod
+    void CreateBlocker()
+    {
+        blocker = new GameObject("QuestBlocker", typeof(RectTransform), typeof(Image));
+        blocker.transform.SetParent(panel.transform.parent, false);
+
+        RectTransform rt = blocker.GetComponent<RectTransform>();
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+
+        Image img = blocker.GetComponent<Image>();
+        img.color = dimColor;
+        img.raycastTarget = true;
+
+        if (closeOnOutsideClick)
+        {
+            Button b = blocker.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            Navigation nav = new Navigation();
+            nav.mode = Navigation.Mode.None;
+            b.navigation = nav;
+            b.onClick.AddListener(ClosePanel);
+        }
+
+        blocker.SetActive(false);
+    }
+
+    // Para hindi mapindot ulit ang button kapag pinindot ang Space o Enter
+    void ClearSelection()
+    {
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
     }
 
     void Equip(int typeIndex)
     {
         var qm = QuestManager.Instance;
         if (qm == null) return;
+        ClearSelection();
 
         qm.Equip(typeIndex);
         if (player != null) player.ApplyTsinelasStats();
@@ -267,6 +366,7 @@ public class QuestUI : MonoBehaviour
     void ShowToast(string message)
     {
         if (toastText == null) return;
+        toastText.transform.SetAsLastSibling();   // laging nasa ibabaw ng lahat
         if (toastRoutine != null) StopCoroutine(toastRoutine);
         toastRoutine = StartCoroutine(ToastRoutine(message));
     }

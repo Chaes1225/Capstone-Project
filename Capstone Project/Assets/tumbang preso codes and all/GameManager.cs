@@ -28,6 +28,10 @@ public class GameManager : MonoBehaviour
 
     void Start()
     {
+        // BAGO: siguraduhing nakikita at malaya ang cursor, kahit galing sa ibang scene na nagtago nito
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
         currentRetries = maxRetries;
         UpdateAttemptUI();
 
