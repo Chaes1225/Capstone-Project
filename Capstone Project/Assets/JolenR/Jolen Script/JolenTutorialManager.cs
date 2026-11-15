@@ -23,6 +23,8 @@ public class JolenTutorialManager : MonoBehaviour
     private int currentStep = 0;
     private bool isTutorialCompleted = false;
 
+    public int CurrentStep => currentStep;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -35,14 +37,12 @@ public class JolenTutorialManager : MonoBehaviour
 
     private void Start()
     {
-        // I-set muna sa false sa simula para hindi sumabay sa Level Select menu
         if (tutorialCanvas != null)
         {
             tutorialCanvas.SetActive(false);
         }
     }
 
-    // Tawagin ito kapag pinindot ang Tutorial button o nag-start ang Tutorial level
     public void OpenTutorialPanel()
     {
         if (tutorialCanvas != null)
@@ -63,16 +63,31 @@ public class JolenTutorialManager : MonoBehaviour
         }
     }
 
-    public void NextStep()
+    public void TryAdvanceStep(int expectedStep)
     {
         if (isTutorialCompleted) return;
 
-        currentStep++;
-        if (currentStep < tutorialSteps.Length)
+        if (currentStep == expectedStep)
         {
-            ShowStep(currentStep);
+            currentStep++;
+            if (currentStep < tutorialSteps.Length)
+            {
+                ShowStep(currentStep);
+            }
+            else
+            {
+                // Huwag munang i-complete dito kung naghihintay pa sa Hakbang 4 (target shooting)
+                // Hahayaan nating ang pagtama sa target ang magtatapos nito.
+            }
         }
-        else
+    }
+
+    // Tawagin ito mula sa JolenGameManager o Target kapag natapos o natamaan na ang tamang target sa Hakbang 4
+    public void NotifyTargetHitInTutorial()
+    {
+        if (isTutorialCompleted) return;
+
+        if (currentStep >= tutorialSteps.Length - 1)
         {
             CompleteTutorial();
         }
@@ -80,10 +95,14 @@ public class JolenTutorialManager : MonoBehaviour
 
     public void CompleteTutorial()
     {
+        if (isTutorialCompleted) return;
         isTutorialCompleted = true;
+
         if (tutorialCanvas != null)
         {
-            tutorialCanvas.SetActive(false);
+            tutorialCanvas.SetActive(false); // Kusang mawawala ang panel kapag tapos na
         }
+
+        Debug.Log("Tapos na ang buong tutorial!");
     }
 }

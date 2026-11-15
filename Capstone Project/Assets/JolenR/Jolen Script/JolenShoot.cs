@@ -178,6 +178,12 @@ public class Shoot : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Space))
         {
+            // Tutorial Hook: Kung nasa Hakbang 0, uusad sa susunod pagpindot ng Space
+            if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.CurrentStep == 0)
+            {
+                JolenTutorialManager.Instance.TryAdvanceStep(0);
+            }
+
             isInitialOverview = false;
             isCharging = true;
             currentForce = minForce;
@@ -203,6 +209,15 @@ public class Shoot : MonoBehaviour
             pitch += mouseY * 0.5f;
             pitch = Mathf.Clamp(pitch, minPitchAngle, maxPitchAngle);
             ballRigidbody.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+
+            // Tutorial Hook: Kung gumagalaw na ang mouse para mag-aim habang naka-charge
+            if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.CurrentStep == 1)
+            {
+                if (Mathf.Abs(mouseX) > 0.1f || Mathf.Abs(mouseY) > 0.1f || Mathf.Abs(Input.GetAxis("Horizontal")) > 0.1f)
+                {
+                    JolenTutorialManager.Instance.TryAdvanceStep(1);
+                }
+            }
 
             if (isChargingUpward)
             {
@@ -240,6 +255,12 @@ public class Shoot : MonoBehaviour
 
         if (isCharging && Input.GetKeyUp(KeyCode.Space))
         {
+            // Tutorial Hook: Pagbitaw ng Space para bumaril
+            if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.CurrentStep == 2)
+            {
+                JolenTutorialManager.Instance.TryAdvanceStep(2);
+            }
+
             isCharging = false;
 
             if (powerBarSlider != null)
@@ -510,6 +531,18 @@ public class Shoot : MonoBehaviour
         Debug.Log("<color=green>Natamaan ang tamang target! Bumalik sa normal ang bigat.</color>");
     }
 
+    public void ResetWeightPenaltyCompletely()
+    {
+        currentPenaltyLevel = 0;
+
+        if (ballRigidbody != null)
+        {
+            ballRigidbody.mass = baseMass;
+        }
+
+        UpdateWeightDisplay();
+    }
+
     private void UpdateWeightDisplay()
     {
         float multiplier = Mathf.Pow(2f, currentPenaltyLevel);
@@ -583,7 +616,6 @@ public class Shoot : MonoBehaviour
         initialOverviewTimer = 0f;
     }
 
-    // GUMAGANA NA KAHIT MAY O WALA PANG IPASANG PARAMETER (OVP-FRIENDLY)
     public void ResetToOrigin(Vector3 resetPosition = default)
     {
         Vector3 targetPos = (resetPosition == default) ? originalStartPosition : resetPosition;
@@ -598,11 +630,9 @@ public class Shoot : MonoBehaviour
             ballRigidbody.angularVelocity = Vector3.zero;
             ballRigidbody.isKinematic = true;
             ballRigidbody.constraints = RigidbodyConstraints.FreezeAll;
-
-            // I-RESET ANG BIGAT SA BASE MASS
-            currentPenaltyLevel = 0;
-            ballRigidbody.mass = baseMass;
         }
+
+        ResetWeightPenaltyCompletely();
 
         currentForce = minForce;
         currentCurveAmount = 0f;
@@ -613,20 +643,5 @@ public class Shoot : MonoBehaviour
         isShotFinishedCurving = false;
 
         if (powerBarSlider != null) powerBarSlider.gameObject.SetActive(false);
-
-        // I-UPDATE ANG UI AT KULAY NG BOLA PABALIK SA NORMAL
-        UpdateWeightDisplay();
-    }
-
-    public void ResetWeightPenaltyCompletely()
-    {
-        currentPenaltyLevel = 0;
-
-        if (ballRigidbody != null)
-        {
-            ballRigidbody.mass = baseMass;
-        }
-
-        UpdateWeightDisplay();
     }
 }

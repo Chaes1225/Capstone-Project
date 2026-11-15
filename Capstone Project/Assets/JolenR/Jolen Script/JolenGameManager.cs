@@ -70,7 +70,6 @@ public class JolenGameManager : MonoBehaviour
 
         highestUnlockedLevel = PlayerPrefs.GetInt("HighestUnlockedLevel", 1);
 
-        // Awtomatikong hahanapin ang Shoot script kung nakalimutang i-drag sa Inspector
         if (playerShoot == null)
         {
             playerShoot = FindFirstObjectByType<Shoot>();
@@ -118,7 +117,6 @@ public class JolenGameManager : MonoBehaviour
             }
         }
 
-        // Hihinto ang timer kung nasa Tutorial mode (Level 1) o kung hindi pa nag-ii-start
         if (isTimerRunning && !isTransitioning && !isPaused && !isTutorialActive && currentLevel > 1)
         {
             currentCountdownTimer -= Time.deltaTime;
@@ -135,29 +133,6 @@ public class JolenGameManager : MonoBehaviour
                 UpdateTimerUI();
             }
         }
-    }
-
-    public void CompleteTutorialAndStartGame()
-    {
-        isTutorialActive = false;
-        Time.timeScale = 1.0f;
-
-        if (tutorialOverlayPanel != null)
-        {
-            tutorialOverlayPanel.SetActive(false);
-        }
-
-        isTimerRunning = true;
-
-        if (playerShoot != null)
-        {
-            playerShoot.OnTargetHitSuccess();
-            playerShoot.FaceNearestTarget();
-            playerShoot.TriggerRoundOverview();
-        }
-
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = false;
     }
 
     public void PauseGame()
@@ -215,7 +190,6 @@ public class JolenGameManager : MonoBehaviour
         if (pausePanel != null) pausePanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
 
-        // SIGURADONG BUMABALIK SA ORIHINAL NA POSISYON AT NA-RESET ANG BIGAT NG BOLA
         if (playerShoot != null)
         {
             playerShoot.ResetToOrigin();
@@ -223,23 +197,19 @@ public class JolenGameManager : MonoBehaviour
 
         if (currentLevel == 1)
         {
-            isTutorialActive = true;
+            isTutorialActive = false;
             isTimerRunning = false;
-            Time.timeScale = 0f;
+            Time.timeScale = 1.0f;
 
             if (tutorialOverlayPanel != null)
             {
-                tutorialOverlayPanel.SetActive(true);
+                tutorialOverlayPanel.SetActive(false);
             }
 
-            // Itago ang timer UI sa Level 1 (Tutorial) dahil walang time limit
             if (timerText != null)
             {
                 timerText.gameObject.SetActive(false);
             }
-
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
         }
         else
         {
@@ -247,7 +217,6 @@ public class JolenGameManager : MonoBehaviour
             isTimerRunning = true;
             if (tutorialOverlayPanel != null) tutorialOverlayPanel.SetActive(false);
 
-            // Ipakita ulit ang timer para sa mga susunod na level
             if (timerText != null)
             {
                 timerText.gameObject.SetActive(true);
@@ -269,7 +238,6 @@ public class JolenGameManager : MonoBehaviour
             levelTimeLimit = 15f;
         }
 
-        // Kung Level 1, gawing walang hanggan o huwag pansinin ang time limit
         if (currentLevel == 1)
         {
             levelTimeLimit = 999999f;
@@ -277,7 +245,7 @@ public class JolenGameManager : MonoBehaviour
 
         currentCountdownTimer = levelTimeLimit;
 
-        if (!isTutorialActive && playerShoot != null)
+        if (playerShoot != null)
         {
             playerShoot.OnTargetHitSuccess();
             playerShoot.FaceNearestTarget();
@@ -368,6 +336,12 @@ public class JolenGameManager : MonoBehaviour
 
         UpdateScoreUI();
 
+        // Kung nasa Level 1 (Tutorial) at natamaan ang target, isara ang tutorial panel
+        if (currentLevel == 1 && JolenTutorialManager.Instance != null)
+        {
+            JolenTutorialManager.Instance.NotifyTargetHitInTutorial();
+        }
+
         if (activeTargetCount <= 0 && !isTransitioning)
         {
             isTimerRunning = false;
@@ -384,7 +358,7 @@ public class JolenGameManager : MonoBehaviour
 
     private void TriggerGameOver()
     {
-        if (currentLevel == 1) return; // Walang game over sa tutorial kahit maubos ang oras
+        if (currentLevel == 1) return;
 
         isTransitioning = true;
         isTimerRunning = false;
