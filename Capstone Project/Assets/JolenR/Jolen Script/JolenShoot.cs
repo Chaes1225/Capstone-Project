@@ -41,7 +41,6 @@ public class Shoot : MonoBehaviour
     private bool isChargingUpward = true;
 
     [Header("Precise Side Curve Settings")]
-    [Tooltip("Max offset para sa curve. Mas maliit na value = mas pinong kontrol.")]
     [SerializeField] private float maxCurveOffset = 3.0f;
     [SerializeField] private float curveAdjustSpeed = 5.0f;
     private float currentCurveAmount = 0f;
@@ -239,8 +238,7 @@ public class Shoot : MonoBehaviour
                 }
             }
 
-            // Mas pinong Curve calculation gamit ang A/D keys
-            float curveInput = Input.GetAxis("Horizontal"); // A/D keys o Left/Right arrows
+            float curveInput = Input.GetAxis("Horizontal");
             currentCurveAmount = Mathf.MoveTowards(currentCurveAmount, curveInput * maxCurveOffset, curveAdjustSpeed * Time.deltaTime);
 
             UpdateAngleUI();
@@ -432,7 +430,6 @@ public class Shoot : MonoBehaviour
 
             if (elapsedTime <= maxDuration)
             {
-                // Smooth bell-curve para sa tumpak na pag-ikot habang lumilipad
                 float progress = elapsedTime / maxDuration;
                 float curveMultiplier = Mathf.Sin(progress * Mathf.PI);
                 Vector3 desiredSidewaysVelocity = initialSideDir * (shotCurveAmount * curveMultiplier * 2.5f);
@@ -463,6 +460,8 @@ public class Shoot : MonoBehaviour
 
             if (stopTimer >= stopDuration)
             {
+                if (SoundManager.Instance != null) SoundManager.Instance.StopRollingSound();
+
                 lockedPosition = ballRigidbody.transform.position;
 
                 ballRigidbody.velocity = Vector3.zero;
@@ -521,6 +520,8 @@ public class Shoot : MonoBehaviour
         shouldFocusTarget = false;
 
         hitCorrectTargetThisTurn = false;
+
+        if (SoundManager.Instance != null) SoundManager.Instance.StartRollingSound();
     }
 
     public void IncreaseWeightPenalty()
@@ -593,7 +594,6 @@ public class Shoot : MonoBehaviour
             float t = i * timeStep;
             Vector3 point = startPos + startVelocity * t + 0.5f * gravity * (t * t);
 
-            // Mas makinis at eksaktong pagpapakita ng line prediction batay sa A/D curve adjustment
             float progress = (float)i / trajectoryPoints;
             float curveFactor = Mathf.Sin(progress * Mathf.PI);
             point += sideDir * (curveOffset * curveFactor);

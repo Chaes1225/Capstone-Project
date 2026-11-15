@@ -142,6 +142,12 @@ public class JolenGameManager : MonoBehaviour
         isPaused = true;
         Time.timeScale = 0f;
 
+        // I-pause ang mga tunog kapag binuksan ang pause menu
+        if (SoundManager.Instance != null)
+        {
+            SoundManager.Instance.PauseAllSounds(true);
+        }
+
         if (pausePanel != null) pausePanel.SetActive(true);
 
         Cursor.lockState = CursorLockMode.None;
@@ -152,6 +158,12 @@ public class JolenGameManager : MonoBehaviour
     {
         isPaused = false;
         Time.timeScale = 1.0f;
+
+        // Ibalik ang mga tunog kapag nag-resume
+        if (SoundManager.Instance != null)
+        {
+            SoundManager.Instance.PauseAllSounds(false);
+        }
 
         if (pausePanel != null) pausePanel.SetActive(false);
 

@@ -4,8 +4,9 @@ public class SoundManager : MonoBehaviour
 {
     public static SoundManager Instance { get; private set; }
 
-    [Header("Audio Source")]
+    [Header("Audio Sources")]
     [SerializeField] private AudioSource sfxAudioSource;
+    [SerializeField] private AudioSource rollingAudioSource;
 
     [Header("SFX Clips")]
     [SerializeField] private AudioClip chargeClip;
@@ -13,8 +14,9 @@ public class SoundManager : MonoBehaviour
     [SerializeField] private AudioClip hitTargetClip;
     [SerializeField] private AudioClip buttonClickClip;
     [SerializeField] private AudioClip shiftOverviewClip;
-    [SerializeField] private AudioClip winClip;  // Bagong dagdag para sa panalo
-    [SerializeField] private AudioClip failClip; // Bagong dagdag para sa talo/game over
+    [SerializeField] private AudioClip winClip;
+    [SerializeField] private AudioClip failClip;
+    [SerializeField] private AudioClip rollingClip;
 
     private void Awake()
     {
@@ -34,6 +36,12 @@ public class SoundManager : MonoBehaviour
                 sfxAudioSource = gameObject.AddComponent<AudioSource>();
             }
         }
+
+        if (rollingAudioSource == null)
+        {
+            rollingAudioSource = gameObject.AddComponent<AudioSource>();
+            rollingAudioSource.loop = true;
+        }
     }
 
     public void PlayChargeSound() => PlaySFX(chargeClip);
@@ -41,8 +49,32 @@ public class SoundManager : MonoBehaviour
     public void PlayHitTargetSound() => PlaySFX(hitTargetClip);
     public void PlayButtonClickSound() => PlaySFX(buttonClickClip);
     public void PlayShiftOverviewSound() => PlaySFX(shiftOverviewClip);
-    public void PlayWinSound() => PlaySFX(winClip);   // Tawagin kapag nanalo
-    public void PlayFailSound() => PlaySFX(failClip); // Tawagin kapag natalo o naubusan ng oras
+    public void PlayWinSound() => PlaySFX(winClip);
+    public void PlayFailSound() => PlaySFX(failClip);
+
+    public void StartRollingSound()
+    {
+        if (rollingClip != null && rollingAudioSource != null && !rollingAudioSource.isPlaying)
+        {
+            rollingAudioSource.clip = rollingClip;
+            rollingAudioSource.Play();
+        }
+    }
+
+    public void StopRollingSound()
+    {
+        if (rollingAudioSource != null && rollingAudioSource.isPlaying)
+        {
+            rollingAudioSource.Stop();
+        }
+    }
+
+    // --- BAGONG DAGDAG PARA SA PAUSE SOUND ---
+    public void PauseAllSounds(bool isPaused)
+    {
+        AudioListener.pause = isPaused; // Pinatitigil o binubuhay ang lahat ng tunog sa laro
+    }
+    // ----------------------------------------
 
     private void PlaySFX(AudioClip clip)
     {

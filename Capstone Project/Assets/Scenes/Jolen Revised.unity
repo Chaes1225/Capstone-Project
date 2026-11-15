@@ -26397,13 +26397,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sfxAudioSource: {fileID: 1903033754}
+  rollingAudioSource: {fileID: 0}
   chargeClip: {fileID: 8300000, guid: 0a052abf4b2425346910791804c7161c, type: 3}
   shootClip: {fileID: 8300000, guid: 5c9e34ff7207684449ca2335db8936fa, type: 3}
-  hitTargetClip: {fileID: 8300000, guid: 068967220b782fb498f2cb429e62f62d, type: 3}
+  hitTargetClip: {fileID: 8300000, guid: b3e739d0fa4781946807cd042be649b3, type: 3}
   buttonClickClip: {fileID: 8300000, guid: f605457863701624798f52e8a15cc84e, type: 3}
   shiftOverviewClip: {fileID: 8300000, guid: 842d1f8b4dd8df949bda706ffeb0d84e, type: 3}
   winClip: {fileID: 8300000, guid: cb1a2a01fbd595a42bed0ae482a15a50, type: 3}
   failClip: {fileID: 8300000, guid: f12e1c8b974234c4cbd39e6afeecdb58, type: 3}
+  rollingClip: {fileID: 0}
 --- !u!4 &1602706798
 Transform:
   m_ObjectHideFlags: 0
