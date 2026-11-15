@@ -113,7 +113,7 @@ public class PlayerThrow : MonoBehaviour
 
     void Update()
     {
-        if (isThrown || QuestUI.IsOpen) return;
+        if (isThrown || QuestUI.IsOpen || LevelSelectUI.IsOpen) return;
 
         if (allowA && Input.GetKey(KeyCode.A)) transform.Rotate(0, -45f * Time.deltaTime, 0);
         if (allowD && Input.GetKey(KeyCode.D)) transform.Rotate(0, 45f * Time.deltaTime, 0);
