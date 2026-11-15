@@ -41,7 +41,6 @@ public class Shoot : MonoBehaviour
     private bool isChargingUpward = true;
 
     [Header("Side Curve Trajectory Settings")]
-    [Tooltip("Lakas ng Side Curve (A/D Keys para baguhin ang kurba ng linya)")]
     [SerializeField] private float maxCurveOffset = 4.0f;
     [SerializeField] private float curveAdjustSpeed = 3.0f;
     private float currentCurveAmount = 0f;
@@ -93,6 +92,7 @@ public class Shoot : MonoBehaviour
     private Vector3 currentCalculatedVelocity;
     private Transform currentTarget;
     private Vector3 currentLookAtPoint;
+    private bool hasPlayedShiftSound = false;
 
     private void Awake()
     {
@@ -178,11 +178,13 @@ public class Shoot : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Space))
         {
-            // Step 0 -> Step 1 (Press Space)
             if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.CurrentStep == 0)
             {
                 JolenTutorialManager.Instance.TryAdvanceStep(0);
             }
+
+            // Play Charge SFX
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayChargeSound();
 
             isInitialOverview = false;
             isCharging = true;
@@ -210,7 +212,6 @@ public class Shoot : MonoBehaviour
             pitch = Mathf.Clamp(pitch, minPitchAngle, maxPitchAngle);
             ballRigidbody.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            // Step 1 -> Step 2 (Aim & Curve)
             if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.CurrentStep == 1)
             {
                 if (Mathf.Abs(mouseX) > 0.1f || Mathf.Abs(mouseY) > 0.1f || Mathf.Abs(Input.GetAxis("Horizontal")) > 0.1f)
@@ -255,11 +256,13 @@ public class Shoot : MonoBehaviour
 
         if (isCharging && Input.GetKeyUp(KeyCode.Space))
         {
-            // Step 2 -> Step 3 (Release Space)
             if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.CurrentStep == 2)
             {
                 JolenTutorialManager.Instance.TryAdvanceStep(2);
             }
+
+            // Play Shoot SFX
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayShootSound();
 
             isCharging = false;
 
@@ -282,10 +285,22 @@ public class Shoot : MonoBehaviour
 
         bool isHoldingOverviewKey = Input.GetKey(mapOverviewKey);
 
-        // Step 3 -> Step 4 (Press Shift key to view overview)
-        if (isHoldingOverviewKey && JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.CurrentStep == 3)
+        if (isHoldingOverviewKey)
         {
-            JolenTutorialManager.Instance.TryAdvanceStep(3);
+            if (!hasPlayedShiftSound)
+            {
+                if (SoundManager.Instance != null) SoundManager.Instance.PlayShiftOverviewSound();
+                hasPlayedShiftSound = true;
+            }
+
+            if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.CurrentStep == 3)
+            {
+                JolenTutorialManager.Instance.TryAdvanceStep(3);
+            }
+        }
+        else
+        {
+            hasPlayedShiftSound = false;
         }
 
         if ((isInitialOverview || isHoldingOverviewKey) && !isCharging && !isShot)

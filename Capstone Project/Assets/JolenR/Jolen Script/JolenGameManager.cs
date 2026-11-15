@@ -159,6 +159,12 @@ public class JolenGameManager : MonoBehaviour
         Cursor.visible = false;
     }
 
+    public void LoadPlazaHub()
+    {
+        Time.timeScale = 1.0f;
+        SceneManager.LoadScene("PLAZA HUB");
+    }
+
     public void LoadLevelByData(JolenLevelData data)
     {
         if (data == null) return;
@@ -324,6 +330,9 @@ public class JolenGameManager : MonoBehaviour
         activeTargetCount--;
         currentRequiredIndex++;
 
+        // Play Hit Target SFX
+        if (SoundManager.Instance != null) SoundManager.Instance.PlayHitTargetSound();
+
         if (targetOrderUI != null)
         {
             targetOrderUI.UpdateActiveHighlight(currentRequiredIndex);
@@ -336,7 +345,6 @@ public class JolenGameManager : MonoBehaviour
 
         UpdateScoreUI();
 
-        // Kung nasa Level 1 (Tutorial) at natamaan ang target, isara ang tutorial panel
         if (currentLevel == 1 && JolenTutorialManager.Instance != null)
         {
             JolenTutorialManager.Instance.NotifyTargetHitInTutorial();
@@ -364,6 +372,9 @@ public class JolenGameManager : MonoBehaviour
         isTimerRunning = false;
         Time.timeScale = 0f;
 
+        // Play Fail SFX
+        if (SoundManager.Instance != null) SoundManager.Instance.PlayFailSound();
+
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
 
         Cursor.lockState = CursorLockMode.None;
@@ -386,6 +397,9 @@ public class JolenGameManager : MonoBehaviour
 
     private void ShowWinPanel()
     {
+        // Play Win SFX
+        if (SoundManager.Instance != null) SoundManager.Instance.PlayWinSound();
+
         if (winLevelPanel != null) winLevelPanel.SetActive(true);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
@@ -409,7 +423,7 @@ public class JolenGameManager : MonoBehaviour
 
         if (winTitleText != null)
         {
-            winTitleText.text = (currentLevel >= maxLevels) ? "CONGRATULATIONS!\nLAHAT NG LEVEL TAPOS NA!" : $"LEVEL {currentLevel} CLEARED!";
+            winTitleText.text = (currentLevel >= maxLevels) ? "CONGRATULATIONS!\nALL LEVELS COMPLETED!" : $"LEVEL {currentLevel} CLEARED!";
         }
 
         if (roundScoreSummaryText != null)
@@ -441,7 +455,7 @@ public class JolenGameManager : MonoBehaviour
         PlayerPrefs.DeleteKey("LastActiveLevel");
         highestUnlockedLevel = 1;
         UpdateLevelButtonsState();
-        Debug.Log("Na-reset na ang level progress!");
+        Debug.Log("Level progress reset!");
     }
 
     private void UpdateLevelButtonsState()
@@ -484,7 +498,7 @@ public class JolenGameManager : MonoBehaviour
 
     private void UpdateScoreUI()
     {
-        if (scoreText != null) scoreText.text = $"{scorePrefix}{currentScore}";
+        if (scoreText != null) scoreText.text = "";
 
         JolenLevelData currentData = (targetSpawner != null) ? targetSpawner.GetCurrentLevelData(currentLevel) : null;
         if (roundText != null)
@@ -497,9 +511,9 @@ public class JolenGameManager : MonoBehaviour
             string colorName = "";
             switch (currentRequiredIndex)
             {
-                case 1: colorName = "<color=red>PULA (#1)</color>"; break;
-                case 2: colorName = "<color=blue>ASUL (#2)</color>"; break;
-                case 3: colorName = "<color=yellow>DILAW (#3)</color>"; break;
+                case 1: colorName = "<color=red>RED (#1)</color>"; break;
+                case 2: colorName = "<color=blue>BLUE (#2)</color>"; break;
+                case 3: colorName = "<color=yellow>YELLOW (#3)</color>"; break;
                 case 4: colorName = "<color=orange>ORANGE (#4)</color>"; break;
                 case 5: colorName = "<color=magenta>VIOLET (#5)</color>"; break;
                 default: colorName = $"#{currentRequiredIndex}"; break;
