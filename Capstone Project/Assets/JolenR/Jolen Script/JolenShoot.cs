@@ -178,7 +178,7 @@ public class Shoot : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Space))
         {
-            // Tutorial Hook: Kung nasa Hakbang 0, uusad sa susunod pagpindot ng Space
+            // Step 0 -> Step 1 (Press Space)
             if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.CurrentStep == 0)
             {
                 JolenTutorialManager.Instance.TryAdvanceStep(0);
@@ -210,7 +210,7 @@ public class Shoot : MonoBehaviour
             pitch = Mathf.Clamp(pitch, minPitchAngle, maxPitchAngle);
             ballRigidbody.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            // Tutorial Hook: Kung gumagalaw na ang mouse para mag-aim habang naka-charge
+            // Step 1 -> Step 2 (Aim & Curve)
             if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.CurrentStep == 1)
             {
                 if (Mathf.Abs(mouseX) > 0.1f || Mathf.Abs(mouseY) > 0.1f || Mathf.Abs(Input.GetAxis("Horizontal")) > 0.1f)
@@ -255,7 +255,7 @@ public class Shoot : MonoBehaviour
 
         if (isCharging && Input.GetKeyUp(KeyCode.Space))
         {
-            // Tutorial Hook: Pagbitaw ng Space para bumaril
+            // Step 2 -> Step 3 (Release Space)
             if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.CurrentStep == 2)
             {
                 JolenTutorialManager.Instance.TryAdvanceStep(2);
@@ -281,6 +281,13 @@ public class Shoot : MonoBehaviour
         if (mainCamera == null || ballRigidbody == null) return;
 
         bool isHoldingOverviewKey = Input.GetKey(mapOverviewKey);
+
+        // Step 3 -> Step 4 (Press Shift key to view overview)
+        if (isHoldingOverviewKey && JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.CurrentStep == 3)
+        {
+            JolenTutorialManager.Instance.TryAdvanceStep(3);
+        }
+
         if ((isInitialOverview || isHoldingOverviewKey) && !isCharging && !isShot)
         {
             Vector3 overviewCamPos = mapCenterPosition + new Vector3(0f, mapOverviewHeight, -mapOverviewDistance);
@@ -518,7 +525,6 @@ public class Shoot : MonoBehaviour
         ballRigidbody.mass = baseMass * multiplier;
 
         UpdateWeightDisplay();
-        Debug.Log($"<color=red>Lalong bumigat ang jolen! Antas: {currentPenaltyLevel} ({multiplier}x Mass)</color>");
     }
 
     public void OnTargetHitSuccess()
@@ -528,7 +534,6 @@ public class Shoot : MonoBehaviour
         ballRigidbody.mass = baseMass;
 
         UpdateWeightDisplay();
-        Debug.Log("<color=green>Natamaan ang tamang target! Bumalik sa normal ang bigat.</color>");
     }
 
     public void ResetWeightPenaltyCompletely()

@@ -14,10 +14,11 @@ public class JolenTutorialManager : MonoBehaviour
     [SerializeField]
     private string[] tutorialSteps = new string[]
     {
-        "Hakbang 1: Pindutin at i-hold ang Space bar para mag-charge ng lakas ng tira.",
-        "Hakbang 2: Gamitin ang A/D o Mouse para i-adjust ang iyong aim at curve.",
-        "Hakbang 3: Bitawan ang Space bar para paliparin ang jolen!",
-        "Hakbang 4: Patumbahin ang mga target ayon sa tamang pagkakasunod-sunod ng kulay!"
+        "Step 1: Press and hold the Space bar to charge your shooting power.",
+        "Step 2: Use A/D or Mouse to adjust your aim and curve.",
+        "Step 3: Release the Space bar to launch the jolen!",
+        "Step 4: Hold the Left Shift key to view the targets from above.",
+        "Step 5: Knock down the targets in the correct color order!"
     };
 
     private int currentStep = 0;
@@ -74,15 +75,9 @@ public class JolenTutorialManager : MonoBehaviour
             {
                 ShowStep(currentStep);
             }
-            else
-            {
-                // Huwag munang i-complete dito kung naghihintay pa sa Hakbang 4 (target shooting)
-                // Hahayaan nating ang pagtama sa target ang magtatapos nito.
-            }
         }
     }
 
-    // Tawagin ito mula sa JolenGameManager o Target kapag natapos o natamaan na ang tamang target sa Hakbang 4
     public void NotifyTargetHitInTutorial()
     {
         if (isTutorialCompleted) return;
@@ -100,9 +95,9 @@ public class JolenTutorialManager : MonoBehaviour
 
         if (tutorialCanvas != null)
         {
-            tutorialCanvas.SetActive(false); // Kusang mawawala ang panel kapag tapos na
+            tutorialCanvas.SetActive(false);
         }
 
-        Debug.Log("Tapos na ang buong tutorial!");
+        Debug.Log("Tutorial completed!");
     }
 }
