@@ -55,17 +55,27 @@ public class SoundManager : MonoBehaviour
         SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
-    // Awtomatikong inaayos ang audio state sa bawat paglipat o pag-retry ng scene
+    // Nire-refresh nito ang audio components sa bawat paglipat o pag-retry ng level
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         AudioListener.pause = false;
         Time.timeScale = 1.0f;
 
-        // Siguraduhing iisang AudioListener lang ang aktibo para hindi mawalan ng tunog
+        if (sfxAudioSource != null)
+        {
+            sfxAudioSource.enabled = false;
+            sfxAudioSource.enabled = true;
+        }
+
+        if (rollingAudioSource != null)
+        {
+            rollingAudioSource.Stop();
+        }
+
+        // Siguraduhing iisang AudioListener lang ang aktibo sa buong laro para hindi ma-mute
         AudioListener[] listeners = Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None);
         if (listeners.Length > 1)
         {
-            // Panatilihin lang ang nakakabit sa SoundManager, i-disable ang iba sa scene cameras
             for (int i = 0; i < listeners.Length; i++)
             {
                 if (listeners[i].gameObject != gameObject)

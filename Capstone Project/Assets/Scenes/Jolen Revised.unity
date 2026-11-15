@@ -20738,7 +20738,6 @@ MonoBehaviour:
   roundText: {fileID: 0}
   targetOrderText: {fileID: 0}
   timerText: {fileID: 1171079947}
-  scorePrefix: 'Score: '
   winLevelPanel: {fileID: 705705800}
   gameOverPanel: {fileID: 1571424978}
   pausePanel: {fileID: 1508898123}
@@ -20748,6 +20747,10 @@ MonoBehaviour:
   roundScoreSummaryText: {fileID: 0}
   clearTimeText: {fileID: 94762770}
   nextLevelButton: {fileID: 1873832611}
+  timePowerUpPrefab: {fileID: 948643815884645221, guid: a413a8f073db4eb49a388a329ea2b121, type: 3}
+  spawnAreaMin: {x: -4, y: 2}
+  spawnAreaMax: {x: 4, y: 10}
+  spawnHeight: 0.5
   levelButtons:
   - {fileID: 964554742}
   - {fileID: 2081373269}
