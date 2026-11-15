@@ -44,6 +44,11 @@ public class SoundManager : MonoBehaviour
         }
     }
 
+    private void Start()
+    {
+        AudioListener.pause = false; // Siguraduhing bukas ang audio sa pagsisimula
+    }
+
     public void PlayChargeSound() => PlaySFX(chargeClip);
     public void PlayShootSound() => PlaySFX(shootClip);
     public void PlayHitTargetSound() => PlaySFX(hitTargetClip);
@@ -69,12 +74,10 @@ public class SoundManager : MonoBehaviour
         }
     }
 
-    // --- BAGONG DAGDAG PARA SA PAUSE SOUND ---
     public void PauseAllSounds(bool isPaused)
     {
-        AudioListener.pause = isPaused; // Pinatitigil o binubuhay ang lahat ng tunog sa laro
+        AudioListener.pause = isPaused;
     }
-    // ----------------------------------------
 
     private void PlaySFX(AudioClip clip)
     {

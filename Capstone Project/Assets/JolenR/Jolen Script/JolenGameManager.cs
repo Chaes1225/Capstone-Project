@@ -142,7 +142,6 @@ public class JolenGameManager : MonoBehaviour
         isPaused = true;
         Time.timeScale = 0f;
 
-        // I-pause ang mga tunog kapag binuksan ang pause menu
         if (SoundManager.Instance != null)
         {
             SoundManager.Instance.PauseAllSounds(true);
@@ -159,7 +158,6 @@ public class JolenGameManager : MonoBehaviour
         isPaused = false;
         Time.timeScale = 1.0f;
 
-        // Ibalik ang mga tunog kapag nag-resume
         if (SoundManager.Instance != null)
         {
             SoundManager.Instance.PauseAllSounds(false);
@@ -174,6 +172,7 @@ public class JolenGameManager : MonoBehaviour
     public void LoadPlazaHub()
     {
         Time.timeScale = 1.0f;
+        if (SoundManager.Instance != null) SoundManager.Instance.PauseAllSounds(false);
         SceneManager.LoadScene("PLAZA HUB");
     }
 
@@ -194,11 +193,15 @@ public class JolenGameManager : MonoBehaviour
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
 
+        if (SoundManager.Instance != null) SoundManager.Instance.PauseAllSounds(false);
+
         isPaused = false;
         currentLevel = levelNumber;
         currentRequiredIndex = 1;
         activeTargetCount = 0;
         isTransitioning = false;
+
+        // Reset Score tuwing maglo-load ng level
         currentScore = 0;
 
         PlayerPrefs.SetInt("LastActiveLevel", currentLevel);
@@ -279,6 +282,7 @@ public class JolenGameManager : MonoBehaviour
     {
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
+        if (SoundManager.Instance != null) SoundManager.Instance.PauseAllSounds(false);
 
         PlayerPrefs.SetInt("IsRetrying", 1);
         PlayerPrefs.SetInt("LastActiveLevel", currentLevel);
@@ -303,6 +307,7 @@ public class JolenGameManager : MonoBehaviour
         isTimerRunning = false;
         isTutorialActive = false;
         Time.timeScale = 0f;
+        if (SoundManager.Instance != null) SoundManager.Instance.PauseAllSounds(false);
 
         PlayerPrefs.SetInt("IsRetrying", 0);
         PlayerPrefs.Save();
@@ -343,7 +348,6 @@ public class JolenGameManager : MonoBehaviour
         activeTargetCount--;
         currentRequiredIndex++;
 
-        // Play Hit Target SFX
         if (SoundManager.Instance != null) SoundManager.Instance.PlayHitTargetSound();
 
         if (targetOrderUI != null)
@@ -385,7 +389,6 @@ public class JolenGameManager : MonoBehaviour
         isTimerRunning = false;
         Time.timeScale = 0f;
 
-        // Play Fail SFX
         if (SoundManager.Instance != null) SoundManager.Instance.PlayFailSound();
 
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
@@ -410,7 +413,6 @@ public class JolenGameManager : MonoBehaviour
 
     private void ShowWinPanel()
     {
-        // Play Win SFX
         if (SoundManager.Instance != null) SoundManager.Instance.PlayWinSound();
 
         if (winLevelPanel != null) winLevelPanel.SetActive(true);
