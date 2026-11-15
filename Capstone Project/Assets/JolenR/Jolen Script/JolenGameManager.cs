@@ -187,6 +187,7 @@ public class JolenGameManager : MonoBehaviour
         currentRequiredIndex = 1;
         activeTargetCount = 0;
         isTransitioning = false;
+        currentScore = 0;
 
         PlayerPrefs.SetInt("LastActiveLevel", currentLevel);
         PlayerPrefs.Save();
