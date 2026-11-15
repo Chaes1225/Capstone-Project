@@ -14832,16 +14832,16 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 420ecc4bfe3f92647b42320134c6cd51, type: 3}
     volume: 1
   - sceneName: PLAZA HUB
-    clip: {fileID: 8300000, guid: e94a1879cbb5163438c8a84ff49720c6, type: 3}
+    clip: {fileID: 8300000, guid: 420ecc4bfe3f92647b42320134c6cd51, type: 3}
     volume: 0.7
   - sceneName: Tirador
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: e94a1879cbb5163438c8a84ff49720c6, type: 3}
     volume: 1
   - sceneName: Jolen Revised
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: e94a1879cbb5163438c8a84ff49720c6, type: 3}
     volume: 1
   - sceneName: Tumbang Preso
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: e94a1879cbb5163438c8a84ff49720c6, type: 3}
     volume: 1
 --- !u!4 &107746655
 Transform:
