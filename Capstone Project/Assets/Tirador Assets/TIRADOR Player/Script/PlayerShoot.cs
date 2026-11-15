@@ -230,11 +230,17 @@ public class PlayerShoot : MonoBehaviour
         }
     }
 
-    private void CancelCharge()
+    private void CancelCharge(bool playSound = false)
     {
-        if (!isCharging) return;
+        if (!isCharging)
+        {
+            TiradorSfx.StopDraw();
+            return;
+        }
 
         isCharging = false;
+        if (playSound) TiradorSfx.PlayCancel();
+        else TiradorSfx.StopDraw();
         if (forceBar != null) forceBar.gameObject.SetActive(false);
         if (trajectoryLine != null) trajectoryLine.enabled = false;
     }
@@ -248,7 +254,13 @@ public class PlayerShoot : MonoBehaviour
             return;
         }
 
-        if (ammoCount <= 0 || currentAmmo == null) return;
+        if (ammoCount <= 0 || currentAmmo == null)
+        {
+            // Nothing to shoot: no aim, no stretch sound, no shot sound.
+            if (isCharging) CancelCharge();
+            else TiradorSfx.StopDraw();
+            return;
+        }
 
         HandleRockSelection();
         if (currentAmmo == null) return;
@@ -280,6 +292,15 @@ public class PlayerShoot : MonoBehaviour
             }
 
             if (trajectoryLine != null) trajectoryLine.enabled = true;
+
+            TiradorSfx.PlayDraw();
+        }
+
+        // Right click while pulling back = cancel the shot (the rock is kept)
+        if (isCharging && Input.GetMouseButtonDown(1))
+        {
+            CancelCharge(true);
+            return;
         }
 
         if (Input.GetMouseButton(0) && isCharging)
@@ -295,6 +316,7 @@ public class PlayerShoot : MonoBehaviour
             if (forceBar != null) forceBar.value = currentForce;
 
             DrawTrajectory(currentForce);
+            TiradorSfx.UpdateDraw(fillPercentage);
         }
 
         if (Input.GetMouseButtonUp(0) && isCharging)
@@ -474,7 +496,13 @@ public class PlayerShoot : MonoBehaviour
 
     private void Shoot(float forceToApply)
     {
-        if (currentAmmo == null || ammoInventory.Count == 0) return;
+        if (currentAmmo == null || ammoInventory.Count == 0)
+        {
+            TiradorSfx.StopDraw();
+            return;
+        }
+
+        TiradorSfx.PlayShot(Mathf.InverseLerp(minForce, maxForce, forceToApply), isScattershotActive);
 
         if (isScattershotActive)
         {

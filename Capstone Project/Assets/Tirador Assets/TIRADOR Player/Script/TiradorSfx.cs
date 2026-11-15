@@ -11,50 +11,64 @@ public class TiradorSfx : MonoBehaviour
     const int SampleRate = 44100;
     const int VoiceCount = 12;
 
+    [Header("Slingshot feel")]
+    [Tooltip("Pitch of the stretch creak at no pull / full pull (only for the built-in creak).")]
+    [SerializeField] private float stretchMinPitch = 0.7f;
+    [SerializeField] private float stretchMaxPitch = 1.7f;
+    [Tooltip("Played when the aim is cancelled (right click). Empty uses the default slack-rubber flub.")]
+    [SerializeField] private AudioClip cancelSound;
+    [Range(0f, 1f)][SerializeField] private float cancelVolume = 0.6f;
+    [Tooltip("Off = no sound at all when there is no rock to fire. Turn on for a dry click.")]
+    [SerializeField] private bool playEmptyClick = false;
+    [Tooltip("Same sound can not start twice within this many seconds (stops doubled sounds if two scripts ask for it).")]
+    [SerializeField] private float duplicateGuardSeconds = 0.05f;
+
     [Header("Shooting")]
-    [Tooltip("Played when the slingshot is pulled. Empty uses the default draw.")]
+    [Tooltip("Looping stretch creak while the slingshot is pulled. Empty uses the default rubber creak.")]
     [SerializeField] private AudioClip drawSound;
-    [Range(0f, 1f)] [SerializeField] private float drawVolume = 0.45f;
+    [Range(0f, 1f)][SerializeField] private float drawVolume = 0.45f;
     [Tooltip("Played when the force bar reaches a full pull. Empty uses the default tick.")]
     [SerializeField] private AudioClip fullPowerSound;
-    [Range(0f, 1f)] [SerializeField] private float fullPowerVolume = 0.35f;
+    [Range(0f, 1f)][SerializeField] private float fullPowerVolume = 0.35f;
     [Tooltip("Played when a rock is fired. Empty uses the default slingshot snap.")]
     [SerializeField] private AudioClip shotSound;
-    [Range(0f, 1f)] [SerializeField] private float shotVolume = 1f;
+    [Range(0f, 1f)][SerializeField] private float shotVolume = 1f;
     [Tooltip("Played when firing with no rocks. Empty uses the default click.")]
     [SerializeField] private AudioClip emptySound;
-    [Range(0f, 1f)] [SerializeField] private float emptyVolume = 0.55f;
+    [Range(0f, 1f)][SerializeField] private float emptyVolume = 0.55f;
 
     [Header("Pickups and Hits")]
     [Tooltip("Played when a rock is picked up. Empty uses the default chime.")]
     [SerializeField] private AudioClip pickupSound;
-    [Range(0f, 1f)] [SerializeField] private float pickupVolume = 0.55f;
+    [Range(0f, 1f)][SerializeField] private float pickupVolume = 0.55f;
     [Tooltip("Played when a power-up is collected. Empty uses the default sting.")]
     [SerializeField] private AudioClip powerUpSound;
-    [Range(0f, 1f)] [SerializeField] private float powerUpVolume = 0.7f;
+    [Range(0f, 1f)][SerializeField] private float powerUpVolume = 0.7f;
     [Tooltip("Played when a rock bounces off the world. Empty uses the default thud.")]
     [SerializeField] private AudioClip hitSound;
-    [Range(0f, 1f)] [SerializeField] private float hitVolume = 1f;
+    [Range(0f, 1f)][SerializeField] private float hitVolume = 1f;
     [Tooltip("Played when a target breaks. Empty uses the default crack.")]
     [SerializeField] private AudioClip breakSound;
-    [Range(0f, 1f)] [SerializeField] private float breakVolume = 0.95f;
+    [Range(0f, 1f)][SerializeField] private float breakVolume = 0.95f;
     [Tooltip("Played when a rock is too light for an armored target. Empty uses the default clang.")]
     [SerializeField] private AudioClip armorSound;
-    [Range(0f, 1f)] [SerializeField] private float armorVolume = 0.8f;
+    [Range(0f, 1f)][SerializeField] private float armorVolume = 0.8f;
     [Tooltip("Played when a friendly target is hit. Empty uses the default penalty tone.")]
     [SerializeField] private AudioClip penaltySound;
-    [Range(0f, 1f)] [SerializeField] private float penaltyVolume = 0.85f;
+    [Range(0f, 1f)][SerializeField] private float penaltyVolume = 0.85f;
 
     [Header("Round")]
     [Tooltip("Played when a level is cleared. Empty uses the default win phrase.")]
     [SerializeField] private AudioClip winSound;
-    [Range(0f, 1f)] [SerializeField] private float winVolume = 0.75f;
+    [Range(0f, 1f)][SerializeField] private float winVolume = 0.75f;
     [Tooltip("Played when a level is failed. Empty uses the default fail phrase.")]
     [SerializeField] private AudioClip failSound;
-    [Range(0f, 1f)] [SerializeField] private float failVolume = 0.7f;
+    [Range(0f, 1f)][SerializeField] private float failVolume = 0.7f;
 
     AudioSource[] voices;
+    AudioSource drawSource;
     int nextVoice;
+    readonly float[] lastPlayed = new float[16];
 
     AudioClip drawClip;
     AudioClip fullPowerClip;
@@ -68,6 +82,7 @@ public class TiradorSfx : MonoBehaviour
     AudioClip penaltyClip;
     AudioClip winClip;
     AudioClip failClip;
+    AudioClip cancelClip;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AutoCreate()
@@ -114,7 +129,15 @@ public class TiradorSfx : MonoBehaviour
             voices[i] = source;
         }
 
+        drawSource = gameObject.AddComponent<AudioSource>();
+        drawSource.playOnAwake = false;
+        drawSource.loop = true;
+        drawSource.spatialBlend = 0f;
+
+        for (int i = 0; i < lastPlayed.Length; i++) lastPlayed[i] = -10f;
+
         drawClip = MakeDraw();
+        cancelClip = MakeCancel();
         fullPowerClip = MakeToneTick(980f, 0.06f, 28f);
         shotClip = MakeShot();
         emptyClip = MakeEmpty();
@@ -159,6 +182,21 @@ public class TiradorSfx : MonoBehaviour
         winVolume = other.winVolume;
         failSound = other.failSound;
         failVolume = other.failVolume;
+        cancelSound = other.cancelSound;
+        cancelVolume = other.cancelVolume;
+        stretchMinPitch = other.stretchMinPitch;
+        stretchMaxPitch = other.stretchMaxPitch;
+        playEmptyClick = other.playEmptyClick;
+        duplicateGuardSeconds = other.duplicateGuardSeconds;
+    }
+
+    /// <summary>True if this sound may play now. Blocks the same sound being triggered twice in the same instant.</summary>
+    bool Gate(int id, float gap)
+    {
+        float now = Time.unscaledTime;
+        if (now - lastPlayed[id] < Mathf.Max(gap, duplicateGuardSeconds)) return false;
+        lastPlayed[id] = now;
+        return true;
     }
 
     AudioClip Choose(AudioClip custom, AudioClip fallback)
@@ -172,15 +210,44 @@ public class TiradorSfx : MonoBehaviour
         return custom != null ? 1f : defaultPitch;
     }
 
+    /// <summary>Starts the looping stretch creak (call when the player starts pulling back).</summary>
     public static void PlayDraw()
     {
         TiradorSfx sfx = Ensure();
-        sfx.Play2D(sfx.Choose(sfx.drawSound, sfx.drawClip), sfx.drawVolume, sfx.Pitch(sfx.drawSound, 1f));
+        sfx.drawSource.clip = sfx.Choose(sfx.drawSound, sfx.drawClip);
+        sfx.drawSource.volume = sfx.drawVolume;
+        sfx.drawSource.pitch = sfx.Pitch(sfx.drawSound, sfx.stretchMinPitch);
+        if (!sfx.drawSource.isPlaying) sfx.drawSource.Play();
+    }
+
+    /// <summary>Raises the creak pitch while pulling. fill01 = 0 (no pull) to 1 (full pull).</summary>
+    public static void UpdateDraw(float fill01)
+    {
+        TiradorSfx sfx = Ensure();
+        if (!sfx.drawSource.isPlaying) PlayDraw();
+        if (sfx.drawSound == null)
+            sfx.drawSource.pitch = Mathf.Lerp(sfx.stretchMinPitch, sfx.stretchMaxPitch, Mathf.Clamp01(fill01));
+    }
+
+    /// <summary>Stops the creak (safe to call any time).</summary>
+    public static void StopDraw()
+    {
+        if (Instance != null && Instance.drawSource != null && Instance.drawSource.isPlaying) Instance.drawSource.Stop();
+    }
+
+    /// <summary>Aim cancelled: stops the creak and plays a slack-rubber flub.</summary>
+    public static void PlayCancel()
+    {
+        TiradorSfx sfx = Ensure();
+        StopDraw();
+        if (!sfx.Gate(12, 0.05f)) return;
+        sfx.Play2D(sfx.Choose(sfx.cancelSound, sfx.cancelClip), sfx.cancelVolume, sfx.Pitch(sfx.cancelSound, Random.Range(0.94f, 1.06f)));
     }
 
     public static void PlayFullPower()
     {
         TiradorSfx sfx = Ensure();
+        if (!sfx.Gate(1, 0.05f)) return;
         sfx.Play2D(sfx.Choose(sfx.fullPowerSound, sfx.fullPowerClip), sfx.fullPowerVolume, sfx.Pitch(sfx.fullPowerSound, 1f));
     }
 
@@ -188,6 +255,8 @@ public class TiradorSfx : MonoBehaviour
     public static void PlayShot(float force01, bool scatter)
     {
         TiradorSfx sfx = Ensure();
+        if (!sfx.Gate(2, 0.08f)) return;
+        StopDraw();
         float power = Mathf.Clamp01(force01);
         float pitch = Mathf.Lerp(0.86f, 1.18f, power);
         float volume = Mathf.Lerp(0.62f, 1f, power);
@@ -203,24 +272,29 @@ public class TiradorSfx : MonoBehaviour
     public static void PlayEmpty()
     {
         TiradorSfx sfx = Ensure();
+        if (!sfx.playEmptyClick) return;
+        if (!sfx.Gate(3, 0.15f)) return;
         sfx.Play2D(sfx.Choose(sfx.emptySound, sfx.emptyClip), sfx.emptyVolume, sfx.Pitch(sfx.emptySound, Random.Range(0.94f, 1.06f)));
     }
 
     public static void PlayPickup()
     {
         TiradorSfx sfx = Ensure();
+        if (!sfx.Gate(4, 0.05f)) return;
         sfx.Play2D(sfx.Choose(sfx.pickupSound, sfx.pickupClip), sfx.pickupVolume, sfx.Pitch(sfx.pickupSound, Random.Range(0.96f, 1.05f)));
     }
 
     public static void PlayPowerUp()
     {
         TiradorSfx sfx = Ensure();
+        if (!sfx.Gate(5, 0.05f)) return;
         sfx.Play2D(sfx.Choose(sfx.powerUpSound, sfx.powerUpClip), sfx.powerUpVolume, sfx.Pitch(sfx.powerUpSound, 1f));
     }
 
     public static void PlayRockHit(Vector3 position, float speed)
     {
         TiradorSfx sfx = Ensure();
+        if (!sfx.Gate(6, 0.04f)) return;
         float power = Mathf.InverseLerp(1.5f, 18f, speed);
         if (power <= 0.02f) return;
 
@@ -232,6 +306,7 @@ public class TiradorSfx : MonoBehaviour
     public static void PlayTargetBreak(Vector3 position)
     {
         TiradorSfx sfx = Ensure();
+        if (!sfx.Gate(7, 0.03f)) return;
         float pitch = Random.Range(0.94f, 1.06f);
         sfx.Play3D(sfx.Choose(sfx.breakSound, sfx.breakClip), position, sfx.breakVolume, sfx.Pitch(sfx.breakSound, pitch));
     }
@@ -239,6 +314,7 @@ public class TiradorSfx : MonoBehaviour
     public static void PlayArmorClang(Vector3 position)
     {
         TiradorSfx sfx = Ensure();
+        if (!sfx.Gate(8, 0.05f)) return;
         float pitch = Random.Range(0.92f, 1.08f);
         sfx.Play3D(sfx.Choose(sfx.armorSound, sfx.clangClip), position, sfx.armorVolume, sfx.Pitch(sfx.armorSound, pitch));
     }
@@ -246,18 +322,21 @@ public class TiradorSfx : MonoBehaviour
     public static void PlayPenalty(Vector3 position)
     {
         TiradorSfx sfx = Ensure();
+        if (!sfx.Gate(9, 0.05f)) return;
         sfx.Play3D(sfx.Choose(sfx.penaltySound, sfx.penaltyClip), position, sfx.penaltyVolume, sfx.Pitch(sfx.penaltySound, 1f));
     }
 
     public static void PlayWin()
     {
         TiradorSfx sfx = Ensure();
+        if (!sfx.Gate(10, 0.3f)) return;
         sfx.Play2D(sfx.Choose(sfx.winSound, sfx.winClip), sfx.winVolume, sfx.Pitch(sfx.winSound, 1f));
     }
 
     public static void PlayFail()
     {
         TiradorSfx sfx = Ensure();
+        if (!sfx.Gate(11, 0.3f)) return;
         sfx.Play2D(sfx.Choose(sfx.failSound, sfx.failClip), sfx.failVolume, sfx.Pitch(sfx.failSound, 1f));
     }
 
@@ -332,19 +411,40 @@ public class TiradorSfx : MonoBehaviour
         return Sine(freq * local) * Mathf.Exp(-local * decay);
     }
 
+    // Looping rubber creak (exactly 1 second: every tone is a whole number of cycles, so it loops without a click).
     static AudioClip MakeDraw()
     {
         uint noise = 0x51A7u;
         float low = 0f;
-        return MakeClip("Tirador Draw", 0.16f, (time, duration) =>
+        return MakeClip("Tirador Stretch", 1f, (time, duration) =>
         {
             noise = noise * 1664525u + 1013904223u;
             float white = ((noise >> 8) & 0xFFFF) / 32768f - 1f;
-            float open = Mathf.Clamp01(time / 0.03f);
-            float close = 1f - Mathf.Clamp01((time - 0.05f) / (duration - 0.05f));
-            low += (white - low) * 0.18f;
-            float freq = Mathf.Lerp(180f, 640f, time / duration);
-            return (low * 0.65f + Sine(freq * time) * 0.2f) * open * close;
+            low += (white - low) * 0.15f;
+
+            float body = Sine(180f * time + 0.35f * Sine(7f * time))
+                       + 0.5f * Sine(360f * time + 0.22f * Sine(11f * time));
+            float gate = Mathf.Clamp01(Sine(3f * time) * 1.5f);
+            float squeak = Sine(1100f * time + 0.9f * Sine(5f * time)) * gate * 0.22f;
+            float rub = low * (0.5f + 0.5f * Sine(24f * time)) * 0.5f;
+
+            float fade = Mathf.Clamp01(time / 0.004f) * Mathf.Clamp01((duration - time) / 0.004f);
+            return (body * 0.3f + squeak + rub) * fade;
+        });
+    }
+
+    // Slack rubber: a short falling "flub".
+    static AudioClip MakeCancel()
+    {
+        uint noise = 0xCA9Cu;
+        float phase = 0f;
+        return MakeClip("Tirador Cancel", 0.3f, (time, duration) =>
+        {
+            noise = noise * 1664525u + 1013904223u;
+            float white = ((noise >> 8) & 0xFFFF) / 32768f - 1f;
+            float freq = (150f + 330f * Mathf.Exp(-time * 9f)) * (1f + 0.15f * Sine(18f * time));
+            phase += freq / SampleRate;
+            return Sine(phase) * Mathf.Exp(-time * 11f) * 0.55f + white * Mathf.Exp(-time * 90f) * 0.15f;
         });
     }
 
@@ -356,25 +456,24 @@ public class TiradorSfx : MonoBehaviour
         });
     }
 
+    // Cartoon "boing + thwip": a quickly falling, wobbling tone with a noise snap at the start.
     static AudioClip MakeShot()
     {
         uint noise = 0xC0FFEEu;
-        float low = 0f;
         float phase = 0f;
 
-        return MakeClip("Tirador Shot", 0.34f, (time, duration) =>
+        return MakeClip("Tirador Shot", 0.6f, (time, duration) =>
         {
             noise = noise * 1664525u + 1013904223u;
             float white = ((noise >> 8) & 0xFFFF) / 32768f - 1f;
-            low += (white - low) * 0.42f;
 
-            float freq = Mathf.Lerp(460f, 95f, 1f - Mathf.Exp(-time * 16f));
+            float freq = (170f + 950f * Mathf.Exp(-16f * time))
+                       * (1f + 0.22f * Sine(21f * time) * Mathf.Exp(-4f * time));
             phase += freq / SampleRate;
-            float body = Sine(phase) * Mathf.Exp(-time * 9f);
-            float buzz = Sine(phase * 2.03f) * Mathf.Exp(-time * 14f) * 0.28f;
-            float snap = low * Mathf.Exp(-time * 38f) * 0.85f;
-            float thump = Sine(72f * time) * Mathf.Exp(-time * 20f) * 0.7f;
-            return body * 0.7f + buzz + snap + thump;
+
+            float tone = (Sine(phase) + 0.35f * Sine(2f * phase)) * Mathf.Exp(-6.5f * time) * 0.6f;
+            float snap = white * Mathf.Exp(-70f * time) * 0.55f;
+            return tone + snap;
         });
     }
 
@@ -422,23 +521,22 @@ public class TiradorSfx : MonoBehaviour
         });
     }
 
+    // Metal soda can being hit: bright "tink" partials, a low "clunk" and a click.
     static AudioClip MakeBreak()
     {
         uint noise = 0xBEEFu;
-        float low = 0f;
-        return MakeClip("Tirador Break", 0.28f, (time, duration) =>
+        return MakeClip("Tirador Break", 0.6f, (time, duration) =>
         {
             noise = noise * 1664525u + 1013904223u;
             float white = ((noise >> 8) & 0xFFFF) / 32768f - 1f;
-            low += (white - low) * 0.7f;
 
-            float crack = 0f;
-            if (time < 0.015f) crack = white;
-            if (time > 0.035f && time < 0.05f) crack += white * 0.6f;
-
-            float ring = Sine(540f * time) * Mathf.Exp(-time * 12f) * 0.35f;
-            float body = low * Mathf.Exp(-time * 9f);
-            return crack * 0.8f + body * 0.7f + ring;
+            float tink = Note(time, 0f, 1180f, 13f) * 0.5f
+                       + Note(time, 0f, 1710f, 17f) * 0.35f
+                       + Note(time, 0f, 2470f, 23f) * 0.25f
+                       + Note(time, 0f, 3340f, 30f) * 0.15f;
+            float clunk = Sine((150f - 40f * time) * time) * Mathf.Exp(-time * 26f) * 0.75f;
+            float click = white * Mathf.Exp(-time * 130f) * 0.5f;
+            return tink * 0.55f + clunk + click;
         });
     }
 

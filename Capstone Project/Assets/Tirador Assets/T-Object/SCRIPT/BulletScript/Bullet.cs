@@ -11,7 +11,6 @@ public class Bullet : MonoBehaviour
     public Vector3 ShotOrigin { get; private set; }
 
     private Rigidbody rb;
-    private float nextImpactSoundTime;
 
     /// <summary>The rock's weight in kg (set by PlayerShoot from the AmmoData right after it is fired).</summary>
     public float Mass => rb != null ? rb.mass : 1f;
@@ -37,6 +36,7 @@ public class Bullet : MonoBehaviour
             if (armor != null && !armor.CanBreak(Mass))
             {
                 armor.OnBlocked(collision.contacts[0].point, Mass);
+                TiradorSfx.PlayArmorClang(collision.contacts[0].point);
                 StartCoroutine(BounceCount());
                 return;
             }
@@ -65,18 +65,9 @@ public class Bullet : MonoBehaviour
         }
         else
         {
-            PlayImpact(collision);
+            TiradorSfx.PlayRockHit(collision.contacts[0].point, collision.relativeVelocity.magnitude);
             StartCoroutine(BounceCount());
         }
-    }
-
-    private void PlayImpact(Collision collision)
-    {
-        if (Time.time < nextImpactSoundTime) return;
-        if (collision.contactCount == 0) return;
-
-        nextImpactSoundTime = Time.time + 0.08f;
-        TiradorSfx.PlayRockHit(collision.contacts[0].point, collision.relativeVelocity.magnitude);
     }
     private IEnumerator BounceCount()
     {
