@@ -8,5 +8,8 @@ public class SceneLoader : MonoBehaviour
     {
         // Palitan ang "PLAZA HUB" kung sakaling may ibang eksaktong pangalan o spelling ito sa Build Settings
         SceneManager.LoadScene("PLAZA HUB");
+        Time.timeScale = 1.0f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
     }
 }

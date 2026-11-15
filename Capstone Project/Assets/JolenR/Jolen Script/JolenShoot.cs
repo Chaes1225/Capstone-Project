@@ -40,9 +40,10 @@ public class Shoot : MonoBehaviour
     [SerializeField] private float chargeSpeed = 15f;
     private bool isChargingUpward = true;
 
-    [Header("Side Curve Trajectory Settings")]
-    [SerializeField] private float maxCurveOffset = 4.0f;
-    [SerializeField] private float curveAdjustSpeed = 3.0f;
+    [Header("Precise Side Curve Settings")]
+    [Tooltip("Max offset para sa curve. Mas maliit na value = mas pinong kontrol.")]
+    [SerializeField] private float maxCurveOffset = 3.0f;
+    [SerializeField] private float curveAdjustSpeed = 5.0f;
     private float currentCurveAmount = 0f;
 
     private float shotStartTime = 0f;
@@ -159,7 +160,7 @@ public class Shoot : MonoBehaviour
 
         if (isShot)
         {
-            ApplySideCurvePhysics();
+            ApplyPreciseSideCurvePhysics();
             CheckIfBallStopped();
             return;
         }
@@ -183,7 +184,6 @@ public class Shoot : MonoBehaviour
                 JolenTutorialManager.Instance.TryAdvanceStep(0);
             }
 
-            // Play Charge SFX
             if (SoundManager.Instance != null) SoundManager.Instance.PlayChargeSound();
 
             isInitialOverview = false;
@@ -239,9 +239,9 @@ public class Shoot : MonoBehaviour
                 }
             }
 
-            float curveInput = Input.GetAxis("Horizontal");
-            float dynamicMaxCurve = Mathf.Min(maxCurveOffset, currentForce * 0.25f);
-            currentCurveAmount = Mathf.MoveTowards(currentCurveAmount, curveInput * dynamicMaxCurve, curveAdjustSpeed * Time.deltaTime);
+            // Mas pinong Curve calculation gamit ang A/D keys
+            float curveInput = Input.GetAxis("Horizontal"); // A/D keys o Left/Right arrows
+            currentCurveAmount = Mathf.MoveTowards(currentCurveAmount, curveInput * maxCurveOffset, curveAdjustSpeed * Time.deltaTime);
 
             UpdateAngleUI();
 
@@ -251,7 +251,7 @@ public class Shoot : MonoBehaviour
             }
 
             currentCalculatedVelocity = CalculateLaunchVelocity(currentForce);
-            DrawSideCurvedTrajectory(lockedPosition, currentCalculatedVelocity, currentCurveAmount);
+            DrawPreciseCurvedTrajectory(lockedPosition, currentCalculatedVelocity, currentCurveAmount);
         }
 
         if (isCharging && Input.GetKeyUp(KeyCode.Space))
@@ -261,7 +261,6 @@ public class Shoot : MonoBehaviour
                 JolenTutorialManager.Instance.TryAdvanceStep(2);
             }
 
-            // Play Shoot SFX
             if (SoundManager.Instance != null) SoundManager.Instance.PlayShootSound();
 
             isCharging = false;
@@ -424,24 +423,19 @@ public class Shoot : MonoBehaviour
         return closest;
     }
 
-    private void ApplySideCurvePhysics()
+    private void ApplyPreciseSideCurvePhysics()
     {
-        if (Mathf.Abs(shotCurveAmount) > 0.05f && !isShotFinishedCurving)
+        if (Mathf.Abs(shotCurveAmount) > 0.01f && !isShotFinishedCurving)
         {
             float elapsedTime = Time.time - shotStartTime;
             float maxDuration = trajectoryPoints * timeStep;
 
             if (elapsedTime <= maxDuration)
             {
-                float angleDiff = Vector3.Angle(ballRigidbody.velocity, initialLaunchVelocity);
-                if (angleDiff > 35f || ballRigidbody.velocity.magnitude < initialLaunchVelocity.magnitude * 0.3f)
-                {
-                    isShotFinishedCurving = true;
-                    return;
-                }
-
-                float derivativeSin = (Mathf.PI / maxDuration) * Mathf.Cos((elapsedTime / maxDuration) * Mathf.PI);
-                Vector3 desiredSidewaysVelocity = initialSideDir * (shotCurveAmount * derivativeSin);
+                // Smooth bell-curve para sa tumpak na pag-ikot habang lumilipad
+                float progress = elapsedTime / maxDuration;
+                float curveMultiplier = Mathf.Sin(progress * Mathf.PI);
+                Vector3 desiredSidewaysVelocity = initialSideDir * (shotCurveAmount * curveMultiplier * 2.5f);
 
                 Vector3 currentVel = ballRigidbody.velocity;
                 Vector3 forwardAndVerticalVel = currentVel - Vector3.Project(currentVel, initialSideDir);
@@ -586,7 +580,7 @@ public class Shoot : MonoBehaviour
         }
     }
 
-    private void DrawSideCurvedTrajectory(Vector3 startPos, Vector3 startVelocity, float curveOffset)
+    private void DrawPreciseCurvedTrajectory(Vector3 startPos, Vector3 startVelocity, float curveOffset)
     {
         lineRenderer.positionCount = trajectoryPoints;
         Vector3 currentPos = startPos;
@@ -599,7 +593,10 @@ public class Shoot : MonoBehaviour
             float t = i * timeStep;
             Vector3 point = startPos + startVelocity * t + 0.5f * gravity * (t * t);
 
-            point += sideDir * (curveOffset * Mathf.Sin((t / (trajectoryPoints * timeStep)) * Mathf.PI));
+            // Mas makinis at eksaktong pagpapakita ng line prediction batay sa A/D curve adjustment
+            float progress = (float)i / trajectoryPoints;
+            float curveFactor = Mathf.Sin(progress * Mathf.PI);
+            point += sideDir * (curveOffset * curveFactor);
 
             if (i > 0)
             {
