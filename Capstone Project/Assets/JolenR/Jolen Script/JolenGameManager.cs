@@ -70,7 +70,6 @@ public class JolenGameManager : MonoBehaviour
 
         highestUnlockedLevel = PlayerPrefs.GetInt("HighestUnlockedLevel", 1);
 
-        // Awtomatikong hahanapin ang Shoot script kung nakalimutang i-drag sa Inspector
         if (playerShoot == null)
         {
             playerShoot = FindFirstObjectByType<Shoot>();
@@ -118,7 +117,6 @@ public class JolenGameManager : MonoBehaviour
             }
         }
 
-        // Hihinto ang timer kung nasa Tutorial mode (Level 1) o kung hindi pa nag-ii-start
         if (isTimerRunning && !isTransitioning && !isPaused && !isTutorialActive && currentLevel > 1)
         {
             currentCountdownTimer -= Time.deltaTime;
@@ -135,29 +133,6 @@ public class JolenGameManager : MonoBehaviour
                 UpdateTimerUI();
             }
         }
-    }
-
-    public void CompleteTutorialAndStartGame()
-    {
-        isTutorialActive = false;
-        Time.timeScale = 1.0f;
-
-        if (tutorialOverlayPanel != null)
-        {
-            tutorialOverlayPanel.SetActive(false);
-        }
-
-        isTimerRunning = true;
-
-        if (playerShoot != null)
-        {
-            playerShoot.OnTargetHitSuccess();
-            playerShoot.FaceNearestTarget();
-            playerShoot.TriggerRoundOverview();
-        }
-
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = false;
     }
 
     public void PauseGame()
@@ -184,6 +159,12 @@ public class JolenGameManager : MonoBehaviour
         Cursor.visible = false;
     }
 
+    public void LoadPlazaHub()
+    {
+        Time.timeScale = 1.0f;
+        SceneManager.LoadScene("PLAZA HUB");
+    }
+
     public void LoadLevelByData(JolenLevelData data)
     {
         if (data == null) return;
@@ -206,6 +187,7 @@ public class JolenGameManager : MonoBehaviour
         currentRequiredIndex = 1;
         activeTargetCount = 0;
         isTransitioning = false;
+        currentScore = 0;
 
         PlayerPrefs.SetInt("LastActiveLevel", currentLevel);
         PlayerPrefs.Save();
@@ -215,7 +197,6 @@ public class JolenGameManager : MonoBehaviour
         if (pausePanel != null) pausePanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
 
-        // SIGURADONG BUMABALIK SA ORIHINAL NA POSISYON AT NA-RESET ANG BIGAT NG BOLA
         if (playerShoot != null)
         {
             playerShoot.ResetToOrigin();
@@ -223,23 +204,19 @@ public class JolenGameManager : MonoBehaviour
 
         if (currentLevel == 1)
         {
-            isTutorialActive = true;
+            isTutorialActive = false;
             isTimerRunning = false;
-            Time.timeScale = 0f;
+            Time.timeScale = 1.0f;
 
             if (tutorialOverlayPanel != null)
             {
-                tutorialOverlayPanel.SetActive(true);
+                tutorialOverlayPanel.SetActive(false);
             }
 
-            // Itago ang timer UI sa Level 1 (Tutorial) dahil walang time limit
             if (timerText != null)
             {
                 timerText.gameObject.SetActive(false);
             }
-
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
         }
         else
         {
@@ -247,7 +224,6 @@ public class JolenGameManager : MonoBehaviour
             isTimerRunning = true;
             if (tutorialOverlayPanel != null) tutorialOverlayPanel.SetActive(false);
 
-            // Ipakita ulit ang timer para sa mga susunod na level
             if (timerText != null)
             {
                 timerText.gameObject.SetActive(true);
@@ -269,7 +245,6 @@ public class JolenGameManager : MonoBehaviour
             levelTimeLimit = 15f;
         }
 
-        // Kung Level 1, gawing walang hanggan o huwag pansinin ang time limit
         if (currentLevel == 1)
         {
             levelTimeLimit = 999999f;
@@ -277,7 +252,7 @@ public class JolenGameManager : MonoBehaviour
 
         currentCountdownTimer = levelTimeLimit;
 
-        if (!isTutorialActive && playerShoot != null)
+        if (playerShoot != null)
         {
             playerShoot.OnTargetHitSuccess();
             playerShoot.FaceNearestTarget();
@@ -356,6 +331,9 @@ public class JolenGameManager : MonoBehaviour
         activeTargetCount--;
         currentRequiredIndex++;
 
+        // Play Hit Target SFX
+        if (SoundManager.Instance != null) SoundManager.Instance.PlayHitTargetSound();
+
         if (targetOrderUI != null)
         {
             targetOrderUI.UpdateActiveHighlight(currentRequiredIndex);
@@ -367,6 +345,11 @@ public class JolenGameManager : MonoBehaviour
         }
 
         UpdateScoreUI();
+
+        if (currentLevel == 1 && JolenTutorialManager.Instance != null)
+        {
+            JolenTutorialManager.Instance.NotifyTargetHitInTutorial();
+        }
 
         if (activeTargetCount <= 0 && !isTransitioning)
         {
@@ -384,11 +367,14 @@ public class JolenGameManager : MonoBehaviour
 
     private void TriggerGameOver()
     {
-        if (currentLevel == 1) return; // Walang game over sa tutorial kahit maubos ang oras
+        if (currentLevel == 1) return;
 
         isTransitioning = true;
         isTimerRunning = false;
         Time.timeScale = 0f;
+
+        // Play Fail SFX
+        if (SoundManager.Instance != null) SoundManager.Instance.PlayFailSound();
 
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
 
@@ -412,6 +398,9 @@ public class JolenGameManager : MonoBehaviour
 
     private void ShowWinPanel()
     {
+        // Play Win SFX
+        if (SoundManager.Instance != null) SoundManager.Instance.PlayWinSound();
+
         if (winLevelPanel != null) winLevelPanel.SetActive(true);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
@@ -435,7 +424,7 @@ public class JolenGameManager : MonoBehaviour
 
         if (winTitleText != null)
         {
-            winTitleText.text = (currentLevel >= maxLevels) ? "CONGRATULATIONS!\nLAHAT NG LEVEL TAPOS NA!" : $"LEVEL {currentLevel} CLEARED!";
+            winTitleText.text = (currentLevel >= maxLevels) ? "CONGRATULATIONS!\nALL LEVELS COMPLETED!" : $"LEVEL {currentLevel} CLEARED!";
         }
 
         if (roundScoreSummaryText != null)
@@ -467,7 +456,7 @@ public class JolenGameManager : MonoBehaviour
         PlayerPrefs.DeleteKey("LastActiveLevel");
         highestUnlockedLevel = 1;
         UpdateLevelButtonsState();
-        Debug.Log("Na-reset na ang level progress!");
+        Debug.Log("Level progress reset!");
     }
 
     private void UpdateLevelButtonsState()
@@ -510,7 +499,7 @@ public class JolenGameManager : MonoBehaviour
 
     private void UpdateScoreUI()
     {
-        if (scoreText != null) scoreText.text = $"{scorePrefix}{currentScore}";
+        if (scoreText != null) scoreText.text = "";
 
         JolenLevelData currentData = (targetSpawner != null) ? targetSpawner.GetCurrentLevelData(currentLevel) : null;
         if (roundText != null)
@@ -523,9 +512,9 @@ public class JolenGameManager : MonoBehaviour
             string colorName = "";
             switch (currentRequiredIndex)
             {
-                case 1: colorName = "<color=red>PULA (#1)</color>"; break;
-                case 2: colorName = "<color=blue>ASUL (#2)</color>"; break;
-                case 3: colorName = "<color=yellow>DILAW (#3)</color>"; break;
+                case 1: colorName = "<color=red>RED (#1)</color>"; break;
+                case 2: colorName = "<color=blue>BLUE (#2)</color>"; break;
+                case 3: colorName = "<color=yellow>YELLOW (#3)</color>"; break;
                 case 4: colorName = "<color=orange>ORANGE (#4)</color>"; break;
                 case 5: colorName = "<color=magenta>VIOLET (#5)</color>"; break;
                 default: colorName = $"#{currentRequiredIndex}"; break;
