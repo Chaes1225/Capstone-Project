@@ -23,6 +23,11 @@ public class GameManager : MonoBehaviour
     public GameObject gameOverPanel;
     public GameObject gameClearPanel;
 
+    [Header("Level Select")]
+    [Tooltip("Naka-check = lalabas muna ang Level Select bago magsimula ang laro.")]
+    public bool showLevelSelectFirst = true;
+    public LevelSelectUI levelSelect;   // I-drag dito ang Canvas na may LevelSelectUI
+
     // BAGO: para isang beses lang mabilang ang panalo sa bawat level
     private bool levelCompleted = false;
 
@@ -39,12 +44,28 @@ public class GameManager : MonoBehaviour
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (gameClearPanel != null) gameClearPanel.SetActive(false);
 
-        LoadLevel(currentLevelIndex);
+        LevelSelectUI.Unlock(currentLevelIndex);   // bukas na ang level na sinimulan
+
+        if (showLevelSelectFirst && levelSelect != null)
+        {
+            // Walang level na ilo-load hanggang may mapili sa Level Select
+            for (int i = 0; i < levels.Length; i++)
+            {
+                if (levels[i] != null) levels[i].SetActive(false);
+            }
+
+            levelSelect.OpenPanel();
+        }
+        else
+        {
+            LoadLevel(currentLevelIndex);
+        }
     }
 
     public void LoadLevel(int levelIndex)
     {
         levelCompleted = false; // BAGO: bagong level o retry, hindi pa tapos
+        if (levelSelect != null) levelSelect.NotifyLevelLoaded();
 
         for (int i = 0; i < levels.Length; i++)
         {
@@ -108,6 +129,8 @@ public class GameManager : MonoBehaviour
         {
             QuestManager.Instance.OnLevelWon(currentLevelIndex, playerThrowScript.TsinelasUsed);
         }
+
+        LevelSelectUI.Unlock(currentLevelIndex + 1);   // buksan ang susunod na level sa Level Select
 
         if (currentLevelIndex == levels.Length - 1)
         {
