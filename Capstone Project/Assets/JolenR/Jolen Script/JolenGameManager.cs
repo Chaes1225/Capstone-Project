@@ -68,6 +68,9 @@ public class JolenGameManager : MonoBehaviour
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
 
+        // Siguraduhing laging bukas ang audio pagpasok sa scene
+        AudioListener.pause = false;
+
         highestUnlockedLevel = PlayerPrefs.GetInt("HighestUnlockedLevel", 1);
 
         if (playerShoot == null)
@@ -78,6 +81,8 @@ public class JolenGameManager : MonoBehaviour
 
     private void Start()
     {
+        AudioListener.pause = false; // Tiyaking gumagana ang tunog sa start
+
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
@@ -172,6 +177,7 @@ public class JolenGameManager : MonoBehaviour
     public void LoadPlazaHub()
     {
         Time.timeScale = 1.0f;
+        AudioListener.pause = false;
         if (SoundManager.Instance != null) SoundManager.Instance.PauseAllSounds(false);
         SceneManager.LoadScene("PLAZA HUB");
     }
@@ -193,6 +199,8 @@ public class JolenGameManager : MonoBehaviour
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
 
+        // Siguraduhing laging naka-unpause ang tunog tuwing naglo-load ng level
+        AudioListener.pause = false;
         if (SoundManager.Instance != null) SoundManager.Instance.PauseAllSounds(false);
 
         isPaused = false;
@@ -201,8 +209,7 @@ public class JolenGameManager : MonoBehaviour
         activeTargetCount = 0;
         isTransitioning = false;
 
-        // Reset Score tuwing maglo-load ng level
-        currentScore = 0;
+        currentScore = 0; // Reset score
 
         PlayerPrefs.SetInt("LastActiveLevel", currentLevel);
         PlayerPrefs.Save();
@@ -282,6 +289,9 @@ public class JolenGameManager : MonoBehaviour
     {
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
+
+        // I-unpause ang audio bago mag-reload ng scene para hindi mawalan ng tunog
+        AudioListener.pause = false;
         if (SoundManager.Instance != null) SoundManager.Instance.PauseAllSounds(false);
 
         PlayerPrefs.SetInt("IsRetrying", 1);
@@ -307,6 +317,9 @@ public class JolenGameManager : MonoBehaviour
         isTimerRunning = false;
         isTutorialActive = false;
         Time.timeScale = 0f;
+
+        // Siguraduhing active at bukas ang tunog kahit nasa menu
+        AudioListener.pause = false;
         if (SoundManager.Instance != null) SoundManager.Instance.PauseAllSounds(false);
 
         PlayerPrefs.SetInt("IsRetrying", 0);

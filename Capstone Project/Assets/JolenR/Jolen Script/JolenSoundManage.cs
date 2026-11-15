@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class SoundManager : MonoBehaviour
 {
@@ -44,9 +45,35 @@ public class SoundManager : MonoBehaviour
         }
     }
 
-    private void Start()
+    private void OnEnable()
     {
-        AudioListener.pause = false; // Siguraduhing bukas ang audio sa pagsisimula
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+    }
+
+    // Awtomatikong inaayos ang audio state sa bawat paglipat o pag-retry ng scene
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        AudioListener.pause = false;
+        Time.timeScale = 1.0f;
+
+        // Siguraduhing iisang AudioListener lang ang aktibo para hindi mawalan ng tunog
+        AudioListener[] listeners = Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None);
+        if (listeners.Length > 1)
+        {
+            // Panatilihin lang ang nakakabit sa SoundManager, i-disable ang iba sa scene cameras
+            for (int i = 0; i < listeners.Length; i++)
+            {
+                if (listeners[i].gameObject != gameObject)
+                {
+                    listeners[i].enabled = false;
+                }
+            }
+        }
     }
 
     public void PlayChargeSound() => PlaySFX(chargeClip);
