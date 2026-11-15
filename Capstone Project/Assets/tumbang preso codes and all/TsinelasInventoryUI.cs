@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TMPro;
 
 // Inventory ng tsinelas sa gilid ng screen. I-click ang tsinelas para gamitin.
@@ -76,6 +77,10 @@ public class TsinelasInventoryUI : MonoBehaviour
 
     void SelectTsinelas(int index)
     {
+        // Para hindi mapindot ulit ang slot kapag pinindot ang Space
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
+
         var qm = QuestManager.Instance;
         if (qm == null || player == null || player.gameManager == null) return;
         if (index < 0 || index >= qm.tsinelasTypes.Count) return;
