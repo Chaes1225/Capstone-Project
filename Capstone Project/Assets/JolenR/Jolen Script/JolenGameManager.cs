@@ -31,14 +31,13 @@ public class JolenGameManager : MonoBehaviour
     private float levelTimeLimit = 15f;
     private float currentCountdownTimer = 15f;
     private bool isTimerRunning = false;
-    private bool hasSpawnedTimePowerUp = false;
 
-    [Header("Random Power-Up Settings")]
+    [Header("Recurring Power-Up Settings")]
     [SerializeField] private GameObject timePowerUpPrefab;
-    [Tooltip("Minimum at Maximum X at Z coordinates para sa random spawn area sa mapa")]
-    [SerializeField] private Vector2 spawnAreaMin = new Vector2(-4f, 2f);
-    [SerializeField] private Vector2 spawnAreaMax = new Vector2(4f, 10f);
-    [SerializeField] private float spawnHeight = 0.5f; // Taas mula sa lupa
+    [SerializeField] private Transform mapBoundaryTransform;
+    [SerializeField] private float spawnHeight = 0.5f;
+    private Coroutine powerUpSpawnRoutine;
+    private GameObject activePowerUpInstance;
 
     [Header("Level Buttons (UI List)")]
     [SerializeField] private Button[] levelButtons;
@@ -121,16 +120,9 @@ public class JolenGameManager : MonoBehaviour
             }
         }
 
-        // Timer Logic
         if (isTimerRunning && !isTransitioning && !isPaused && !isTutorialActive && currentLevel > 1)
         {
             currentCountdownTimer -= Time.deltaTime;
-
-            // Kapag umabot na sa 10 segundo o pababa, i-spawn sa random na pwesto sa mapa
-            if (currentCountdownTimer <= 10f && !hasSpawnedTimePowerUp)
-            {
-                SpawnRandomTimePowerUp();
-            }
 
             if (currentCountdownTimer <= 0f)
             {
@@ -150,22 +142,80 @@ public class JolenGameManager : MonoBehaviour
     {
         currentCountdownTimer += seconds;
         UpdateTimerUI();
-        Debug.Log($"Time Bonus Added! Current Time: {currentCountdownTimer}");
+
+        // Kung nakuha ang power-up, burahin agad ang reference para makapag-spawn ulit mamaya
+        if (activePowerUpInstance != null)
+        {
+            Destroy(activePowerUpInstance);
+            activePowerUpInstance = null;
+        }
     }
 
-    private void SpawnRandomTimePowerUp()
+    // Coroutine para mag-spawn tuwing bawat 10 seconds at mawawala pagkalipas ng 8 seconds
+    private IEnumerator PowerUpSpawnLoop()
     {
-        hasSpawnedTimePowerUp = true;
-
-        if (timePowerUpPrefab != null)
+        while (isTimerRunning)
         {
-            // Gumawa ng random X at Z coordinate sa loob ng itinakdang area sa Inspector
-            float randomX = Random.Range(spawnAreaMin.x, spawnAreaMax.x);
-            float randomZ = Random.Range(spawnAreaMin.y, spawnAreaMax.y);
-            Vector3 randomSpawnPos = new Vector3(randomX, spawnHeight, randomZ);
+            // Maghintay ng 10 segundo bago mag-spawn
+            yield return new WaitForSeconds(10f);
 
-            Instantiate(timePowerUpPrefab, randomSpawnPos, Quaternion.identity);
-            Debug.Log($"Random Time Power-Up Spawned at: {randomSpawnPos}");
+            if (!isTimerRunning || isPaused || isTransitioning) continue;
+
+            // Kung may lumang active power-up pa, burahin muna bago mag-spawn ng bago
+            if (activePowerUpInstance != null)
+            {
+                Destroy(activePowerUpInstance);
+                activePowerUpInstance = null;
+            }
+
+            if (timePowerUpPrefab != null)
+            {
+                Vector3 spawnPos;
+
+                if (mapBoundaryTransform != null)
+                {
+                    Collider boundaryCol = mapBoundaryTransform.GetComponent<Collider>();
+                    if (boundaryCol != null)
+                    {
+                        Bounds bounds = boundaryCol.bounds;
+                        float randomX = Random.Range(bounds.min.x + 1.5f, bounds.max.x - 1.5f);
+                        float randomZ = Random.Range(bounds.min.z + 1.5f, bounds.max.z - 1.5f);
+                        spawnPos = new Vector3(randomX, spawnHeight, randomZ);
+                    }
+                    else
+                    {
+                        Vector3 centerPos = mapBoundaryTransform.position;
+                        float randomX = Random.Range(-3.5f, 3.5f);
+                        float randomZ = Random.Range(-3.5f, 3.5f);
+                        spawnPos = new Vector3(centerPos.x + randomX, spawnHeight, centerPos.z + randomZ);
+                    }
+                }
+                else
+                {
+                    spawnPos = new Vector3(0f, spawnHeight, 5f);
+                }
+
+                // I-spawn ang power-up
+                activePowerUpInstance = Instantiate(timePowerUpPrefab, spawnPos, Quaternion.identity);
+                Debug.Log($"Power-Up spawned at: {spawnPos}");
+
+                // Hintayin ang 8 segundo para kusang mawala kung hindi nakuha
+                float elapsed = 0f;
+                while (elapsed < 8f)
+                {
+                    if (activePowerUpInstance == null) break; // Kung sakaling nakuha na ng player
+                    elapsed += Time.deltaTime;
+                    yield return null;
+                }
+
+                // Kung lumipas na ang 8 seconds at hindi pa rin nakukuha, burahin na sa mapa
+                if (activePowerUpInstance != null)
+                {
+                    Destroy(activePowerUpInstance);
+                    activePowerUpInstance = null;
+                    Debug.Log("Power-Up expired and destroyed.");
+                }
+            }
         }
     }
 
@@ -213,7 +263,19 @@ public class JolenGameManager : MonoBehaviour
         activeTargetCount = 0;
         isTransitioning = false;
         currentScore = 0;
-        hasSpawnedTimePowerUp = false;
+
+        // Ihinto ang lumang power-up routine kung meron man
+        if (powerUpSpawnRoutine != null)
+        {
+            StopCoroutine(powerUpSpawnRoutine);
+            powerUpSpawnRoutine = null;
+        }
+
+        if (activePowerUpInstance != null)
+        {
+            Destroy(activePowerUpInstance);
+            activePowerUpInstance = null;
+        }
 
         PlayerPrefs.SetInt("LastActiveLevel", currentLevel);
         PlayerPrefs.Save();
@@ -235,6 +297,9 @@ public class JolenGameManager : MonoBehaviour
         {
             isTimerRunning = true;
             if (timerText != null) timerText.gameObject.SetActive(true);
+
+            // Simulan ang paulit-ulit na pag-spawn ng power-up para sa mga timed levels
+            powerUpSpawnRoutine = StartCoroutine(PowerUpSpawnLoop());
         }
 
         if (targetSpawner != null) targetSpawner.SetupLevel(levelNumber);
@@ -286,6 +351,18 @@ public class JolenGameManager : MonoBehaviour
         AudioListener.pause = false;
         if (SoundManager.Instance != null) SoundManager.Instance.PauseAllSounds(false);
 
+        if (powerUpSpawnRoutine != null)
+        {
+            StopCoroutine(powerUpSpawnRoutine);
+            powerUpSpawnRoutine = null;
+        }
+
+        if (activePowerUpInstance != null)
+        {
+            Destroy(activePowerUpInstance);
+            activePowerUpInstance = null;
+        }
+
         PlayerPrefs.SetInt("IsRetrying", 0);
         PlayerPrefs.Save();
 
@@ -325,6 +402,7 @@ public class JolenGameManager : MonoBehaviour
         if (activeTargetCount <= 0 && !isTransitioning)
         {
             isTimerRunning = false;
+            if (powerUpSpawnRoutine != null) StopCoroutine(powerUpSpawnRoutine);
             StartCoroutine(TriggerSlowMoThenShowWinPanel());
         }
         else if (playerShoot != null)
@@ -339,6 +417,9 @@ public class JolenGameManager : MonoBehaviour
         isTransitioning = true;
         isTimerRunning = false;
         Time.timeScale = 0f;
+        if (powerUpSpawnRoutine != null) StopCoroutine(powerUpSpawnRoutine);
+        if (activePowerUpInstance != null) Destroy(activePowerUpInstance);
+
         if (SoundManager.Instance != null) SoundManager.Instance.PlayFailSound();
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
         Cursor.lockState = CursorLockMode.None;
@@ -363,6 +444,9 @@ public class JolenGameManager : MonoBehaviour
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
+
+        if (powerUpSpawnRoutine != null) StopCoroutine(powerUpSpawnRoutine);
+        if (activePowerUpInstance != null) Destroy(activePowerUpInstance);
 
         int maxLevels = (targetSpawner != null) ? targetSpawner.GetTotalLevelCount() : 5;
         if (currentLevel >= highestUnlockedLevel && currentLevel < maxLevels)

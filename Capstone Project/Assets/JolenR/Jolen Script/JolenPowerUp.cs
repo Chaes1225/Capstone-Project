@@ -3,23 +3,59 @@ using UnityEngine;
 public class JolenPowerUp : MonoBehaviour
 {
     [Header("Power-Up Settings")]
-    [SerializeField] private float timeBonus = 10f;
-    [SerializeField] private int scoreBonus = 50; // Opsyonal na dagdag score kapag nakuha
+    [SerializeField] private float timeBonus = 15f;
+    [SerializeField] private int scoreBonus = 50;
     [SerializeField] private GameObject collectionEffectPrefab;
+    [SerializeField] private float collectionRadius = 1.5f;
 
-    private void OnCollisionEnter(Collision collision)
+    private Transform playerBall;
+    private Shoot playerShootScript;
+
+    private void Start()
     {
-        // Kapag tinamaan ng jolen (Shoot)
-        if (collision.gameObject.CompareTag("Player") || collision.gameObject.GetComponent<Shoot>() != null)
+        // Hanapin ang player ball at ang Shoot script nito
+        GameObject ballObj = GameObject.FindGameObjectWithTag("Player");
+        if (ballObj != null)
         {
-            TriggerPowerUp();
+            playerBall = ballObj.transform;
+            playerShootScript = ballObj.GetComponent<Shoot>();
+        }
+
+        if (playerShootScript == null)
+        {
+            playerShootScript = FindFirstObjectByType<Shoot>();
+            if (playerShootScript != null)
+            {
+                playerBall = playerShootScript.transform;
+            }
+        }
+    }
+
+    private void Update()
+    {
+        if (playerBall != null)
+        {
+            float distance = Vector3.Distance(transform.position, playerBall.position);
+            if (distance <= collectionRadius)
+            {
+                TriggerPowerUp();
+            }
         }
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        // Kung trigger-based ang collider
-        if (other.CompareTag("Player") || other.GetComponent<Shoot>() != null)
+        CheckAndTrigger(other.gameObject);
+    }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        CheckAndTrigger(collision.gameObject);
+    }
+
+    private void CheckAndTrigger(GameObject hitObj)
+    {
+        if (hitObj.GetComponent<Shoot>() != null || hitObj.CompareTag("Player") || hitObj.name.Contains("Jolen") || hitObj.name.Contains("Ball"))
         {
             TriggerPowerUp();
         }
@@ -27,26 +63,32 @@ public class JolenPowerUp : MonoBehaviour
 
     private void TriggerPowerUp()
     {
-        // Tawagin ang GameManager para magdagdag ng oras
+        // 1. Magdagdag ng oras at score sa GameManager
         if (JolenGameManager.Instance != null)
         {
-            JolenGameManager.Instance.AddTime(timeBonus);
+            JolenGameManager.Instance.AddTime(timeBonus); // +15 seconds
             JolenGameManager.Instance.AddScore(scoreBonus);
         }
 
-        // Magpatugtog ng hit/collection sound kung gusto mo
+        // 2. Alisin ang weight penalty / Ibalik sa normal (1x) ang bigat ng bola
+        if (playerShootScript != null)
+        {
+            playerShootScript.ResetWeightPenaltyCompletely();
+            Debug.Log("Weight penalty reset! Bola ay naging normal ulit.");
+        }
+
+        // 3. Tunog at visual effect
         if (SoundManager.Instance != null)
         {
             SoundManager.Instance.PlayHitTargetSound();
         }
 
-        // Mag-spawn ng visual effect kung meron man
         if (collectionEffectPrefab != null)
         {
             Instantiate(collectionEffectPrefab, transform.position, Quaternion.identity);
         }
 
-        // Burahin na ang power-up sa laro pagkatapos makuha
+        // 4. Burahin ang power-up matapos makuha
         Destroy(gameObject);
     }
 }

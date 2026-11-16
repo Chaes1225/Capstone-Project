@@ -20748,9 +20748,8 @@ MonoBehaviour:
   clearTimeText: {fileID: 94762770}
   nextLevelButton: {fileID: 1873832611}
   timePowerUpPrefab: {fileID: 948643815884645221, guid: a413a8f073db4eb49a388a329ea2b121, type: 3}
-  spawnAreaMin: {x: -4, y: 2}
-  spawnAreaMax: {x: 4, y: 10}
-  spawnHeight: 0.5
+  mapBoundaryTransform: {fileID: 1935496098}
+  spawnHeight: -0.207
   levelButtons:
   - {fileID: 964554742}
   - {fileID: 2081373269}
