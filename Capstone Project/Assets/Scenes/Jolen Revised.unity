@@ -5204,10 +5204,9 @@ RectTransform:
   - {fileID: 1508898124}
   - {fileID: 1571424979}
   - {fileID: 1652082896}
-  - {fileID: 1603527374}
-  - {fileID: 1348055294}
   - {fileID: 69425173}
   - {fileID: 1058766249}
+  - {fileID: 1860282432}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -20734,6 +20733,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 082aade6c082c4645b2bef28f6d2e96c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  gameplayHUDParent: {fileID: 1860282431}
   scoreText: {fileID: 56015781}
   roundText: {fileID: 0}
   targetOrderText: {fileID: 0}
@@ -21901,13 +21901,13 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1348055293}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0.70501924, y: 0.70501924, z: 0.70501924}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1171079949}
-  m_Father: {fileID: 263567491}
+  m_Father: {fileID: 1860282432}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -26398,8 +26398,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ead0a58f4e27ba34eb94455ce314f04d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sfxAudioSource: {fileID: 1903033754}
+  sfxAudioSource: {fileID: 0}
   rollingAudioSource: {fileID: 0}
+  bgmAudioSource: {fileID: 0}
   chargeClip: {fileID: 8300000, guid: 0a052abf4b2425346910791804c7161c, type: 3}
   shootClip: {fileID: 8300000, guid: 5c9e34ff7207684449ca2335db8936fa, type: 3}
   hitTargetClip: {fileID: 8300000, guid: b3e739d0fa4781946807cd042be649b3, type: 3}
@@ -26408,6 +26409,7 @@ MonoBehaviour:
   winClip: {fileID: 8300000, guid: cb1a2a01fbd595a42bed0ae482a15a50, type: 3}
   failClip: {fileID: 8300000, guid: f12e1c8b974234c4cbd39e6afeecdb58, type: 3}
   rollingClip: {fileID: 0}
+  backgroundMusicClip: {fileID: 0}
 --- !u!4 &1602706798
 Transform:
   m_ObjectHideFlags: 0
@@ -26460,13 +26462,13 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1603527373}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0.8211743, y: 0.8211743, z: 0.8211743}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 56015780}
-  m_Father: {fileID: 263567491}
+  m_Father: {fileID: 1860282432}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -30143,6 +30145,43 @@ Transform:
   - {fileID: 298493305}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1860282431
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1860282432}
+  m_Layer: 5
+  m_Name: GameUI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1860282432
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1860282431}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1603527374}
+  - {fileID: 1348055294}
+  m_Father: {fileID: 263567491}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1867576160
 GameObject:
   m_ObjectHideFlags: 0
@@ -30638,7 +30677,7 @@ AudioSource:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 661771463}
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 8300000, guid: a12701e1248f7db48b17230771f2d1aa, type: 3}

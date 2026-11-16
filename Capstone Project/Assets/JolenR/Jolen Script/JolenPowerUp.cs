@@ -8,11 +8,35 @@ public class JolenPowerUp : MonoBehaviour
     [SerializeField] private GameObject collectionEffectPrefab;
     [SerializeField] private float collectionRadius = 1.5f;
 
+    [Header("Rotation Settings")]
+    [SerializeField] private float rotationSpeed = 90f;
+
+    [Header("Glowing Emission Settings")]
+    [SerializeField] private Renderer powerUpRenderer; // I-drag dito ang Mesh Renderer ng power-up
+    [SerializeField] private Color glowColor = Color.cyan; // Kulay ng glow
+    [SerializeField] private float minEmissionIntensity = 1f;
+    [SerializeField] private float maxEmissionIntensity = 5f;
+    [SerializeField] private float pulseSpeed = 3f;
+
+    private Material powerUpMaterial;
     private Transform playerBall;
     private Shoot playerShootScript;
 
     private void Start()
     {
+        // Kunin ang material mula sa Renderer para makapag-adjust ng emission
+        if (powerUpRenderer == null)
+        {
+            powerUpRenderer = GetComponentInChildren<Renderer>();
+        }
+
+        if (powerUpRenderer != null)
+        {
+            // Gumamit ng SharedMaterial o instanced material para hindi maapektuhan ang iba
+            powerUpMaterial = powerUpRenderer.material;
+            powerUpMaterial.EnableKeyword("_EMISSION");
+        }
+
         // Hanapin ang player ball at ang Shoot script nito
         GameObject ballObj = GameObject.FindGameObjectWithTag("Player");
         if (ballObj != null)
@@ -33,6 +57,18 @@ public class JolenPowerUp : MonoBehaviour
 
     private void Update()
     {
+        // 1. Ipaikot ang power-up sa Y-axis
+        transform.Rotate(Vector3.up, rotationSpeed * Time.deltaTime, Space.World);
+
+        // 2. I-animate ang Emission Glow (Pulsing effect)
+        if (powerUpMaterial != null)
+        {
+            float emissionFactor = Mathf.Lerp(minEmissionIntensity, maxEmissionIntensity, (Mathf.Sin(Time.time * pulseSpeed) + 1f) / 2f);
+            Color finalGlow = glowColor * Mathf.LinearToGammaSpace(emissionFactor);
+            powerUpMaterial.SetColor("_EmissionColor", finalGlow);
+        }
+
+        // 3. Distance check para sa pagkuha ng power-up
         if (playerBall != null)
         {
             float distance = Vector3.Distance(transform.position, playerBall.position);
@@ -63,18 +99,17 @@ public class JolenPowerUp : MonoBehaviour
 
     private void TriggerPowerUp()
     {
-        // 1. Magdagdag ng oras at score sa GameManager
+        // 1. Magdagdag ng oras at score
         if (JolenGameManager.Instance != null)
         {
-            JolenGameManager.Instance.AddTime(timeBonus); // +15 seconds
+            JolenGameManager.Instance.AddTime(timeBonus);
             JolenGameManager.Instance.AddScore(scoreBonus);
         }
 
-        // 2. Alisin ang weight penalty / Ibalik sa normal (1x) ang bigat ng bola
+        // 2. Alisin ang weight penalty
         if (playerShootScript != null)
         {
             playerShootScript.ResetWeightPenaltyCompletely();
-            Debug.Log("Weight penalty reset! Bola ay naging normal ulit.");
         }
 
         // 3. Tunog at visual effect
@@ -88,7 +123,7 @@ public class JolenPowerUp : MonoBehaviour
             Instantiate(collectionEffectPrefab, transform.position, Quaternion.identity);
         }
 
-        // 4. Burahin ang power-up matapos makuha
+        // 4. Burahin ang power-up
         Destroy(gameObject);
     }
 }

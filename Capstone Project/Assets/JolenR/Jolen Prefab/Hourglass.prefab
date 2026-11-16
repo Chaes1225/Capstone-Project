@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 4421790801165550308}
   - component: {fileID: 5007724082496634895}
   - component: {fileID: 7924313545679481579}
+  - component: {fileID: 7353085427840523037}
   m_Layer: 0
   m_Name: Hourglass
   m_TagString: Untagged
@@ -152,3 +153,22 @@ MonoBehaviour:
   scoreBonus: 50
   collectionEffectPrefab: {fileID: 0}
   collectionRadius: 1.2
+  rotationSpeed: 90
+  powerUpRenderer: {fileID: 5018217699105588553}
+  glowColor: {r: 1, g: 0.938499, b: 0, a: 1}
+  minEmissionIntensity: 1
+  maxEmissionIntensity: 5
+  pulseSpeed: 3
+--- !u!114 &7353085427840523037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 948643815884645221}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3562b1b797509af4da81197807f31783, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  pulseSpeed: 5

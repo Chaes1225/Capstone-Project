@@ -84,6 +84,15 @@ public class SoundManager : MonoBehaviour
             rollingAudioSource.Stop();
         }
 
+        if (scene.name == "PLAZA HUB")
+        {
+            MuteBGM(true);
+        }
+        else
+        {
+            MuteBGM(false);
+        }
+
         AudioListener[] listeners = Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None);
         if (listeners.Length > 1)
         {
@@ -112,18 +121,20 @@ public class SoundManager : MonoBehaviour
         }
     }
 
-    // Direktang I-stop o i-mute ang BGM
     public void MuteBGM(bool isMuted)
     {
         if (bgmAudioSource != null)
         {
             if (isMuted)
             {
-                bgmAudioSource.Stop(); // Pinapatay nang tuluyan ang tugtog sa menu
+                if (bgmAudioSource.isPlaying)
+                {
+                    bgmAudioSource.Stop();
+                }
             }
             else
             {
-                PlayBGM(); // Binubuhay ulit kapag nasa laro na
+                PlayBGM();
             }
         }
     }
@@ -158,7 +169,7 @@ public class SoundManager : MonoBehaviour
         AudioListener.pause = isPaused;
     }
 
-    private void PlaySFX(AudioClip clip)
+    public void PlaySFX(AudioClip clip)
     {
         if (clip != null && sfxAudioSource != null)
         {

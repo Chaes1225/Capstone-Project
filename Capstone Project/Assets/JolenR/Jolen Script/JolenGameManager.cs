@@ -8,6 +8,9 @@ public class JolenGameManager : MonoBehaviour
 {
     public static JolenGameManager Instance { get; private set; }
 
+    [Header("Gameplay HUD / UI to Hide in Menu")]
+    [SerializeField] private GameObject gameplayHUDParent;
+
     [Header("Score & Round UI")]
     [SerializeField] private TextMeshProUGUI scoreText;
     [SerializeField] private TextMeshProUGUI roundText;
@@ -242,7 +245,6 @@ public class JolenGameManager : MonoBehaviour
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
 
-        // I-unmute / I-play ang BGM kapag pumasok na sa level
         if (SoundManager.Instance != null)
         {
             SoundManager.Instance.MuteBGM(false);
@@ -275,6 +277,8 @@ public class JolenGameManager : MonoBehaviour
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
+
+        if (gameplayHUDParent != null) gameplayHUDParent.SetActive(true);
 
         if (playerShoot != null) playerShoot.ResetToOrigin();
 
@@ -341,7 +345,6 @@ public class JolenGameManager : MonoBehaviour
         isTutorialActive = false;
         Time.timeScale = 0f;
 
-        // **I-stop o i-mute ang BGM habang nasa Level Select Menu**
         if (SoundManager.Instance != null)
         {
             SoundManager.Instance.MuteBGM(true);
@@ -361,6 +364,8 @@ public class JolenGameManager : MonoBehaviour
 
         PlayerPrefs.SetInt("IsRetrying", 0);
         PlayerPrefs.Save();
+
+        if (gameplayHUDParent != null) gameplayHUDParent.SetActive(false);
 
         if (playerShoot != null) playerShoot.ResetToOrigin();
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
@@ -390,7 +395,12 @@ public class JolenGameManager : MonoBehaviour
         activeTargetCount--;
         currentRequiredIndex++;
 
-        if (SoundManager.Instance != null) SoundManager.Instance.PlayHitTargetSound();
+        // **Dito tinatawag ang Hit Sound para sa LAHAT ng target na nasisira**
+        if (SoundManager.Instance != null)
+        {
+            SoundManager.Instance.PlayHitTargetSound();
+        }
+
         if (targetOrderUI != null) targetOrderUI.UpdateActiveHighlight(currentRequiredIndex);
         if (targetSpawner != null) targetSpawner.UpdateWorldTargetIndicator(currentRequiredIndex);
 
