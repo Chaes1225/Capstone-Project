@@ -36,11 +36,13 @@ public class Bullet : MonoBehaviour
             if (armor != null && !armor.CanBreak(Mass))
             {
                 armor.OnBlocked(collision.contacts[0].point, Mass);
+                TiradorSfx.PlayArmorClang(collision.contacts[0].point);
                 StartCoroutine(BounceCount());
                 return;
             }
 
             Vector3 impactPoint = collision.contacts[0].point;
+            TiradorSfx.PlayTargetBreak(impactPoint);
             if (particlePrefab != null)
             {
                 GameObject.Instantiate(particlePrefab, impactPoint, Quaternion.identity);
@@ -63,6 +65,7 @@ public class Bullet : MonoBehaviour
         }
         else
         {
+            TiradorSfx.PlayRockHit(collision.contacts[0].point, collision.relativeVelocity.magnitude);
             StartCoroutine(BounceCount());
         }
     }

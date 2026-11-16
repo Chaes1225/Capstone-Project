@@ -62,6 +62,10 @@ public class QuestManager : MonoBehaviour
     public int oneHitClearsNeeded = 3;   // Para sa Quest 8
     public int levelsForQuest7 = 5;      // Level 1 hanggang ito
 
+    [Header("Pag-save ng Progress")]
+    [Tooltip("OFF (walang check) = magsisimula sa wala ang bawat pagbukas o pag-Play ng laro. ON = maaalala ang progress kahit isara ang laro.")]
+    public bool saveProgress = false;
+
     public event Action<Quest> OnQuestCompleted;
     public event Action<TsinelasType> OnTsinelasUnlocked;
     public event Action OnStateChanged;
@@ -86,6 +90,10 @@ public class QuestManager : MonoBehaviour
         }
         Instance = this;
         DontDestroyOnLoad(gameObject);
+
+        // Kapag hindi naka-save ang progress, burahin ito sa bawat simula ng laro
+        if (!saveProgress) ClearSavedProgress();
+
         LoadAll();
     }
 
@@ -223,6 +231,23 @@ public class QuestManager : MonoBehaviour
         equippedIndex = PlayerPrefs.GetInt(KeyEquipped, 0);
         if (!IsTsinelasUnlocked(equippedIndex)) equippedIndex = 0;
     }
+
+    // Binubura ang naka-save na progress (walang event, ginagamit bago mag-load)
+    void ClearSavedProgress()
+    {
+        foreach (var q in quests) PlayerPrefs.DeleteKey(KeyQuest + q.id);
+        PlayerPrefs.DeleteKey(KeyLevels);
+        PlayerPrefs.DeleteKey(KeyOneHit);
+        PlayerPrefs.DeleteKey(KeyEquipped);
+        PlayerPrefs.Save();
+    }
+
+    // Para sa testing: right click sa component > Test: Manalo ...
+    [ContextMenu("Test: Manalo sa Level 1 gamit ang 3 tsinelas (Quest 1 at 2)")]
+    public void TestWinLevel1With3() { OnLevelWon(0, 3); }
+
+    [ContextMenu("Test: Manalo sa Level 1 gamit ang 1 tsinelas (Quest 1, 4, 6)")]
+    public void TestWinLevel1With1() { OnLevelWon(0, 1); }
 
     // Para sa testing: right click sa component > Unlock All (Testing)
     [ContextMenu("Unlock All (Testing)")]

@@ -39,6 +39,8 @@ public class PlayerShoot : MonoBehaviour
     [SerializeField] private int trajectoryPointCount = 30;
     [SerializeField] private float timeBetweenPoints = 0.05f;
     [SerializeField] private LayerMask trajectoryCollisionMask;
+    [Tooltip("Normal shots: the guide line is always this long (meters), for every bullet weight, so heavy and light bullets get the same help. The full, accurate line with bounce only shows while the Trajectory Beam power-up is active.")]
+    [SerializeField] private float guideLineLength = 3f;
 
     [Header("Inventory")]
     [Tooltip("Max rocks the player can carry. Keep this equal to how many icons fit in the ammo HUD panel.")]
@@ -155,6 +157,24 @@ public class PlayerShoot : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Empties the slingshot completely: every rock in the inventory AND every icon in the ammo panel.
+    /// Called by the game manager when a level starts, ends or is left, so no ammo carries over to the next level.
+    /// </summary>
+    public void ClearAmmo()
+    {
+        CancelCharge();
+        ammoInventory.Clear();
+        selectedIndex = 0;
+
+        if (AmmoHUDManager.Instance != null)
+        {
+            AmmoHUDManager.Instance.ClearAllIcons();
+        }
+
+        SyncAmmoState();
+    }
+
     /// <summary>Selects the rock in this slot (0 = top of the ammo panel) as the next one to fire.</summary>
     public void SelectSlot(int index)
     {
@@ -210,11 +230,17 @@ public class PlayerShoot : MonoBehaviour
         }
     }
 
-    private void CancelCharge()
+    private void CancelCharge(bool playSound = false)
     {
-        if (!isCharging) return;
+        if (!isCharging)
+        {
+            TiradorSfx.StopDraw();
+            return;
+        }
 
         isCharging = false;
+        if (playSound) TiradorSfx.PlayCancel();
+        else TiradorSfx.StopDraw();
         if (forceBar != null) forceBar.gameObject.SetActive(false);
         if (trajectoryLine != null) trajectoryLine.enabled = false;
     }
@@ -228,7 +254,13 @@ public class PlayerShoot : MonoBehaviour
             return;
         }
 
-        if (ammoCount <= 0 || currentAmmo == null) return;
+        if (ammoCount <= 0 || currentAmmo == null)
+        {
+            // Nothing to shoot: no aim, no stretch sound, no shot sound.
+            if (isCharging) CancelCharge();
+            else TiradorSfx.StopDraw();
+            return;
+        }
 
         HandleRockSelection();
         if (currentAmmo == null) return;
@@ -260,6 +292,15 @@ public class PlayerShoot : MonoBehaviour
             }
 
             if (trajectoryLine != null) trajectoryLine.enabled = true;
+
+            TiradorSfx.PlayDraw();
+        }
+
+        // Right click while pulling back = cancel the shot (the rock is kept)
+        if (isCharging && Input.GetMouseButtonDown(1))
+        {
+            CancelCharge(true);
+            return;
         }
 
         if (Input.GetMouseButton(0) && isCharging)
@@ -275,6 +316,7 @@ public class PlayerShoot : MonoBehaviour
             if (forceBar != null) forceBar.value = currentForce;
 
             DrawTrajectory(currentForce);
+            TiradorSfx.UpdateDraw(fillPercentage);
         }
 
         if (Input.GetMouseButtonUp(0) && isCharging)
@@ -329,6 +371,62 @@ public class PlayerShoot : MonoBehaviour
     }
 
     private void DrawTrajectory(float forceToApply)
+    {
+        if (trajectoryLine == null || currentAmmo == null) return;
+
+        if (isTrajectoryBeamActive) DrawFullTrajectory(forceToApply);
+        else DrawGuideTrajectory(forceToApply);
+    }
+
+    // Normal shots: a short guide of fixed length that follows the real path but never shows where the bullet lands.
+    private void DrawGuideTrajectory(float forceToApply)
+    {
+        Vector3 startPosition = firePoint.position;
+        Vector3 forceVector = (firePoint.forward * forceToApply) + (firePoint.up * upwardArc);
+        Vector3 initialVelocity = forceVector / currentAmmo.mass;
+
+        float step = Mathf.Max(0.01f, timeBetweenPoints * 0.5f);
+        float remaining = Mathf.Max(0.5f, guideLineLength);
+
+        guidePoints.Clear();
+        guidePoints.Add(startPosition);
+        Vector3 prev = startPosition;
+
+        for (int i = 1; i <= 200 && remaining > 0f; i++)
+        {
+            float t = i * step;
+            Vector3 cur = startPosition + (initialVelocity * t) + (Physics.gravity * 0.5f * t * t);
+
+            Vector3 seg = cur - prev;
+            float len = seg.magnitude;
+            if (len < 0.0001f) continue;
+
+            // Stop at a surface so the line never goes through walls.
+            if (Physics.Raycast(prev, seg / len, out RaycastHit hit, len, trajectoryCollisionMask))
+            {
+                guidePoints.Add(hit.point);
+                break;
+            }
+
+            if (len >= remaining)
+            {
+                guidePoints.Add(prev + (seg / len) * remaining);
+                break;
+            }
+
+            guidePoints.Add(cur);
+            remaining -= len;
+            prev = cur;
+        }
+
+        trajectoryLine.positionCount = guidePoints.Count;
+        for (int i = 0; i < guidePoints.Count; i++) trajectoryLine.SetPosition(i, guidePoints[i]);
+    }
+
+    private readonly System.Collections.Generic.List<Vector3> guidePoints = new System.Collections.Generic.List<Vector3>();
+
+    // Trajectory Beam power-up: the full accurate line with the ricochet.
+    private void DrawFullTrajectory(float forceToApply)
     {
         if (trajectoryLine == null || currentAmmo == null) return;
 
@@ -398,7 +496,13 @@ public class PlayerShoot : MonoBehaviour
 
     private void Shoot(float forceToApply)
     {
-        if (currentAmmo == null || ammoInventory.Count == 0) return;
+        if (currentAmmo == null || ammoInventory.Count == 0)
+        {
+            TiradorSfx.StopDraw();
+            return;
+        }
+
+        TiradorSfx.PlayShot(Mathf.InverseLerp(minForce, maxForce, forceToApply), isScattershotActive);
 
         if (isScattershotActive)
         {

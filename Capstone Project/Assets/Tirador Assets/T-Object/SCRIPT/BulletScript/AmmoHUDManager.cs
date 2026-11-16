@@ -106,6 +106,17 @@ public class AmmoHUDManager : MonoBehaviour
         ApplySelection();
     }
 
+    /// <summary>Removes every icon from the panel (used when the player's ammo is reset between levels).</summary>
+    public void ClearAllIcons()
+    {
+        for (int i = 0; i < spawnedIcons.Count; i++)
+        {
+            if (spawnedIcons[i] != null) Destroy(spawnedIcons[i]);
+        }
+        spawnedIcons.Clear();
+        selectedIndex = 0;
+    }
+
     /// <summary>Highlights the icon at this slot. Pass -1 for no selection.</summary>
     public void SetSelectedIndex(int index)
     {

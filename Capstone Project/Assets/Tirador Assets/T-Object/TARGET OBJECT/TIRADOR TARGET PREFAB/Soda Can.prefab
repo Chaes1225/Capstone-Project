@@ -15,6 +15,8 @@ GameObject:
   - component: {fileID: 7853840062139806952}
   - component: {fileID: -1954235810536554524}
   - component: {fileID: 6599055865557007673}
+  - component: {fileID: 5850668243579178640}
+  - component: {fileID: -2788343089899462210}
   m_Layer: 0
   m_Name: Soda Can
   m_TagString: Target
@@ -162,3 +164,55 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   extraHeightOffset: 0
+  centerHorizontally: 1
+--- !u!114 &5850668243579178640
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4781896613704335447}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d03735efdbcf1c84098b822da6cfc9f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  outlineShader: {fileID: 4800000, guid: f391f59c2aceb4149b5e5be10c4f3fb1, type: 3}
+  outlineColor: {r: 1, g: 0.7939718, b: 0.07843137, a: 1}
+  glowIntensity: 3
+  outlineWidth: 5
+  showHalo: 0
+  haloWidth: 10
+  haloAlpha: 0.5
+  pulseSpeed: 3
+  pulseAmount: 0.35
+  edgeSmoothing: 0.8
+--- !u!114 &-2788343089899462210
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4781896613704335447}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b173af301f815e45b69c58e65ec00f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  markerColor: {r: 1, g: 0.1490196, b: 0.15373151, a: 1}
+  armoredColor: {r: 0.45, g: 0.75, b: 1, a: 1}
+  showArrow: 0
+  heightAboveTarget: 0.5
+  bobHeight: 0.25
+  bobSpeed: 3
+  arrowSize: 0.7
+  screenSizeFactor: 0.05
+  maxDistanceScale: 5
+  showOutline: 1
+  outlineColor: {r: 1, g: 0.96911144, b: 0, a: 1}
+  outlineWidth: 0.03
+  outlineBlinkSpeed: 4
+  outlineMinAlpha: 0.05
+  spawnPingSeconds: 2.5
+  spawnSound: {fileID: 0}
+  visibleThroughWalls: 0

@@ -38,8 +38,29 @@ public class PlayerThrow : MonoBehaviour
 
     [Header("Environment")]
     public Vector3 windForce = new Vector3(0f, 0, 0);
+
+    [System.Serializable]
+    public class WindRange
+    {
+        public float min = 1f;   // Pinakamahina (m/s)
+        public float max = 2f;   // Pinakamalakas (m/s)
+    }
+
+    [Header("Hangin kada Level: RANDOM sa bawat simula ng level, pero isang direksyon lang habang nilalaro")]
+    [Tooltip("Element 0 = Level 1, Element 1 = Level 2, ... Pipili ng random na lakas sa pagitan ng Min at Max.")]
+    public WindRange[] levelWind =
+    {
+        new WindRange { min = 1f, max = 2f },    // Level 1
+        new WindRange { min = 2f, max = 4f },    // Level 2
+        new WindRange { min = 4f, max = 6f },    // Level 3
+        new WindRange { min = 6f, max = 8f },    // Level 4
+        new WindRange { min = 8f, max = 10f },   // Level 5
+        new WindRange { min = 9f, max = 12f },   // Level 6
+    };
+
+    [Tooltip("Kung naka-check, random din kung papuntang kanan o kaliwa ang hangin sa bawat simula ng level.")]
+    public bool randomDirection = true;
     private bool isThrown = false;
-    private Coroutine dynamicWindCoroutine;
 
     [Header("Game Flow")]
     public GameManager gameManager;
@@ -66,7 +87,7 @@ public class PlayerThrow : MonoBehaviour
     {
         get
         {
-            int total = (gameManager != null && gameManager.currentLevelIndex == 5) ? 1 : maxTsinelas;
+            int total = maxTsinelas;
             return total - tsinelasLeft;
         }
     }
@@ -92,7 +113,7 @@ public class PlayerThrow : MonoBehaviour
 
     void Update()
     {
-        if (isThrown || QuestUI.IsOpen) return;
+        if (isThrown || QuestUI.IsOpen || LevelSelectUI.IsOpen) return;
 
         if (allowA && Input.GetKey(KeyCode.A)) transform.Rotate(0, -45f * Time.deltaTime, 0);
         if (allowD && Input.GetKey(KeyCode.D)) transform.Rotate(0, 45f * Time.deltaTime, 0);
@@ -120,7 +141,7 @@ public class PlayerThrow : MonoBehaviour
         if (angleText != null) angleText.text = Mathf.RoundToInt(throwAngle).ToString() + "°";
 
         if (tsinelasTextUI != null && gameManager != null)
-            tsinelasTextUI.text = "Tsinelas: " + tsinelasLeft + " / " + (gameManager.currentLevelIndex == 5 ? 1 : maxTsinelas);
+            tsinelasTextUI.text = "Tsinelas: " + tsinelasLeft + " / " + maxTsinelas;
 
         if (Input.GetKeyUp(KeyCode.Space) && isCharging)
         {
@@ -205,7 +226,14 @@ public class PlayerThrow : MonoBehaviour
         speedMultiplier = t.speedMultiplier;
         windMultiplier = t.windMultiplier;
 
-        bool hasModels = tsinelasModels != null && tsinelasModels.Length > 0;
+        bool hasModels = false;
+        if (tsinelasModels != null)
+        {
+            foreach (var m in tsinelasModels)
+            {
+                if (m != null) { hasModels = true; break; }
+            }
+        }
 
         // Palitan ang mismong model na hawak
         if (hasModels)
@@ -240,7 +268,7 @@ public class PlayerThrow : MonoBehaviour
         allowCharge = true;
         allowThrow = true;
 
-        tsinelasLeft = (gameManager.currentLevelIndex == 5) ? 1 : maxTsinelas;
+        tsinelasLeft = maxTsinelas;
 
         tsinelasRb.isKinematic = true;
         tsinelasRb.velocity = Vector3.zero;
@@ -253,46 +281,28 @@ public class PlayerThrow : MonoBehaviour
         currentPower = 0f;
         isThrown = false;
 
-        if (dynamicWindCoroutine != null) StopCoroutine(dynamicWindCoroutine);
-
-        if (gameManager != null && gameManager.currentLevelIndex == 5)
-        {
-            dynamicWindCoroutine = StartCoroutine(DynamicWindRoutine());
-        }
-        else
-        {
-            RandomizeWind();
-        }
-
+        ApplyLevelWind();
         ApplyTsinelasStats();
     }
 
-    void RandomizeWind()
+    // Isang hangin lang kada level. Pareho ang direksyon at lakas sa lahat ng tsinelas ng level.
+    void ApplyLevelWind()
     {
-        int level = gameManager.currentLevelIndex;
-        float randomLakas = 0f;
+        float wind = 0f;
 
-        if (level == 0) randomLakas = Random.Range(1f, 3f);
-        else if (level == 1) randomLakas = Random.Range(3f, 6f);
-        else if (level == 2) randomLakas = Random.Range(6f, 10f);
-        else if (level == 3) randomLakas = Random.Range(10f, 15f);
-        else if (level == 4) randomLakas = Random.Range(15f, 20f);
-        else if (level == 5) randomLakas = Random.Range(20f, 30f);
-        else randomLakas = Random.Range(1f, 5f);
-
-        if (Random.value > 0.5f) randomLakas = -randomLakas;
-
-        windForce = new Vector3(randomLakas, 0, 0);
-        UpdateWindUI();
-    }
-
-    IEnumerator DynamicWindRoutine()
-    {
-        while (true)
+        if (levelWind != null && levelWind.Length > 0 && gameManager != null)
         {
-            RandomizeWind();
-            yield return new WaitForSeconds(3f);
+            int level = Mathf.Clamp(gameManager.currentLevelIndex, 0, levelWind.Length - 1);
+            WindRange range = levelWind[level];
+
+            wind = Random.Range(Mathf.Min(range.min, range.max), Mathf.Max(range.min, range.max));
+            wind = Mathf.Round(wind * 10f) / 10f;   // isang decimal lang, mas malinis sa UI
+
+            if (randomDirection && Random.value > 0.5f) wind = -wind;
         }
+
+        windForce = new Vector3(wind, 0, 0);
+        UpdateWindUI();
     }
 
     void UpdateWindUI()

@@ -58,6 +58,10 @@ public class TargetArmor : MonoBehaviour
         {
             AudioSource.PlayClipAtPoint(blockedSound, hitPoint);
         }
+        else
+        {
+            TiradorSfx.PlayArmorClang(hitPoint);
+        }
 
         if (Time.unscaledTime < nextMessageTime) return;
         nextMessageTime = Time.unscaledTime + messageCooldown;
