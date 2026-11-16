@@ -73,7 +73,6 @@ public class JolenGameManager : MonoBehaviour
 
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
-        AudioListener.pause = false;
 
         highestUnlockedLevel = PlayerPrefs.GetInt("HighestUnlockedLevel", 1);
 
@@ -85,8 +84,6 @@ public class JolenGameManager : MonoBehaviour
 
     private void Start()
     {
-        AudioListener.pause = false;
-
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
@@ -143,7 +140,6 @@ public class JolenGameManager : MonoBehaviour
         currentCountdownTimer += seconds;
         UpdateTimerUI();
 
-        // Kung nakuha ang power-up, burahin agad ang reference para makapag-spawn ulit mamaya
         if (activePowerUpInstance != null)
         {
             Destroy(activePowerUpInstance);
@@ -151,17 +147,14 @@ public class JolenGameManager : MonoBehaviour
         }
     }
 
-    // Coroutine para mag-spawn tuwing bawat 10 seconds at mawawala pagkalipas ng 8 seconds
     private IEnumerator PowerUpSpawnLoop()
     {
         while (isTimerRunning)
         {
-            // Maghintay ng 10 segundo bago mag-spawn
             yield return new WaitForSeconds(10f);
 
             if (!isTimerRunning || isPaused || isTransitioning) continue;
 
-            // Kung may lumang active power-up pa, burahin muna bago mag-spawn ng bago
             if (activePowerUpInstance != null)
             {
                 Destroy(activePowerUpInstance);
@@ -195,25 +188,20 @@ public class JolenGameManager : MonoBehaviour
                     spawnPos = new Vector3(0f, spawnHeight, 5f);
                 }
 
-                // I-spawn ang power-up
                 activePowerUpInstance = Instantiate(timePowerUpPrefab, spawnPos, Quaternion.identity);
-                Debug.Log($"Power-Up spawned at: {spawnPos}");
 
-                // Hintayin ang 8 segundo para kusang mawala kung hindi nakuha
                 float elapsed = 0f;
                 while (elapsed < 8f)
                 {
-                    if (activePowerUpInstance == null) break; // Kung sakaling nakuha na ng player
+                    if (activePowerUpInstance == null) break;
                     elapsed += Time.deltaTime;
                     yield return null;
                 }
 
-                // Kung lumipas na ang 8 seconds at hindi pa rin nakukuha, burahin na sa mapa
                 if (activePowerUpInstance != null)
                 {
                     Destroy(activePowerUpInstance);
                     activePowerUpInstance = null;
-                    Debug.Log("Power-Up expired and destroyed.");
                 }
             }
         }
@@ -243,8 +231,7 @@ public class JolenGameManager : MonoBehaviour
     public void LoadPlazaHub()
     {
         Time.timeScale = 1.0f;
-        AudioListener.pause = false;
-        if (SoundManager.Instance != null) SoundManager.Instance.PauseAllSounds(false);
+        if (SoundManager.Instance != null) SoundManager.Instance.MuteBGM(false);
         SceneManager.LoadScene("PLAZA HUB");
     }
 
@@ -254,8 +241,13 @@ public class JolenGameManager : MonoBehaviour
 
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
-        AudioListener.pause = false;
-        if (SoundManager.Instance != null) SoundManager.Instance.PauseAllSounds(false);
+
+        // I-unmute / I-play ang BGM kapag pumasok na sa level
+        if (SoundManager.Instance != null)
+        {
+            SoundManager.Instance.MuteBGM(false);
+            SoundManager.Instance.PauseAllSounds(false);
+        }
 
         isPaused = false;
         currentLevel = levelNumber;
@@ -264,7 +256,6 @@ public class JolenGameManager : MonoBehaviour
         isTransitioning = false;
         currentScore = 0;
 
-        // Ihinto ang lumang power-up routine kung meron man
         if (powerUpSpawnRoutine != null)
         {
             StopCoroutine(powerUpSpawnRoutine);
@@ -297,8 +288,6 @@ public class JolenGameManager : MonoBehaviour
         {
             isTimerRunning = true;
             if (timerText != null) timerText.gameObject.SetActive(true);
-
-            // Simulan ang paulit-ulit na pag-spawn ng power-up para sa mga timed levels
             powerUpSpawnRoutine = StartCoroutine(PowerUpSpawnLoop());
         }
 
@@ -325,8 +314,11 @@ public class JolenGameManager : MonoBehaviour
     {
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
-        AudioListener.pause = false;
-        if (SoundManager.Instance != null) SoundManager.Instance.PauseAllSounds(false);
+        if (SoundManager.Instance != null)
+        {
+            SoundManager.Instance.MuteBGM(false);
+            SoundManager.Instance.PauseAllSounds(false);
+        }
 
         PlayerPrefs.SetInt("IsRetrying", 1);
         PlayerPrefs.SetInt("LastActiveLevel", currentLevel);
@@ -348,8 +340,12 @@ public class JolenGameManager : MonoBehaviour
         isTimerRunning = false;
         isTutorialActive = false;
         Time.timeScale = 0f;
-        AudioListener.pause = false;
-        if (SoundManager.Instance != null) SoundManager.Instance.PauseAllSounds(false);
+
+        // **I-stop o i-mute ang BGM habang nasa Level Select Menu**
+        if (SoundManager.Instance != null)
+        {
+            SoundManager.Instance.MuteBGM(true);
+        }
 
         if (powerUpSpawnRoutine != null)
         {
@@ -370,6 +366,7 @@ public class JolenGameManager : MonoBehaviour
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
+        if (tutorialOverlayPanel != null) tutorialOverlayPanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(true);
 
         UpdateLevelButtonsState();

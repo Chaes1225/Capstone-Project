@@ -8,6 +8,7 @@ public class SoundManager : MonoBehaviour
     [Header("Audio Sources")]
     [SerializeField] private AudioSource sfxAudioSource;
     [SerializeField] private AudioSource rollingAudioSource;
+    [SerializeField] private AudioSource bgmAudioSource;
 
     [Header("SFX Clips")]
     [SerializeField] private AudioClip chargeClip;
@@ -18,6 +19,9 @@ public class SoundManager : MonoBehaviour
     [SerializeField] private AudioClip winClip;
     [SerializeField] private AudioClip failClip;
     [SerializeField] private AudioClip rollingClip;
+
+    [Header("BGM Clip")]
+    [SerializeField] private AudioClip backgroundMusicClip;
 
     private void Awake()
     {
@@ -43,6 +47,16 @@ public class SoundManager : MonoBehaviour
             rollingAudioSource = gameObject.AddComponent<AudioSource>();
             rollingAudioSource.loop = true;
         }
+
+        if (bgmAudioSource == null)
+        {
+            GameObject bgmObj = new GameObject("BGM_Source");
+            bgmObj.transform.SetParent(transform);
+            bgmAudioSource = bgmObj.AddComponent<AudioSource>();
+            bgmAudioSource.loop = true;
+        }
+
+        PlayBGM();
     }
 
     private void OnEnable()
@@ -55,10 +69,8 @@ public class SoundManager : MonoBehaviour
         SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
-    // Nire-refresh nito ang audio components sa bawat paglipat o pag-retry ng level
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        AudioListener.pause = false;
         Time.timeScale = 1.0f;
 
         if (sfxAudioSource != null)
@@ -72,7 +84,6 @@ public class SoundManager : MonoBehaviour
             rollingAudioSource.Stop();
         }
 
-        // Siguraduhing iisang AudioListener lang ang aktibo sa buong laro para hindi ma-mute
         AudioListener[] listeners = Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None);
         if (listeners.Length > 1)
         {
@@ -82,6 +93,37 @@ public class SoundManager : MonoBehaviour
                 {
                     listeners[i].enabled = false;
                 }
+            }
+        }
+    }
+
+    public void PlayBGM()
+    {
+        if (backgroundMusicClip != null && bgmAudioSource != null)
+        {
+            if (bgmAudioSource.clip != backgroundMusicClip)
+            {
+                bgmAudioSource.clip = backgroundMusicClip;
+            }
+            if (!bgmAudioSource.isPlaying)
+            {
+                bgmAudioSource.Play();
+            }
+        }
+    }
+
+    // Direktang I-stop o i-mute ang BGM
+    public void MuteBGM(bool isMuted)
+    {
+        if (bgmAudioSource != null)
+        {
+            if (isMuted)
+            {
+                bgmAudioSource.Stop(); // Pinapatay nang tuluyan ang tugtog sa menu
+            }
+            else
+            {
+                PlayBGM(); // Binubuhay ulit kapag nasa laro na
             }
         }
     }
