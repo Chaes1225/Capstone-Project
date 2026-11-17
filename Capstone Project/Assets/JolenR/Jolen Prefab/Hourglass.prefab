@@ -151,14 +151,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   timeBonus: 15
   scoreBonus: 50
-  collectionEffectPrefab: {fileID: 0}
+  collectionEffectPrefab: {fileID: 5880797563127281583, guid: 265d3a5ba69981a4698ceabcedf368b0, type: 3}
   collectionRadius: 1.2
   rotationSpeed: 90
   powerUpRenderer: {fileID: 5018217699105588553}
   glowColor: {r: 1, g: 0.938499, b: 0, a: 1}
   minEmissionIntensity: 1
   maxEmissionIntensity: 5
-  pulseSpeed: 3
+  pulseSpeed: 3.77
 --- !u!114 &7353085427840523037
 MonoBehaviour:
   m_ObjectHideFlags: 0

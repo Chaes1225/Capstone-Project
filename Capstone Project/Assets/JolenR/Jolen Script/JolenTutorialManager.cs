@@ -25,6 +25,7 @@ public class JolenTutorialManager : MonoBehaviour
     private bool isTutorialCompleted = false;
 
     public int CurrentStep => currentStep;
+    public bool IsTutorialCompleted => isTutorialCompleted;
 
     private void Awake()
     {
@@ -38,6 +39,7 @@ public class JolenTutorialManager : MonoBehaviour
 
     private void Start()
     {
+        // Siguraduhing nakatago sa simula maliban na lang kung binuksan sa Level 1
         if (tutorialCanvas != null)
         {
             tutorialCanvas.SetActive(false);
@@ -46,6 +48,8 @@ public class JolenTutorialManager : MonoBehaviour
 
     public void OpenTutorialPanel()
     {
+        if (isTutorialCompleted) return;
+
         if (tutorialCanvas != null)
         {
             tutorialCanvas.SetActive(true);
@@ -75,6 +79,10 @@ public class JolenTutorialManager : MonoBehaviour
             {
                 ShowStep(currentStep);
             }
+            else
+            {
+                CompleteTutorial();
+            }
         }
     }
 
@@ -82,9 +90,15 @@ public class JolenTutorialManager : MonoBehaviour
     {
         if (isTutorialCompleted) return;
 
+        // Kapag natamaan na ang huling target o umabot sa dulo, tapusin agad ang tutorial
         if (currentStep >= tutorialSteps.Length - 1)
         {
             CompleteTutorial();
+        }
+        else
+        {
+            // Kung may kulang pang step bago ang huling target, i-advance ito
+            TryAdvanceStep(currentStep);
         }
     }
 
@@ -93,11 +107,12 @@ public class JolenTutorialManager : MonoBehaviour
         if (isTutorialCompleted) return;
         isTutorialCompleted = true;
 
+        // **Awtomatikong isinasara at pinapatay ang tutorial panel dito**
         if (tutorialCanvas != null)
         {
             tutorialCanvas.SetActive(false);
         }
 
-        Debug.Log("Tutorial completed!");
+        Debug.Log("Tutorial completed and panel closed successfully!");
     }
 }

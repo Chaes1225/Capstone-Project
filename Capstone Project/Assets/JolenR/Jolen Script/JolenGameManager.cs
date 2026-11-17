@@ -11,6 +11,9 @@ public class JolenGameManager : MonoBehaviour
     [Header("Gameplay HUD / UI to Hide in Menu")]
     [SerializeField] private GameObject gameplayHUDParent;
 
+    [Header("Hit Effects")]
+    [SerializeField] private GameObject targetHitEffectPrefab;
+
     [Header("Score & Round UI")]
     [SerializeField] private TextMeshProUGUI scoreText;
     [SerializeField] private TextMeshProUGUI roundText;
@@ -22,7 +25,6 @@ public class JolenGameManager : MonoBehaviour
     [SerializeField] private GameObject gameOverPanel;
     [SerializeField] private GameObject pausePanel;
     [SerializeField] private GameObject levelSelectPanel;
-    [SerializeField] private GameObject tutorialOverlayPanel;
 
     [Header("Win Panel UI & Buttons")]
     [SerializeField] private TextMeshProUGUI winTitleText;
@@ -38,7 +40,7 @@ public class JolenGameManager : MonoBehaviour
     [Header("Recurring Power-Up Settings")]
     [SerializeField] private GameObject timePowerUpPrefab;
     [SerializeField] private Transform mapBoundaryTransform;
-    [SerializeField] private float spawnHeight = 0.5f;
+    [SerializeField] private float spawnHeight = 1.5f;
     private Coroutine powerUpSpawnRoutine;
     private GameObject activePowerUpInstance;
 
@@ -62,7 +64,6 @@ public class JolenGameManager : MonoBehaviour
     private int currentRequiredIndex = 1;
     private bool isTransitioning = false;
     private bool isPaused = false;
-    private bool isTutorialActive = false;
 
     private void Awake()
     {
@@ -113,6 +114,8 @@ public class JolenGameManager : MonoBehaviour
                                (winLevelPanel != null && winLevelPanel.activeInHierarchy) ||
                                (gameOverPanel != null && gameOverPanel.activeInHierarchy);
 
+            bool isTutorialActive = (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialCompleted == false && currentLevel == 1);
+
             if (!isMainUIOpen && !isTransitioning && !isTutorialActive)
             {
                 if (isPaused) ResumeGame();
@@ -120,7 +123,7 @@ public class JolenGameManager : MonoBehaviour
             }
         }
 
-        if (isTimerRunning && !isTransitioning && !isPaused && !isTutorialActive && currentLevel > 1)
+        if (isTimerRunning && !isTransitioning && !isPaused && currentLevel > 1)
         {
             currentCountdownTimer -= Time.deltaTime;
 
@@ -212,7 +215,8 @@ public class JolenGameManager : MonoBehaviour
 
     public void PauseGame()
     {
-        if (isTutorialActive) return;
+        if (currentLevel == 1 && JolenTutorialManager.Instance != null && !JolenTutorialManager.Instance.IsTutorialCompleted) return;
+
         isPaused = true;
         Time.timeScale = 0f;
         if (SoundManager.Instance != null) SoundManager.Instance.PauseAllSounds(true);
@@ -280,13 +284,16 @@ public class JolenGameManager : MonoBehaviour
 
         if (gameplayHUDParent != null) gameplayHUDParent.SetActive(true);
 
-        if (playerShoot != null) playerShoot.ResetToOrigin();
-
         if (currentLevel == 1)
         {
             isTimerRunning = false;
-            if (tutorialOverlayPanel != null) tutorialOverlayPanel.SetActive(false);
             if (timerText != null) timerText.gameObject.SetActive(false);
+
+            // Awtomatikong binubuksan ang Tutorial Manager sa Level 1
+            if (JolenTutorialManager.Instance != null)
+            {
+                JolenTutorialManager.Instance.OpenTutorialPanel();
+            }
         }
         else
         {
@@ -294,6 +301,8 @@ public class JolenGameManager : MonoBehaviour
             if (timerText != null) timerText.gameObject.SetActive(true);
             powerUpSpawnRoutine = StartCoroutine(PowerUpSpawnLoop());
         }
+
+        if (playerShoot != null) playerShoot.ResetToOrigin();
 
         if (targetSpawner != null) targetSpawner.SetupLevel(levelNumber);
 
@@ -342,7 +351,6 @@ public class JolenGameManager : MonoBehaviour
     {
         isPaused = false;
         isTimerRunning = false;
-        isTutorialActive = false;
         Time.timeScale = 0f;
 
         if (SoundManager.Instance != null)
@@ -371,7 +379,6 @@ public class JolenGameManager : MonoBehaviour
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
-        if (tutorialOverlayPanel != null) tutorialOverlayPanel.SetActive(false);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(true);
 
         UpdateLevelButtonsState();
@@ -389,16 +396,26 @@ public class JolenGameManager : MonoBehaviour
         UpdateScoreUI();
     }
 
-    public void TargetDestroyed(int points)
+    public void TargetDestroyed(int points, Vector3 hitPosition)
     {
         currentScore += points;
         activeTargetCount--;
         currentRequiredIndex++;
 
-        // **Dito tinatawag ang Hit Sound para sa LAHAT ng target na nasisira**
+        // Notification para sa Tutorial Manager kapag nasa Level 1
+        if (currentLevel == 1 && JolenTutorialManager.Instance != null)
+        {
+            JolenTutorialManager.Instance.NotifyTargetHitInTutorial();
+        }
+
         if (SoundManager.Instance != null)
         {
             SoundManager.Instance.PlayHitTargetSound();
+        }
+
+        if (targetHitEffectPrefab != null)
+        {
+            Instantiate(targetHitEffectPrefab, hitPosition, Quaternion.identity);
         }
 
         if (targetOrderUI != null) targetOrderUI.UpdateActiveHighlight(currentRequiredIndex);
@@ -416,6 +433,11 @@ public class JolenGameManager : MonoBehaviour
         {
             playerShoot.FaceNearestTarget();
         }
+    }
+
+    public void TargetDestroyed(int points)
+    {
+        TargetDestroyed(points, Vector3.zero);
     }
 
     private void TriggerGameOver()
