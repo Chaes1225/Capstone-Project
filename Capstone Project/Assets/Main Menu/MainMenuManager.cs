@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -20,6 +21,9 @@ public class MainMenuManager : MonoBehaviour
     public CharacterSpawner mapCharacterSpawner;
 
     private const string CharacterPrefKey = "SelectedCharacterID";
+
+    /// <summary>Set by the Plaza Hub option menu: when true, the main scene opens straight on character selection.</summary>
+    public static bool OpenCharacterSelectOnLoad = false;
 
     private void Start()
     {
@@ -46,6 +50,25 @@ public class MainMenuManager : MonoBehaviour
         }
 
         ShowTitleScreen();
+
+        // Coming back from the Plaza Hub's "Character Select" button
+        if (OpenCharacterSelectOnLoad)
+        {
+            OpenCharacterSelectOnLoad = false;
+            StartCoroutine(OpenCharacterSelectNextFrame());
+        }
+    }
+
+    // Does what the Play button does: show the selection screen AND move the camera to the character spot.
+    // Waits one frame so the camera script has finished its own Start first.
+    private IEnumerator OpenCharacterSelectNextFrame()
+    {
+        yield return null;
+
+        GoToCharacterSelection();
+
+        MenuCameraOrbit orbit = FindObjectOfType<MenuCameraOrbit>();
+        if (orbit != null) orbit.EnterCharacterSelect();
     }
 
     public void ShowTitleScreen()

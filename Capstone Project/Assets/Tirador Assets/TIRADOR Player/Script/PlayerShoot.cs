@@ -1,4 +1,4 @@
-using System.Collections;
+ï»¿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -163,7 +163,7 @@ public class PlayerShoot : MonoBehaviour
     /// </summary>
     public void ClearAmmo()
     {
-        CancelCharge();
+        // Empty the inventory and the icons first, so nothing below can stop them being cleared
         ammoInventory.Clear();
         selectedIndex = 0;
 
@@ -172,6 +172,7 @@ public class PlayerShoot : MonoBehaviour
             AmmoHUDManager.Instance.ClearAllIcons();
         }
 
+        CancelCharge();
         SyncAmmoState();
     }
 
@@ -235,18 +236,30 @@ public class PlayerShoot : MonoBehaviour
         if (!isCharging)
         {
             TiradorSfx.StopDraw();
+            HideForceBar();
             return;
         }
 
         isCharging = false;
         if (playSound) TiradorSfx.PlayCancel();
         else TiradorSfx.StopDraw();
-        if (forceBar != null) forceBar.gameObject.SetActive(false);
+        HideForceBar();
         if (trajectoryLine != null) trajectoryLine.enabled = false;
+    }
+
+    /// <summary>Hides the power bar and resets it to empty, so it never stays on screen between shots or levels.</summary>
+    private void HideForceBar()
+    {
+        if (forceBar == null) return;
+        forceBar.value = forceBar.minValue;
+        if (forceBar.gameObject.activeSelf) forceBar.gameObject.SetActive(false);
     }
 
     void Update()
     {
+        // Safety net: the power bar only exists while you are actually pulling the slingshot
+        if (!isCharging) HideForceBar();
+
         // Don't aim or shoot while paused or while a menu has the cursor (prevents firing when clicking Resume)
         if (Time.timeScale <= 0f || Cursor.lockState != CursorLockMode.Locked)
         {
@@ -276,7 +289,7 @@ public class PlayerShoot : MonoBehaviour
             // Invert it so aiming UP is a positive number, and DOWN is negative
             float displayAngle = -pitch;
 
-            angleText.text = Mathf.RoundToInt(displayAngle) + "°";
+            angleText.text = Mathf.RoundToInt(displayAngle) + " deg";
         }
 
         if (Input.GetMouseButtonDown(0))

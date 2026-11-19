@@ -111,9 +111,29 @@ public class AmmoHUDManager : MonoBehaviour
     {
         for (int i = 0; i < spawnedIcons.Count; i++)
         {
-            if (spawnedIcons[i] != null) Destroy(spawnedIcons[i]);
+            if (spawnedIcons[i] != null)
+            {
+                spawnedIcons[i].SetActive(false);   // disappears right away
+                Destroy(spawnedIcons[i]);
+            }
         }
         spawnedIcons.Clear();
+
+        // Also remove any icon the list lost track of: every child of the panel that was made from the icon prefab
+        if (hudPanelContainer != null && ammoIconPrefab != null)
+        {
+            string prefabName = ammoIconPrefab.name;
+            for (int i = hudPanelContainer.childCount - 1; i >= 0; i--)
+            {
+                Transform child = hudPanelContainer.GetChild(i);
+                if (child.name.StartsWith(prefabName))
+                {
+                    child.gameObject.SetActive(false);
+                    Destroy(child.gameObject);
+                }
+            }
+        }
+
         selectedIndex = 0;
     }
 

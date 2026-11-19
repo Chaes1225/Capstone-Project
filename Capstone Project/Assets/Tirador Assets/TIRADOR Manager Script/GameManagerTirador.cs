@@ -716,15 +716,20 @@ public class GameManagerTirador : MonoBehaviour
     /// </summary>
     private void ResetPlayerAmmo()
     {
-        PlayerShoot shooter = FindObjectOfType<PlayerShoot>(true);
-        if (shooter != null)
+        // Clear EVERY shooter and EVERY ammo panel in the scene (including hidden ones), so the live one is never missed
+        PlayerShoot[] shooters = FindObjectsOfType<PlayerShoot>(true);
+        for (int i = 0; i < shooters.Length; i++)
         {
-            shooter.ClearAmmo();
+            shooters[i].ClearAmmo();
         }
-        else if (AmmoHUDManager.Instance != null)
+
+        AmmoHUDManager[] huds = FindObjectsOfType<AmmoHUDManager>(true);
+        for (int i = 0; i < huds.Length; i++)
         {
-            AmmoHUDManager.Instance.ClearAllIcons();
+            huds[i].ClearAllIcons();
         }
+
+        Debug.Log("[GameManagerTirador] Ammo cleared (" + shooters.Length + " shooter, " + huds.Length + " ammo panel).");
     }
 
     private void RespawnAmmo()
