@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Serialization;
 using TMPro;
 
 
@@ -32,7 +33,13 @@ public class PlayerShoot : MonoBehaviour
     [SerializeField] private float minForce = 10f;
     [SerializeField] private float maxForce = 40f;
     [SerializeField] private float chargeSpeed = 2f; // Adjusted for PingPong (lower is better, e.g., 2 or 3)
-    [SerializeField] private float upwardArc = 2f;
+
+    [Header("Physics Model (energy)")]
+    [Tooltip("Energy stored in the sling at a FULL pull, in joules. The stored energy follows E = 1/2 k x^2, so a pull of half the distance stores a quarter of the energy. Raise it for faster rocks, lower it for slower ones.")]
+    [SerializeField] private float maxPullEnergy = 400f;
+    [Tooltip("The small upward push that lifts every shot (it is your old Upward Arc, kept at the same value). A heavy rock gets less lift than a light one, exactly like before. Lower = flatter and shorter shots.")]
+    [FormerlySerializedAs("upwardArc")]
+    [SerializeField] private float loftSpeed = 2f;
 
     [Header("Trajectory Visuals")]
     [SerializeField] private LineRenderer trajectoryLine;
@@ -82,6 +89,7 @@ public class PlayerShoot : MonoBehaviour
     private Coroutine chronosCoroutine;
 
     private float currentForce;
+    private float lockedPull = 0f;   // 0 = free pull. 0.7 = the pull is locked at 70% of the bar (teaching stations)
     private bool isCharging = false;
     private float chargeTimer = 0f; // Tracks the ping-pong timing
 
@@ -241,6 +249,7 @@ public class PlayerShoot : MonoBehaviour
         }
 
         isCharging = false;
+        if (AmmoHUDManager.Instance != null) AmmoHUDManager.Instance.HideEnergyPanel();
         if (playSound) TiradorSfx.PlayCancel();
         else TiradorSfx.StopDraw();
         HideForceBar();
@@ -292,11 +301,11 @@ public class PlayerShoot : MonoBehaviour
             angleText.text = Mathf.RoundToInt(displayAngle) + " deg";
         }
 
-        if (Input.GetMouseButtonDown(0))
+        if (Input.GetMouseButtonDown(0) && AllowedToShootHere(true))
         {
             isCharging = true;
             chargeTimer = 0f; // Reset the timer on click
-            currentForce = minForce;
+            currentForce = lockedPull > 0f ? LockedForce() : minForce;
 
             if (forceBar != null)
             {
@@ -307,6 +316,13 @@ public class PlayerShoot : MonoBehaviour
             if (trajectoryLine != null) trajectoryLine.enabled = true;
 
             TiradorSfx.PlayDraw();
+        }
+
+        // Stepped out of the shooting circle while pulling back = the shot is cancelled (the rock is kept)
+        if (isCharging && !AllowedToShootHere(true))
+        {
+            CancelCharge(true);
+            return;
         }
 
         // Right click while pulling back = cancel the shot (the rock is kept)
@@ -326,9 +342,17 @@ public class PlayerShoot : MonoBehaviour
             // Map that percentage (0 to 1) to your actual shooting force (10 to 40)
             currentForce = Mathf.Lerp(minForce, maxForce, fillPercentage);
 
+            // Teaching stations: the pull is locked on a marked line, so every rock gets the same energy
+            if (lockedPull > 0f) currentForce = LockedForce();
+
             if (forceBar != null) forceBar.value = currentForce;
 
             DrawTrajectory(currentForce);
+
+            if (AmmoHUDManager.Instance != null && currentAmmo != null)
+            {
+                AmmoHUDManager.Instance.ShowPull(EnergyForPull(currentForce), maxPullEnergy, currentAmmo.mass, LaunchSpeedFor(currentForce, currentAmmo.mass));
+            }
             TiradorSfx.UpdateDraw(fillPercentage);
         }
 
@@ -383,6 +407,135 @@ public class PlayerShoot : MonoBehaviour
         firePoint.LookAt(targetPoint);
     }
 
+    // ---------- PHYSICS MODEL (the one place where pull, energy and speed are worked out) ----------
+    // pull       : the value on the power bar (minForce..maxForce); it stands for how far the sling is stretched
+    // energy     : E = maxPullEnergy * (pull / maxForce)^2   (like E = 1/2 k x^2, so double the pull = four times the energy)
+    // speed      : v = sqrt(2 E / m)                          (all the energy becomes motion energy)
+
+    // Some levels mark a circle on the ground where the player has to stand to shoot (so distances are exact)
+    private float nextSpotWarning;
+
+    private bool AllowedToShootHere(bool warn)
+    {
+        GameManagerTirador gm = GameManagerTirador.Instance;
+        if (gm == null || gm.IsInShootingSpot(transform.position)) return true;
+
+        if (warn && Time.unscaledTime >= nextSpotWarning)
+        {
+            nextSpotWarning = Time.unscaledTime + 1.5f;
+            LessonUI.Get().ShowToast("Step into the yellow circle to shoot.");
+        }
+        return false;
+    }
+
+    /// <summary>Locks the pull at a fraction of the power bar (0 = free pull again). Used by the teaching stations.</summary>
+    public void SetLockedPull(float fraction)
+    {
+        lockedPull = Mathf.Clamp01(fraction);
+        UpdateLockMarker();
+    }
+
+    // A white tick on the power bar at the locked pull, with a "PULL LOCKED" label above it
+    private GameObject lockMarker;
+
+    private void UpdateLockMarker()
+    {
+        if (forceBar == null) return;
+
+        if (lockedPull <= 0f)
+        {
+            if (lockMarker != null) lockMarker.SetActive(false);
+            return;
+        }
+
+        // The power bar is switched off while you are not pulling. TextMeshPro must be created while its parent is
+        // active (otherwise it throws "ArgumentNullException: source"), so it is switched on for a moment.
+        bool barWasActive = forceBar.gameObject.activeSelf;
+        if (!barWasActive) forceBar.gameObject.SetActive(true);
+
+        try
+        {
+            BuildLockMarker();
+        }
+        catch (System.Exception e)
+        {
+            // This is only decoration: it must never stop the level from working
+            Debug.LogWarning("[PlayerShoot] Could not build the pull-lock marker: " + e.Message);
+        }
+
+        if (!barWasActive) forceBar.gameObject.SetActive(false);
+    }
+
+    private void BuildLockMarker()
+    {
+        if (lockMarker == null)
+        {
+            lockMarker = new GameObject("LockMarker", typeof(RectTransform), typeof(Image));
+            lockMarker.transform.SetParent(forceBar.transform, false);
+            lockMarker.GetComponent<Image>().raycastTarget = false;
+
+            GameObject labelGO = new GameObject("LockLabel", typeof(RectTransform));
+            labelGO.transform.SetParent(lockMarker.transform, false);
+            TextMeshProUGUI label = labelGO.AddComponent<TextMeshProUGUI>();
+            label.text = "PULL LOCKED";
+            label.fontSize = 22f;
+            label.fontStyle = FontStyles.Bold;
+            label.alignment = TextAlignmentOptions.Center;
+            label.color = Color.white;
+            label.enableWordWrapping = false;
+            label.raycastTarget = false;
+            label.outlineWidth = 0.25f;
+            label.outlineColor = Color.black;
+            TMP_FontAsset chalk = LessonUI.FindChalkFont();
+            if (chalk != null) label.font = chalk;
+
+            RectTransform lr = label.rectTransform;
+            lr.anchorMin = lr.anchorMax = new Vector2(0.5f, 1f);
+            lr.pivot = new Vector2(0.5f, 0f);
+            lr.sizeDelta = new Vector2(220f, 30f);
+            lr.anchoredPosition = new Vector2(0f, 4f);
+        }
+
+        float t = Mathf.InverseLerp(minForce, maxForce, LockedForce());
+        RectTransform rt = (RectTransform)lockMarker.transform;
+        rt.anchorMin = new Vector2(t, 0f);
+        rt.anchorMax = new Vector2(t, 1f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(6f, 14f);
+        rt.anchoredPosition = Vector2.zero;
+        lockMarker.SetActive(true);
+    }
+
+    private float LockedForce()
+    {
+        return Mathf.Clamp(maxForce * lockedPull, minForce, maxForce);
+    }
+
+    /// <summary>Energy (joules) stored in the sling for this pull.</summary>
+    public float EnergyForPull(float pull)
+    {
+        float x = Mathf.Clamp01(pull / Mathf.Max(0.0001f, maxForce));
+        return maxPullEnergy * x * x;
+    }
+
+    /// <summary>Launch speed (m/s) a rock of this mass gets from this pull.</summary>
+    public float LaunchSpeedFor(float pull, float mass)
+    {
+        return Mathf.Sqrt(2f * EnergyForPull(pull) / Mathf.Max(0.01f, mass));
+    }
+
+    /// <summary>Energy stored right now while pulling (0 when not pulling). For the energy HUD.</summary>
+    public float CurrentPullEnergy => isCharging ? EnergyForPull(currentForce) : 0f;
+
+    /// <summary>Launch speed of the selected rock at the current pull (0 when not pulling or no rock).</summary>
+    public float CurrentLaunchSpeed => (isCharging && currentAmmo != null) ? LaunchSpeedFor(currentForce, currentAmmo.mass) : 0f;
+
+    /// <summary>The starting velocity of a rock: forward at the energy speed, plus the small upward push (push / mass, as in the old shot).</summary>
+    private Vector3 LaunchVelocity(Vector3 forward, Vector3 up, float pull, float mass)
+    {
+        return (forward * LaunchSpeedFor(pull, mass)) + (up * (loftSpeed / Mathf.Max(0.01f, mass)));
+    }
+
     private void DrawTrajectory(float forceToApply)
     {
         if (trajectoryLine == null || currentAmmo == null) return;
@@ -395,8 +548,7 @@ public class PlayerShoot : MonoBehaviour
     private void DrawGuideTrajectory(float forceToApply)
     {
         Vector3 startPosition = firePoint.position;
-        Vector3 forceVector = (firePoint.forward * forceToApply) + (firePoint.up * upwardArc);
-        Vector3 initialVelocity = forceVector / currentAmmo.mass;
+        Vector3 initialVelocity = LaunchVelocity(firePoint.forward, firePoint.up, forceToApply, currentAmmo.mass);
 
         float step = Mathf.Max(0.01f, timeBetweenPoints * 0.5f);
         float remaining = Mathf.Max(0.5f, guideLineLength);
@@ -444,10 +596,9 @@ public class PlayerShoot : MonoBehaviour
         if (trajectoryLine == null || currentAmmo == null) return;
 
         Vector3 startPosition = firePoint.position;
-        Vector3 forceVector = (firePoint.forward * forceToApply) + (firePoint.up * upwardArc);
 
-        // Calculate initial velocity based on loaded ammo mass
-        Vector3 initialVelocity = forceVector / currentAmmo.mass;
+        // Same launch velocity the real shot uses (energy model)
+        Vector3 initialVelocity = LaunchVelocity(firePoint.forward, firePoint.up, forceToApply, currentAmmo.mass);
 
         trajectoryLine.positionCount = trajectoryPointCount;
         Vector3 previousPosition = startPosition;
@@ -517,6 +668,18 @@ public class PlayerShoot : MonoBehaviour
 
         TiradorSfx.PlayShot(Mathf.InverseLerp(minForce, maxForce, forceToApply), isScattershotActive);
 
+        // Energy panel: the stored energy turns into motion energy
+        if (AmmoHUDManager.Instance != null)
+        {
+            AmmoHUDManager.Instance.ShowRelease(EnergyForPull(forceToApply), maxPullEnergy, currentAmmo.mass, LaunchSpeedFor(forceToApply, currentAmmo.mass));
+        }
+
+        // Lesson screens (explain card, physics report) learn from every shot
+        if (LessonUI.Instance != null)
+        {
+            LessonUI.Instance.RecordShot(currentAmmo.mass, EnergyForPull(forceToApply), LaunchSpeedFor(forceToApply, currentAmmo.mass));
+        }
+
         if (isScattershotActive)
         {
             // Center shot, Left (-spreadAngle), Right (+spreadAngle)
@@ -552,8 +715,7 @@ public class PlayerShoot : MonoBehaviour
         {
             rb.mass = currentAmmo.mass;
             Vector3 fireDir = bulletRotation * Vector3.forward;
-            Vector3 forceDirection = (fireDir * forceToApply) + (firePoint.up * upwardArc);
-            rb.AddForce(forceDirection, ForceMode.Impulse);
+            rb.velocity = LaunchVelocity(fireDir, firePoint.up, forceToApply, currentAmmo.mass);
         }
 
         Destroy(newBullet, 5f);

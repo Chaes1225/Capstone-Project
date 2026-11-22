@@ -35,6 +35,37 @@ public class TargetSpawnRule
     public int onlyInZone = -1;
 }
 
+/// <summary>
+/// Optional settings for ONE zone of a level (a "teaching station"). Put one entry per zone, in the same order as 'Zones'.
+/// </summary>
+[System.Serializable]
+public class ZoneSetup
+{
+    [Tooltip("Just a name so you can recognize this entry (e.g. 'Station B - same pull').")]
+    public string label = "Station";
+
+    [Tooltip("0 = the player controls the pull as usual. 70 = the pull is locked at 70% of the bar, so every rock gets the same energy.")]
+    [Range(0f, 100f)] public float lockedPullPercent = 0f;
+
+    [Tooltip("The rock pickups that appear in this zone, one pickup per entry (the same prefab can be listed twice). Empty = random rocks as usual.")]
+    public GameObject[] rockPrefabs;
+
+    [Tooltip("ON: the player's rocks are emptied when this zone starts, so only this zone's rocks are available.")]
+    public bool clearRocksOnEnter = true;
+
+    [Header("Lesson (optional)")]
+    [Tooltip("A chalkboard question shown before the station starts. Leave empty for no question.")]
+    [TextArea(1, 3)] public string predictQuestion = "";
+    [Tooltip("Up to 3 answers the player can pick.")]
+    public string[] predictChoices;
+    [Tooltip("Which answer is right: 0 = the first, 1 = the second, 2 = the third.")]
+    public int correctChoice = 0;
+    [Tooltip("One sentence that names the idea. It appears on a card after the player has fired a few rocks.")]
+    [TextArea(1, 3)] public string explainLine = "";
+    [Tooltip("How many rocks must be fired before the explain card appears.")]
+    public int explainAfterShots = 2;
+}
+
 [System.Serializable]
 public class LevelData
 {
@@ -66,6 +97,18 @@ public class LevelData
 
     [Header("Zone Tactical Briefings / Environmental Tips")]
     public ZoneAnnouncement[] zoneAnnouncements;
+
+    [Header("Physics Report (optional)")]
+    [Tooltip("Short sentences shown under 'Remember' on the Physics Report when the level is won.")]
+    [TextArea(1, 3)] public string[] takeaways;
+
+    [Header("Shooting Spot (optional)")]
+    [Tooltip("The marked circle the player must stand in to shoot. Its size is the circle's scale (a circle 2.4 wide = 1.2 m radius). Leave empty for no restriction.")]
+    public Transform shootingSpot;
+
+    [Header("Teaching Stations (optional)")]
+    [Tooltip("One entry per zone (same order as Zones): locked pull and the rocks offered in that zone. Leave empty for a normal level.")]
+    public ZoneSetup[] zoneSetups;
 
     [Header("Range Mission (optional)")]
     [Tooltip("ON: a target only counts if the shot was fired from at least 'Minimum Shot Distance' away from it.")]
@@ -173,6 +216,7 @@ public class GameManagerTirador : MonoBehaviour
 
     public void OpenLevelMenu()
     {
+        if (LessonUI.Instance != null) LessonUI.Instance.ResetLesson();
         ResetPlayerAmmo();
         Time.timeScale = 0f;
         if (playerObject != null) playerObject.SetActive(false);
@@ -218,6 +262,7 @@ public class GameManagerTirador : MonoBehaviour
     private void LoadLevel(int index)
     {
         Time.timeScale = 1f;
+        if (LessonUI.Instance != null) LessonUI.Instance.ResetLesson();
         ResetPlayerAmmo();
         lastTargetSpawnPoint = null;
         lastSpawnRule = null;
@@ -242,6 +287,8 @@ public class GameManagerTirador : MonoBehaviour
                     currentLvl.zones[i].SetActive(i == 0);
             }
         }
+
+        ApplyZoneSetup(currentLvl, 0, false);
 
         currentScore = 0;
         UpdateMissionTracker();
@@ -491,7 +538,52 @@ public class GameManagerTirador : MonoBehaviour
             currentLvl.zones[currentLvl.currentZoneIndex].SetActive(true);
         }
 
+        ApplyZoneSetup(currentLvl, currentLvl.currentZoneIndex, true);
         TriggerCurrentZoneAnnouncement(currentLvl.currentZoneIndex);
+    }
+
+    // ==========================================
+    // TEACHING STATIONS (per-zone settings)
+    // ==========================================
+
+    /// <summary>True when the position is inside the level's shooting spot (or the level has none).</summary>
+    public bool IsInShootingSpot(Vector3 position)
+    {
+        if (levels == null || currentLevelIndex < 0 || currentLevelIndex >= levels.Length) return true;
+
+        Transform spot = levels[currentLevelIndex].shootingSpot;
+        if (spot == null || !spot.gameObject.activeInHierarchy) return true;
+
+        float radius = Mathf.Max(0.5f, spot.lossyScale.x * 0.5f);
+        Vector3 flat = position - spot.position;
+        flat.y = 0f;
+        return flat.sqrMagnitude <= radius * radius;
+    }
+
+    private ZoneSetup GetZoneSetup(LevelData lvl, int zone)
+    {
+        if (lvl == null || lvl.zoneSetups == null) return null;
+        if (zone < 0 || zone >= lvl.zoneSetups.Length) return null;
+        return lvl.zoneSetups[zone];
+    }
+
+    /// <summary>Applies the pull lock and (optionally) empties the rocks when a zone starts.</summary>
+    private void ApplyZoneSetup(LevelData lvl, int zone, bool clearRocks)
+    {
+        ZoneSetup setup = GetZoneSetup(lvl, zone);
+        if (setup != null && clearRocks && setup.clearRocksOnEnter) ResetPlayerAmmo();   // this also frees the pull
+
+        // Lesson first: predict question (after a short delay) and explain card for this station
+        if (setup != null) LessonUI.Get().BeginStation(setup);
+        else if (LessonUI.Instance != null) LessonUI.Instance.BeginStation(null);
+
+        SetPullLock(setup != null ? setup.lockedPullPercent / 100f : 0f);
+    }
+
+    private void SetPullLock(float fraction)
+    {
+        PlayerShoot[] shooters = FindObjectsOfType<PlayerShoot>(true);
+        for (int i = 0; i < shooters.Length; i++) shooters[i].SetLockedPull(fraction);
     }
 
     private void TriggerCurrentZoneAnnouncement(int zoneIndex)
@@ -518,6 +610,16 @@ public class GameManagerTirador : MonoBehaviour
     {
         ResetPlayerAmmo();
 
+        // Physics report on the win screen (only for levels that have takeaways or lesson stations)
+        if (LessonUI.Instance != null && levels != null && currentLevelIndex >= 0 && currentLevelIndex < levels.Length)
+        {
+            LevelData done = levels[currentLevelIndex];
+            if ((done.takeaways != null && done.takeaways.Length > 0) || (done.zoneSetups != null && done.zoneSetups.Length > 0))
+                LessonUI.Instance.ShowReport(done.takeaways);
+            else
+                LessonUI.Instance.HideAll();
+        }
+
         if (currentLevelIndex >= highestUnlockedLevel)
         {
             highestUnlockedLevel = currentLevelIndex + 1;
@@ -542,6 +644,7 @@ public class GameManagerTirador : MonoBehaviour
 
     public void LevelFailed()
     {
+        if (LessonUI.Instance != null) LessonUI.Instance.HideAll();
         ResetPlayerAmmo();
 
         isTimerRunning = false;
@@ -729,21 +832,30 @@ public class GameManagerTirador : MonoBehaviour
             huds[i].ClearAllIcons();
         }
 
+        SetPullLock(0f);   // a locked pull never carries over to another level or zone
+
         Debug.Log("[GameManagerTirador] Ammo cleared (" + shooters.Length + " shooter, " + huds.Length + " ammo panel).");
     }
 
     private void RespawnAmmo()
     {
-        if (ammoPrefabs == null || ammoPrefabs.Length == 0) return;
+        if (levels == null || currentLevelIndex >= levels.Length) return;
+        LevelData currentLevel = levels[currentLevelIndex];
+
+        // A teaching station can offer its own rocks (one pickup per entry); otherwise rocks are random as before
+        ZoneSetup setup = GetZoneSetup(currentLevel, currentLevel.currentZoneIndex);
+        GameObject[] stationRocks = (setup != null && setup.rockPrefabs != null && setup.rockPrefabs.Length > 0) ? setup.rockPrefabs : null;
+
+        if (stationRocks == null && (ammoPrefabs == null || ammoPrefabs.Length == 0)) return;
 
         GameObject[] oldAmmo = GameObject.FindGameObjectsWithTag("Ammo");
         foreach (GameObject ammo in oldAmmo) Destroy(ammo);
 
-        if (levels == null || currentLevelIndex >= levels.Length) return;
-        LevelData currentLevel = levels[currentLevelIndex];
         if (currentLevel.ammoSpawnAreaCenter == null) return;
 
-        for (int i = 0; i < currentLevel.amountOfAmmoToSpawn; i++)
+        int amount = stationRocks != null ? stationRocks.Length : currentLevel.amountOfAmmoToSpawn;
+
+        for (int i = 0; i < amount; i++)
         {
             Vector2 randomCircle = Random.insideUnitCircle * currentLevel.ammoSpawnRadius;
             Vector3 rayStart = currentLevel.ammoSpawnAreaCenter.position + new Vector3(randomCircle.x, 50f, randomCircle.y);
@@ -754,7 +866,8 @@ public class GameManagerTirador : MonoBehaviour
             if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, 100f, ammoGroundMask, QueryTriggerInteraction.Ignore))
             {
                 Vector3 safeSpawnLocation = hit.point + new Vector3(0f, ammoSpawnHeightOffset, 0f);
-                Instantiate(ammoPrefabs[Random.Range(0, ammoPrefabs.Length)], safeSpawnLocation, Quaternion.identity);
+                GameObject prefab = stationRocks != null ? stationRocks[i] : ammoPrefabs[Random.Range(0, ammoPrefabs.Length)];
+                if (prefab != null) Instantiate(prefab, safeSpawnLocation, Quaternion.identity);
             }
         }
     }
