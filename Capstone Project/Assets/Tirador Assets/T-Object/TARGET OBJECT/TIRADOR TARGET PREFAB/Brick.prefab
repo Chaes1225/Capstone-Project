@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 6498807307537056155}
   - component: {fileID: 6858590915809912837}
   - component: {fileID: 1874445255823805866}
+  - component: {fileID: 5749185821752700009}
   - component: {fileID: 4877076165154635934}
   m_Layer: 0
   m_Name: Brick
@@ -169,6 +170,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   explosionParticlePrefab: {fileID: 5880797563127281583, guid: 265d3a5ba69981a4698ceabcedf368b0, type: 3}
+  centerOnTarget: 1
+  scaleToTarget: 1
+  prefabSizeAtScaleOne: 2
+  sizeMultiplier: 1
+  extraOffset: {x: 0, y: 0, z: 0}
+--- !u!114 &5749185821752700009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9065714627100101920}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1f1c779cff9f914795f7928c97fb8c3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  extraHeightOffset: 0
+  centerHorizontally: 1
 --- !u!114 &4877076165154635934
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -185,9 +205,10 @@ MonoBehaviour:
   outlineColor: {r: 1, g: 0.08, b: 0.08, a: 1}
   glowIntensity: 2.5
   outlineWidth: 3
-  showHalo: 1
+  showHalo: 0
   haloWidth: 10
   haloAlpha: 0.3
   pulseSpeed: 3
   pulseAmount: 0.35
+  glowOnStart: 0
   edgeSmoothing: 0.6

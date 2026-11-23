@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 
 /// <summary>
@@ -8,6 +9,7 @@ using UnityEngine;
 ///  - Pendulum : the sphere is the pivot; the rope and the swing arc are drawn below it.
 /// Nothing here runs in the game. It only draws gizmos, so it is safe to leave on the objects.
 /// </summary>
+[ExecuteAlways]
 public class TargetSpawnPointGizmo : MonoBehaviour
 {
     public enum Kind { Static, Rail, Pendulum }
@@ -15,12 +17,82 @@ public class TargetSpawnPointGizmo : MonoBehaviour
     [SerializeField] private Kind kind = Kind.Static;
     [SerializeField] private string label = "";
 
+    [Header("Distance Sign (optional)")]
+    [Tooltip("The shooting spot. When set, the sign above this point shows the distance from the spot, and it updates by itself when you move the spot or this point (also in the Scene view).")]
+    [SerializeField] private Transform distanceFrom;
+    [Tooltip("The 3D text that shows the distance. The Energy Level builder creates and assigns it.")]
+    [SerializeField] private TextMeshPro distanceSign;
+    [Tooltip("How high above the point the sign floats (meters).")]
+    [SerializeField] private float signHeight = 1.4f;
+    [SerializeField] private string distanceSuffix = " m";
+    [Tooltip("In the game, show the sign only while a target is at this point. The signs of empty points and of other stations stay hidden, so the player reads the distance of the live target only.")]
+    [SerializeField] private bool showOnlyWithTarget = true;
+    [Tooltip("Extra meters around the point where a target still counts as 'here' (rail and pendulum targets move away from the point).")]
+    [SerializeField] private float extraShowRadius = 0f;
+
     [Header("Rail preview (match the prefab's values)")]
     [SerializeField] private float railTravel = 5f;
 
     [Header("Pendulum preview (match the prefab's values)")]
     [SerializeField] private float ropeLength = 2.4f;
     [SerializeField] private float swingAngle = 45f;
+
+    // All live targets, looked up a few times per second and shared by every spawn point
+    private static GameObject[] cachedTargets = new GameObject[0];
+    private static float cacheTime = -10f;
+
+    private bool TargetIsHere()
+    {
+        if (Time.unscaledTime < cacheTime || Time.unscaledTime - cacheTime > 0.15f)
+        {
+            cachedTargets = GameObject.FindGameObjectsWithTag("Target");
+            cacheTime = Time.unscaledTime;
+        }
+
+        float radius = 1.5f + extraShowRadius;
+        if (kind == Kind.Rail) radius += railTravel;
+        else if (kind == Kind.Pendulum) radius += ropeLength;
+
+        Vector3 p = transform.position;
+        for (int i = 0; i < cachedTargets.Length; i++)
+        {
+            GameObject g = cachedTargets[i];
+            if (g == null) continue;
+            Vector3 d = g.transform.position - p;
+            d.y = 0f;
+            if (d.sqrMagnitude <= radius * radius) return true;
+        }
+        return false;
+    }
+
+    private void Update()
+    {
+        if (distanceFrom == null || distanceSign == null) return;
+
+        // Game: hide the sign when no target is here (always visible in the editor so you can place things)
+        bool show = !Application.isPlaying || !showOnlyWithTarget || TargetIsHere();
+        if (distanceSign.gameObject.activeSelf != show) distanceSign.gameObject.SetActive(show);
+        if (!show) return;
+
+        Vector3 from = distanceFrom.position;
+        Vector3 to = transform.position;
+        Vector3 flat = new Vector3(to.x - from.x, 0f, to.z - from.z);
+
+        // Text: the horizontal distance from the shooting spot, rounded to whole meters
+        string text = Mathf.RoundToInt(flat.magnitude) + distanceSuffix;
+        if (distanceSign.text != text) distanceSign.text = text;
+
+        // Position: floats above the point, turned toward the shooting spot so it reads from there
+        Transform sign = distanceSign.transform;
+        Vector3 wantedPos = to + Vector3.up * signHeight;
+        if ((sign.position - wantedPos).sqrMagnitude > 0.0001f) sign.position = wantedPos;
+
+        if (flat.sqrMagnitude > 0.0001f)
+        {
+            Quaternion wantedRot = Quaternion.LookRotation(flat.normalized, Vector3.up);
+            if (Quaternion.Angle(sign.rotation, wantedRot) > 0.1f) sign.rotation = wantedRot;
+        }
+    }
 
     public Kind PointKind { get => kind; set => kind = value; }
     public string Label { get => label; set => label = value; }

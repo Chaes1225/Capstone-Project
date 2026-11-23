@@ -37,6 +37,10 @@ public class TargetOutline : MonoBehaviour
     [Tooltip("How much the glow dims and brightens. 0 = steady.")]
     [SerializeField] private float pulseAmount = 0.35f;
 
+    [Header("Switch")]
+    [Tooltip("Glow as soon as the object appears. Turn OFF if something else (like the tutorial) decides when it glows.")]
+    [SerializeField] private bool glowOnStart = true;
+
     [Header("Advanced")]
     [Tooltip("Helps models with flat (hard-edged) shading keep a clean outline. Lower it if the outline looks too puffy.")]
     [Range(0f, 1f)]
@@ -45,6 +49,16 @@ public class TargetOutline : MonoBehaviour
     private readonly System.Collections.Generic.List<Material> materials = new System.Collections.Generic.List<Material>();
     private Material outlineMaterial;
     private Material haloMaterial;
+    private readonly System.Collections.Generic.List<GameObject> hulls = new System.Collections.Generic.List<GameObject>();
+    private bool glowOn = true;
+
+    /// <summary>Turns the glow on or off (used by the tutorial to point at things).</summary>
+    public void SetGlow(bool on)
+    {
+        glowOn = on;
+        for (int i = 0; i < hulls.Count; i++)
+            if (hulls[i] != null) hulls[i].SetActive(on);
+    }
 
 #if UNITY_EDITOR
     // Runs when the script is added to an object in the Editor: fills the shader slot for you.
@@ -87,6 +101,7 @@ public class TargetOutline : MonoBehaviour
 
         BuildHulls();
         UpdateColors();
+        SetGlow(glowOnStart);
     }
 
     private void BuildHulls()
@@ -125,6 +140,7 @@ public class TargetOutline : MonoBehaviour
         GameObject go = new GameObject(hullName);
         go.layer = source.gameObject.layer;
         go.transform.SetParent(source.transform, false);
+        hulls.Add(go);
 
         MeshFilter mf = go.AddComponent<MeshFilter>();
         mf.sharedMesh = source.sharedMesh;
@@ -145,6 +161,7 @@ public class TargetOutline : MonoBehaviour
 
     private void Update()
     {
+        if (!glowOn) return;
         UpdateColors();
     }
 
