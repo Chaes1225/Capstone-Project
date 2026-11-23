@@ -73,7 +73,13 @@ public class LessonUI : MonoBehaviour
     [SerializeField] private Vector2 toastSize = new Vector2(720f, 76f);
     [SerializeField] private float toastFontSize = 30f;
 
-    [Header("Report Card (center of the screen, over the win screen)")]
+    [Header("Report inside the Win Panel (recommended)")]
+    [Tooltip("Drag a TextMeshPro text from your Win Panel here. The short Physics Report is written into it, so it shows together with the win panel. Leave empty to use the pop-up card below instead.")]
+    [SerializeField] private TMP_Text reportTextHolder;
+    [Tooltip("How many 'remember' lines to show in the holder (0 = none).")]
+    [SerializeField, Range(0, 3)] private int reportMaxTakeaways = 1;
+
+    [Header("Report Card (pop-up, only used when the holder above is empty)")]
     [Tooltip("Where the Physics Report sits, measured from the center of the screen.")]
     [SerializeField] private Vector2 reportPosition = new Vector2(0f, 0f);
     [SerializeField] private Vector2 reportSize = new Vector2(760f, 640f);
@@ -182,6 +188,17 @@ public class LessonUI : MonoBehaviour
     public void ShowReport(string[] takeaways)
     {
         HideTransient();
+
+        // Short report written into the text holder of the Win Panel: appears together with it
+        if (reportTextHolder != null)
+        {
+            if (reportRoutine != null) { StopCoroutine(reportRoutine); reportRoutine = null; }
+            SetReportVisible(false);
+            reportTextHolder.richText = true;
+            reportTextHolder.text = BuildCompactReport(takeaways);
+            return;
+        }
+
         if (reportRoutine != null) StopCoroutine(reportRoutine);
         reportRoutine = StartCoroutine(ReportAfterDelay(takeaways));
     }
@@ -192,6 +209,29 @@ public class LessonUI : MonoBehaviour
         HideTransient();
         if (reportRoutine != null) { StopCoroutine(reportRoutine); reportRoutine = null; }
         SetReportVisible(false);
+        if (reportTextHolder != null) reportTextHolder.text = "";
+    }
+
+    // Three short lines, like the stats of a results screen
+    private string BuildCompactReport(string[] takeaways)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("<b>PHYSICS REPORT</b>");
+        sb.AppendLine("Shots: " + shotsFiredInLevel);
+        if (predictionsAnswered > 0) sb.AppendLine("Predictions: " + predictionsRight + " / " + predictionsAnswered);
+
+        int shown = 0;
+        if (takeaways != null)
+        {
+            for (int i = 0; i < takeaways.Length && shown < reportMaxTakeaways; i++)
+            {
+                if (string.IsNullOrWhiteSpace(takeaways[i])) continue;
+                if (shown == 0) sb.AppendLine();
+                sb.AppendLine(takeaways[i]);
+                shown++;
+            }
+        }
+        return sb.ToString().TrimEnd();
     }
 
     private void SetReportVisible(bool on)

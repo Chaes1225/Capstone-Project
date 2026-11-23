@@ -102,7 +102,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a8ea259bc8f4ec84187e4354fe1ea85f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  explosionParticlePrefab: {fileID: 5880797563127281583, guid: 265d3a5ba69981a4698ceabcedf368b0, type: 3}
+  explosionParticlePrefab: {fileID: 5586783540032275536, guid: 6e57a3cf9435eb14fb9928fa4ee60c63, type: 3}
+  centerOnTarget: 1
+  scaleToTarget: 1
+  prefabSizeAtScaleOne: 2
+  sizeMultiplier: 1
+  extraOffset: {x: 0, y: 0, z: 0}
 --- !u!65 &7853840062139806952
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -186,6 +191,7 @@ MonoBehaviour:
   haloAlpha: 0.5
   pulseSpeed: 3
   pulseAmount: 0.35
+  glowOnStart: 0
   edgeSmoothing: 0.8
 --- !u!114 &-2788343089899462210
 MonoBehaviour:

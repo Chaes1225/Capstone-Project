@@ -25,6 +25,10 @@ public class TargetSpawnPointGizmo : MonoBehaviour
     [Tooltip("How high above the point the sign floats (meters).")]
     [SerializeField] private float signHeight = 1.4f;
     [SerializeField] private string distanceSuffix = " m";
+    [Tooltip("In the game, show the sign only while a target is at this point. The signs of empty points and of other stations stay hidden, so the player reads the distance of the live target only.")]
+    [SerializeField] private bool showOnlyWithTarget = true;
+    [Tooltip("Extra meters around the point where a target still counts as 'here' (rail and pendulum targets move away from the point).")]
+    [SerializeField] private float extraShowRadius = 0f;
 
     [Header("Rail preview (match the prefab's values)")]
     [SerializeField] private float railTravel = 5f;
@@ -33,9 +37,42 @@ public class TargetSpawnPointGizmo : MonoBehaviour
     [SerializeField] private float ropeLength = 2.4f;
     [SerializeField] private float swingAngle = 45f;
 
+    // All live targets, looked up a few times per second and shared by every spawn point
+    private static GameObject[] cachedTargets = new GameObject[0];
+    private static float cacheTime = -10f;
+
+    private bool TargetIsHere()
+    {
+        if (Time.unscaledTime < cacheTime || Time.unscaledTime - cacheTime > 0.15f)
+        {
+            cachedTargets = GameObject.FindGameObjectsWithTag("Target");
+            cacheTime = Time.unscaledTime;
+        }
+
+        float radius = 1.5f + extraShowRadius;
+        if (kind == Kind.Rail) radius += railTravel;
+        else if (kind == Kind.Pendulum) radius += ropeLength;
+
+        Vector3 p = transform.position;
+        for (int i = 0; i < cachedTargets.Length; i++)
+        {
+            GameObject g = cachedTargets[i];
+            if (g == null) continue;
+            Vector3 d = g.transform.position - p;
+            d.y = 0f;
+            if (d.sqrMagnitude <= radius * radius) return true;
+        }
+        return false;
+    }
+
     private void Update()
     {
         if (distanceFrom == null || distanceSign == null) return;
+
+        // Game: hide the sign when no target is here (always visible in the editor so you can place things)
+        bool show = !Application.isPlaying || !showOnlyWithTarget || TargetIsHere();
+        if (distanceSign.gameObject.activeSelf != show) distanceSign.gameObject.SetActive(show);
+        if (!show) return;
 
         Vector3 from = distanceFrom.position;
         Vector3 to = transform.position;

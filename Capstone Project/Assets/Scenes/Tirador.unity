@@ -596,7 +596,7 @@ MonoBehaviour:
       explainLine: Same energy, more mass, less speed. A heavy rock needs more energy
         to move as fast.
       explainAfterShots: 2
-    useRangeMission: 1
+    useRangeMission: 0
     minimumShotDistance: 5
     rangeFailMode: 0
     rangeIgnoreHeight: 0
@@ -786,6 +786,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   level1Tutorial: {fileID: 967865765}
+  holdTargetSpawns: 0
 --- !u!4 &5259485
 Transform:
   m_ObjectHideFlags: 0
@@ -5814,8 +5815,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '"Nice shot! Now use your slingshot to find and destroy every target in
-    the area."'
+  m_text: '"Now, use your slingshot to find and destroy every target in the area."'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
@@ -21947,6 +21947,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -24041,6 +24043,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -24597,7 +24601,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &137502124
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -38998,6 +39002,8 @@ MonoBehaviour:
   distanceSign: {fileID: 582298943}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -40380,6 +40386,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -48945,6 +48953,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -54606,6 +54616,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -57306,7 +57318,7 @@ GameObject:
   - component: {fileID: 336798387}
   - component: {fileID: 336798386}
   m_Layer: 5
-  m_Name: playBTN
+  m_Name: LVL_3_playBTN
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -61587,6 +61599,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -73685,8 +73699,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -672.57385, y: 442.6007}
-  m_SizeDelta: {x: 501.7484, y: 83.8181}
+  m_AnchoredPosition: {x: 466.44702, y: -391.18967}
+  m_SizeDelta: {x: 458.6423, y: 139.4388}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &434882156
 MonoBehaviour:
@@ -73757,14 +73771,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.74500436, g: 0.096226394, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 21300000, guid: 28a9018e8d5ab344d8ef433927c23490, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -81632,6 +81646,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -107499,7 +107515,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 582298941}
-  m_LocalRotation: {x: -0, y: 0.7695351, z: -0, w: 0.63860446}
+  m_LocalRotation: {x: -0, y: 0.7077723, z: -0, w: 0.7064406}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -107509,7 +107525,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 1.3999999}
-  m_SizeDelta: {x: 20, y: 5}
+  m_SizeDelta: {x: 2, y: 2}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &582298943
 MonoBehaviour:
@@ -107531,7 +107547,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 8 m
+  m_text: 5 m
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
   m_sharedMaterial: {fileID: 6646835540942857220, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
@@ -130151,7 +130167,7 @@ GameObject:
   - component: {fileID: 654826893}
   - component: {fileID: 654826892}
   m_Layer: 5
-  m_Name: playBTN
+  m_Name: LVL_4_playBTN
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -130863,9 +130879,9 @@ RectTransform:
   - {fileID: 1057574846}
   m_Father: {fileID: 256185911}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 50, y: -420}
   m_SizeDelta: {x: 500, y: 120}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &659473076
@@ -135649,6 +135665,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -136352,7 +136370,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 13}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &714280203
@@ -136377,8 +136395,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: NEXT LEVEL
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
+  m_sharedMaterial: {fileID: 6646835540942857220, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -136402,13 +136420,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 100
-  m_fontSizeBase: 45
+  m_fontSize: 80
+  m_fontSizeBase: 80
   m_fontWeight: 400
-  m_enableAutoSizing: 1
+  m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 100
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -137687,7 +137705,7 @@ Transform:
   m_GameObject: {fileID: 724152687}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 6.24, y: 0, z: 7.21}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -137745,6 +137763,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -155698,14 +155718,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 760127803}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 1.07, y: 0, z: 7.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1669975192}
   m_Father: {fileID: 754872794}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!1 &761080241
 GameObject:
   m_ObjectHideFlags: 0
@@ -160944,7 +160964,7 @@ GameObject:
   - component: {fileID: 765922480}
   - component: {fileID: 765922479}
   m_Layer: 5
-  m_Name: playBTN
+  m_Name: LVL_2_playBTN
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -163153,14 +163173,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 785863558}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 2.45, y: 0, z: 4.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1882531036}
   m_Father: {fileID: 754872794}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!1 &786644785
 GameObject:
   m_ObjectHideFlags: 0
@@ -164973,7 +164993,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 802922523}
-  m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
+  m_LocalRotation: {x: -0, y: 0.7064406, z: -0, w: 0.7077723}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -164983,7 +165003,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 1.3999999}
-  m_SizeDelta: {x: 20, y: 5}
+  m_SizeDelta: {x: 2, y: 2}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &802922525
 MonoBehaviour:
@@ -165005,7 +165025,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 10 m
+  m_text: 5 m
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
   m_sharedMaterial: {fileID: 6646835540942857220, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
@@ -167321,6 +167341,8 @@ MonoBehaviour:
   distanceSign: {fileID: 1479257989}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -167985,7 +168007,7 @@ GameObject:
   - component: {fileID: 822788617}
   - component: {fileID: 822788616}
   m_Layer: 5
-  m_Name: playBTN
+  m_Name: LVL_1_playBTN
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -171375,7 +171397,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 14}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &856177949
@@ -171398,10 +171420,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: back 2 hub
+  m_text: BACK TO HUB
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
+  m_sharedMaterial: {fileID: 6646835540942857220, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -171425,13 +171447,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 78.8
-  m_fontSizeBase: 45
+  m_fontSize: 60
+  m_fontSizeBase: 60
   m_fontWeight: 400
-  m_enableAutoSizing: 1
+  m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 100
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -173769,9 +173791,9 @@ RectTransform:
   - {fileID: 1533777920}
   m_Father: {fileID: 256185911}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 50, y: -300}
   m_SizeDelta: {x: 500, y: 120}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &869883920
@@ -178406,9 +178428,9 @@ RectTransform:
   - {fileID: 847506020}
   m_Father: {fileID: 256185911}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 50, y: -60}
   m_SizeDelta: {x: 500, y: 120}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &909812528
@@ -183817,6 +183839,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -184788,11 +184812,144 @@ MonoBehaviour:
   destroyTargetsPanel: {fileID: 1115288710}
   destroyTargetsProgressText: {fileID: 0}
   completionPanel: {fileID: 1002417077}
+  tipPanel: {fileID: 0}
   playerMovement: {fileID: 714344654}
   playerShoot: {fileID: 714344660}
   playerVision: {fileID: 714344661}
   zone1Holder: {fileID: 606951174}
   zone1TargetGoal: 4
+  continueKey: 13
+  continueHint: '
+
+    <size=70%>(Press ENTER to continue)</size>'
+  spotlightDim: 0.45
+  spotlightColor: {r: 1, g: 0.85, b: 0.2, a: 1}
+  spotlightPadding: 12
+  spotlightThickness: 6
+  steps:
+  - name: 1 Move
+    panel: {fileID: 1579290675}
+    text: 
+    endsWhen: 1
+    count: 1
+    seconds: 3
+    allowShooting: 0
+    glowRocks: 0
+    spawnTargets: 0
+    highlight: {fileID: 0}
+    showDuringStep: []
+  - name: 2 Pick up a rock
+    panel: {fileID: 788408325}
+    text: 
+    endsWhen: 2
+    count: 1
+    seconds: 3
+    allowShooting: 0
+    glowRocks: 1
+    spawnTargets: 0
+    highlight: {fileID: 0}
+    showDuringStep: []
+  - name: 3 Ammo panel and weight
+    panel: {fileID: 788408325}
+    text: 'AMMO PANEL: it shows the rocks you carry and their weight in kg.
+
+      A
+      heavy rock needs more energy to fly fast, but it hits harder. A light rock
+      flies fast with less energy.'
+    endsWhen: 0
+    count: 1
+    seconds: 3
+    allowShooting: 0
+    glowRocks: 0
+    spawnTargets: 0
+    highlight: {fileID: 2139941202}
+    showDuringStep: []
+  - name: 4 Power bar
+    panel: {fileID: 959543484}
+    text: 'Hold LEFT CLICK to pull the sling. The POWER bar fills up: a longer pull
+      stores more energy.
+
+      Release to shoot!'
+    endsWhen: 3
+    count: 1
+    seconds: 3
+    allowShooting: 1
+    glowRocks: 0
+    spawnTargets: 0
+    highlight: {fileID: 1770231717}
+    showDuringStep: []
+  - name: 5 Compare two pulls
+    panel: {fileID: 788408325}
+    text: 'Shoot two more times: one SHORT pull and one LONG pull.
+
+      Which one
+      goes farther? Pick up more rocks if you run out.'
+    endsWhen: 3
+    count: 2
+    seconds: 3
+    allowShooting: 1
+    glowRocks: 1
+    spawnTargets: 0
+    highlight: {fileID: 0}
+    showDuringStep: []
+  - name: 6 Mission tracker
+    panel: {fileID: 788408325}
+    text: 'MISSION TRACKER (top-left): it counts the targets you destroyed.
+
+      Destroy
+      them all to clear the level.'
+    endsWhen: 0
+    count: 1
+    seconds: 3
+    allowShooting: 1
+    glowRocks: 0
+    spawnTargets: 0
+    highlight: {fileID: 510014126}
+    showDuringStep: []
+  - name: 7 Kinds of targets
+    panel: {fileID: 788408325}
+    text: 'Not every target stands still:
+
+      - RAIL targets slide left and right.
+
+      -
+      PENDULUM targets swing.
+
+      - ARMORED targets bounce weak shots.'
+    endsWhen: 0
+    count: 1
+    seconds: 3
+    allowShooting: 1
+    glowRocks: 0
+    spawnTargets: 0
+    highlight: {fileID: 0}
+    showDuringStep:
+    - {fileID: 9144904539990977980, guid: b1ba6b2898f78df4f884ffbe97315aca, type: 3}
+    - {fileID: 5276134692956852044, guid: 7ae47f475aae05e46b4554be2b295b89, type: 3}
+    - {fileID: 9065714627100101920, guid: b71534d65e225ee4bb85d1f375628684, type: 3}
+  - name: 8 Destroy the targets
+    panel: {fileID: 1115288710}
+    text: 
+    endsWhen: 4
+    count: 4
+    seconds: 3
+    allowShooting: 1
+    glowRocks: 0
+    spawnTargets: 0
+    highlight: {fileID: 0}
+    showDuringStep:
+    - {fileID: 4781896613704335447, guid: 0594ea9f0df7881479c4510408ad7918, type: 3}
+  - name: 9 Done
+    panel: {fileID: 1002417077}
+    text: 
+    endsWhen: 5
+    count: 1
+    seconds: 2.5
+    allowShooting: 1
+    glowRocks: 0
+    spawnTargets: 0
+    highlight: {fileID: 0}
+    showDuringStep: []
   isTutorialRunning: 0
 --- !u!4 &967865766
 Transform:
@@ -201403,6 +201560,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -217095,7 +217254,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 0.7417727, b: 0.495283, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -219646,6 +219805,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -232388,6 +232549,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -233125,6 +233288,8 @@ MonoBehaviour:
   distanceSign: {fileID: 1431098509}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -236454,17 +236619,17 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1264570325}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0.04207, w: 0.9991147}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 714280202}
   m_Father: {fileID: 1602603840}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: -4.822}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -77, y: -385}
+  m_AnchoredPosition: {x: -376, y: -406}
   m_SizeDelta: {x: 534.8961, y: 157.0195}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1264570327
@@ -236536,14 +236701,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.74500436, g: 0.096226394, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 21300000, guid: 46642074bd6d5124fb2226150f0ad38b, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -242635,7 +242800,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.80439854, g: 0, b: 1, a: 0.60784316}
+  m_Color: {r: 0.764151, g: 0.3761056, b: 0, a: 0.60784316}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -255459,6 +255624,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -262614,6 +262781,8 @@ MonoBehaviour:
   distanceSign: {fileID: 1725636820}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -270782,7 +270951,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1431098507}
-  m_LocalRotation: {x: -0, y: 0.8327643, z: -0, w: 0.5536277}
+  m_LocalRotation: {x: -0, y: 0.90476, z: -0, w: 0.42592165}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -270792,7 +270961,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 1.3999999}
-  m_SizeDelta: {x: 20, y: 5}
+  m_SizeDelta: {x: 2, y: 2}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1431098509
 MonoBehaviour:
@@ -270814,7 +270983,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 11 m
+  m_text: 7 m
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
   m_sharedMaterial: {fileID: 6646835540942857220, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
@@ -276096,7 +276265,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1479257987}
-  m_LocalRotation: {x: -0, y: 0.58005196, z: -0, w: 0.8145795}
+  m_LocalRotation: {x: -0, y: 0.4678542, z: -0, w: 0.88380563}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -276106,7 +276275,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 1.3999999}
-  m_SizeDelta: {x: 20, y: 5}
+  m_SizeDelta: {x: 2, y: 2}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1479257989
 MonoBehaviour:
@@ -276128,7 +276297,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 11 m
+  m_text: 6 m
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
   m_sharedMaterial: {fileID: 6646835540942857220, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
@@ -278381,6 +278550,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -282262,7 +282433,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Texture: {fileID: 0}
+  m_Texture: {fileID: 2800000, guid: b28e0a5db7176de45be147fa57fec721, type: 3}
   m_UVRect:
     serializedVersion: 2
     x: 0
@@ -284569,7 +284740,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f44c6fdb4bdfeee419ee614e0240ffeb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  promptDelaySeconds: 3.5
+  promptDelaySeconds: 6
   explainAutoCloseSeconds: 0
   reportDelaySeconds: 1.6
   closeKey: 120
@@ -284593,6 +284764,8 @@ MonoBehaviour:
   toastPosition: {x: 0, y: 260}
   toastSize: {x: 720, y: 76}
   toastFontSize: 30
+  reportTextHolder: {fileID: 1839975493}
+  reportMaxTakeaways: 1
   reportPosition: {x: 40, y: 0}
   reportSize: {x: 560, y: 560}
   reportDim: 0.55
@@ -287097,9 +287270,9 @@ MonoBehaviour:
   levelSelectionPanel: {fileID: 733578356}
   levelPlayButtons:
   - {fileID: 822788616}
-  - {fileID: 341008233}
   - {fileID: 765922479}
   - {fileID: 336798386}
+  - {fileID: 654826892}
   - {fileID: 654826892}
   lockedChildColor: {r: 1, g: 1, b: 1, a: 0.5}
   pausePanel: {fileID: 137502123}
@@ -289498,6 +289671,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -290033,7 +290208,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1602603840
 RectTransform:
   m_ObjectHideFlags: 0
@@ -290050,6 +290225,7 @@ RectTransform:
   - {fileID: 1999975727}
   - {fileID: 1264570326}
   - {fileID: 434882155}
+  - {fileID: 1839975495}
   m_Father: {fileID: 1574469049}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -290673,7 +290849,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 5.2200003}
-  m_SizeDelta: {x: 20, y: 5}
+  m_SizeDelta: {x: 6, y: 2}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1606695916
 MonoBehaviour:
@@ -308843,6 +309019,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -314364,7 +314542,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1725636818}
-  m_LocalRotation: {x: -0, y: 0.73762804, z: -0, w: 0.6752073}
+  m_LocalRotation: {x: -0, y: 0.70657253, z: -0, w: 0.70764065}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -314374,7 +314552,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 1.3999999}
-  m_SizeDelta: {x: 20, y: 5}
+  m_SizeDelta: {x: 2, y: 2}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1725636820
 MonoBehaviour:
@@ -314396,7 +314574,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 15 m
+  m_text: 13 m
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
   m_sharedMaterial: {fileID: 6646835540942857220, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
@@ -316348,6 +316526,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -334476,6 +334656,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -335852,6 +336034,140 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: -6027633630580836472, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
+--- !u!1 &1839975492
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1839975495}
+  - component: {fileID: 1839975494}
+  - component: {fileID: 1839975493}
+  m_Layer: 5
+  m_Name: report panel Text
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1839975493
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1839975492}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_text: New Text
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
+  m_sharedMaterial: {fileID: 6646835540942857220, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
+  m_fontSharedMaterials: []
+  m_fontMaterial: {fileID: 0}
+  m_fontMaterials: []
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_enableVertexGradient: 0
+  m_colorMode: 3
+  m_fontColorGradient:
+    topLeft: {r: 1, g: 1, b: 1, a: 1}
+    topRight: {r: 1, g: 1, b: 1, a: 1}
+    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColorGradientPreset: {fileID: 0}
+  m_spriteAsset: {fileID: 0}
+  m_tintAllSprites: 0
+  m_StyleSheet: {fileID: 0}
+  m_TextStyleHashCode: -1183493901
+  m_overrideHtmlColors: 0
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 60
+  m_fontSizeBase: 60
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 18
+  m_fontSizeMax: 72
+  m_fontStyle: 1
+  m_HorizontalAlignment: 1
+  m_VerticalAlignment: 256
+  m_textAlignment: 65535
+  m_characterSpacing: 0
+  m_wordSpacing: 0
+  m_lineSpacing: 0
+  m_lineSpacingMax: 0
+  m_paragraphSpacing: 0
+  m_charWidthMaxAdj: 0
+  m_enableWordWrapping: 1
+  m_wordWrappingRatios: 0.4
+  m_overflowMode: 0
+  m_linkedTextComponent: {fileID: 0}
+  parentLinkedComponent: {fileID: 0}
+  m_enableKerning: 1
+  m_enableExtraPadding: 0
+  checkPaddingRequired: 0
+  m_isRichText: 1
+  m_parseCtrlCharacters: 1
+  m_isOrthographic: 1
+  m_isCullingEnabled: 0
+  m_horizontalMapping: 0
+  m_verticalMapping: 0
+  m_uvLineOffset: 0
+  m_geometrySortingOrder: 0
+  m_IsTextObjectScaleStatic: 0
+  m_VertexBufferAutoSizeReduction: 0
+  m_useMaxVisibleDescender: 1
+  m_pageToDisplay: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isUsingLegacyAnimationComponent: 0
+  m_isVolumetricText: 0
+  m_hasFontAssetChanged: 0
+  m_baseMaterial: {fileID: 0}
+  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!222 &1839975494
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1839975492}
+  m_CullTransparentMesh: 1
+--- !u!224 &1839975495
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1839975492}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1602603840}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 531.4398, y: 15.0013}
+  m_SizeDelta: {x: 652.8798, y: 557.9973}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1839985281
 GameObject:
   m_ObjectHideFlags: 0
@@ -342551,6 +342867,8 @@ MonoBehaviour:
   distanceSign: {fileID: 802922525}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -343080,6 +343398,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -346803,7 +347123,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -79.40692, y: 454.47382}
+  m_AnchoredPosition: {x: -79, y: 440}
   m_SizeDelta: {x: 628.1468, y: 94.3139}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1894308763
@@ -346828,8 +347148,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: LEVEL CLEARED!
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
+  m_sharedMaterial: {fileID: 6646835540942857220, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -346853,13 +347173,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 84.4
+  m_fontSize: 93.3
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
   m_fontSizeMin: 18
   m_fontSizeMax: 500
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
   m_textAlignment: 65535
@@ -347074,6 +347394,8 @@ MonoBehaviour:
   distanceSign: {fileID: 0}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -369278,7 +369600,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1999975726}
   m_LocalRotation: {x: 0, y: 0, z: -0.043619405, w: 0.9990483}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: -16}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -369289,7 +369611,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -5}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: -310, y: -23}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1999979732
@@ -372719,6 +373041,8 @@ MonoBehaviour:
   distanceSign: {fileID: 2124527682}
   signHeight: 1.4
   distanceSuffix: ' m'
+  showOnlyWithTarget: 1
+  extraShowRadius: 0
   railTravel: 5
   ropeLength: 2.4
   swingAngle: 45
@@ -391828,9 +392152,9 @@ RectTransform:
   - {fileID: 1239520160}
   m_Father: {fileID: 256185911}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 50, y: -180}
   m_SizeDelta: {x: 500, y: 120}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2115783379
@@ -392451,7 +392775,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2124527680}
-  m_LocalRotation: {x: -0, y: 0.7484681, z: -0, w: 0.6631708}
+  m_LocalRotation: {x: -0, y: 0.70748526, z: -0, w: 0.70672816}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -392461,7 +392785,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 1.3999999}
-  m_SizeDelta: {x: 20, y: 5}
+  m_SizeDelta: {x: 2, y: 2}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2124527682
 MonoBehaviour:
@@ -392483,7 +392807,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 12 m
+  m_text: 9 m
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
   m_sharedMaterial: {fileID: 6646835540942857220, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}

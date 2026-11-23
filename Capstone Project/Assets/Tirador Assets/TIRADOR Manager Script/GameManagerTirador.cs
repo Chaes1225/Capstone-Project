@@ -155,6 +155,9 @@ public class GameManagerTirador : MonoBehaviour
     private bool isTimerRunning = false;
     private int highestUnlockedLevel = 0;
 
+    /// <summary>While true no target is spawned (the tutorial uses this to bring targets in only when it needs them).</summary>
+    [HideInInspector] public bool holdTargetSpawns = false;
+
     private void Awake()
     {
         if (Instance == null) Instance = this;
@@ -225,6 +228,7 @@ public class GameManagerTirador : MonoBehaviour
         Cursor.visible = true;
 
         highestUnlockedLevel = PlayerPrefs.GetInt("TiradorUnlockedLevel", 0);
+        holdTargetSpawns = false;
 
         ClearRangeMission();
 
@@ -249,6 +253,10 @@ public class GameManagerTirador : MonoBehaviour
         if (currentLevelIndex == 0 && level1Tutorial != null)
         {
             level1Tutorial.StartTutorialSequence();
+        }
+        else
+        {
+            holdTargetSpawns = false;
         }
 
         if (UIManagerTirador.Instance != null)
@@ -698,8 +706,9 @@ public class GameManagerTirador : MonoBehaviour
     // SPAWNING MECHANICS
     // ==========================================
 
-    private void SpawnTarget()
+    public void SpawnTarget()
     {
+        if (holdTargetSpawns) return;
         if (levels == null || currentLevelIndex >= levels.Length) return;
         LevelData currentLvl = levels[currentLevelIndex];
 
