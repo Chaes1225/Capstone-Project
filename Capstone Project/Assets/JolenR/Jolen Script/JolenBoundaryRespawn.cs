@@ -6,7 +6,6 @@ public class JolenBoundaryRespawn : MonoBehaviour
     [Header("Boundary Settings")]
     [SerializeField] private string boundaryTag = "OutOfBounds";
     [SerializeField] private float respawnYOffset = 0.05f;
-    [SerializeField] private bool preventSinkingBelowInitialY = true;
 
     [Header("Optional References")]
     [SerializeField] private Shoot shootScript;
@@ -41,18 +40,6 @@ public class JolenBoundaryRespawn : MonoBehaviour
         if (!hasCapturedInitial)
         {
             CaptureInitialTransform();
-        }
-
-        if (preventSinkingBelowInitialY && transform.position.y < initialPosition.y - 0.02f)
-        {
-            Vector3 clampedPos = transform.position;
-            clampedPos.y = initialPosition.y;
-            transform.position = clampedPos;
-
-            if (rb != null)
-            {
-                rb.position = clampedPos;
-            }
         }
     }
 
@@ -97,6 +84,7 @@ public class JolenBoundaryRespawn : MonoBehaviour
         {
             bool wasKinematic = rb.isKinematic;
             rb.isKinematic = true;
+            rb.useGravity = true;
 
             transform.position = initialPosition;
             transform.rotation = initialRotation;

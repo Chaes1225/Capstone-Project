@@ -39,8 +39,8 @@ public class JolenGameManager : MonoBehaviour
 
     [Header("Recurring Power-Up Settings")]
     [SerializeField] private GameObject timePowerUpPrefab;
-    [SerializeField] private Transform mapBoundaryTransform;
-    [SerializeField] private float spawnHeight = 1.5f;
+    [Tooltip("How high above the ground the power-up floats")]
+    [SerializeField] private float powerUpHoverHeight = 1.0f;
     private Coroutine powerUpSpawnRoutine;
     private GameObject activePowerUpInstance;
 
@@ -169,30 +169,8 @@ public class JolenGameManager : MonoBehaviour
 
             if (timePowerUpPrefab != null)
             {
-                Vector3 spawnPos;
-
-                if (mapBoundaryTransform != null)
-                {
-                    Collider boundaryCol = mapBoundaryTransform.GetComponent<Collider>();
-                    if (boundaryCol != null)
-                    {
-                        Bounds bounds = boundaryCol.bounds;
-                        float randomX = Random.Range(bounds.min.x + 1.5f, bounds.max.x - 1.5f);
-                        float randomZ = Random.Range(bounds.min.z + 1.5f, bounds.max.z - 1.5f);
-                        spawnPos = new Vector3(randomX, spawnHeight, randomZ);
-                    }
-                    else
-                    {
-                        Vector3 centerPos = mapBoundaryTransform.position;
-                        float randomX = Random.Range(-3.5f, 3.5f);
-                        float randomZ = Random.Range(-3.5f, 3.5f);
-                        spawnPos = new Vector3(centerPos.x + randomX, spawnHeight, centerPos.z + randomZ);
-                    }
-                }
-                else
-                {
-                    spawnPos = new Vector3(0f, spawnHeight, 5f);
-                }
+                // Random spot inside the fence, above the ground, not overlapping anything
+                if (!TryGetPowerUpSpawnPosition(out Vector3 spawnPos)) continue;
 
                 activePowerUpInstance = Instantiate(timePowerUpPrefab, spawnPos, Quaternion.identity);
 
@@ -211,6 +189,19 @@ public class JolenGameManager : MonoBehaviour
                 }
             }
         }
+    }
+
+    private bool TryGetPowerUpSpawnPosition(out Vector3 spawnPos)
+    {
+        spawnPos = Vector3.zero;
+
+        if (targetSpawner == null)
+        {
+            Debug.LogWarning("JolenGameManager: assign the TargetSpawner so power-ups know where the ground and fence are.");
+            return false;
+        }
+
+        return targetSpawner.TryGetPowerUpPosition(powerUpHoverHeight, out spawnPos);
     }
 
     public void PauseGame()
