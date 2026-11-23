@@ -22399,8 +22399,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   moveDirection: {x: 1, y: 0, z: 0}
-  moveDistance: 4
+  moveDistance: 10.34
   moveSpeed: 2
+  rollWhileMoving: 1
+  wheelRadius: 0
+  reverseRollDirection: 0
+  customRollAxis: {x: 0, y: 0, z: 0}
 --- !u!1 &150790879
 GameObject:
   m_ObjectHideFlags: 0
@@ -107233,6 +107237,10 @@ MonoBehaviour:
   moveDirection: {x: 1, y: 0, z: 0}
   moveDistance: 4
   moveSpeed: 2
+  rollWhileMoving: 1
+  wheelRadius: 0
+  reverseRollDirection: 0
+  customRollAxis: {x: 0, y: 0, z: 0}
 --- !u!1 &805436661
 GameObject:
   m_ObjectHideFlags: 0
@@ -137714,6 +137722,10 @@ MonoBehaviour:
   moveDirection: {x: 0, y: 0, z: 1}
   moveDistance: 4
   moveSpeed: 2
+  rollWhileMoving: 1
+  wheelRadius: 0
+  reverseRollDirection: 0
+  customRollAxis: {x: 0, y: 0, z: 0}
 --- !u!1 &1036836291
 GameObject:
   m_ObjectHideFlags: 0
@@ -144417,6 +144429,10 @@ MonoBehaviour:
   moveDirection: {x: 0, y: 0, z: 1}
   moveDistance: 4
   moveSpeed: 2
+  rollWhileMoving: 1
+  wheelRadius: 0
+  reverseRollDirection: 0
+  customRollAxis: {x: 0, y: 0, z: 0}
 --- !u!1 &1078423610
 GameObject:
   m_ObjectHideFlags: 0

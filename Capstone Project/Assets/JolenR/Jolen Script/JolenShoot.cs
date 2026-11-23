@@ -35,10 +35,6 @@ public class Shoot : MonoBehaviour
     [SerializeField] private float cameraSmoothSpeed = 6f;
     [SerializeField] private float lookAtSmoothSpeed = 5f;
 
-    [Header("W / S Vertical Control")]
-    [SerializeField] private bool allowInFlightVerticalControl = true;
-    [SerializeField] private float verticalLiftForce = 40f;
-
     [Header("Map Overview / Zoom Out Settings")]
     [SerializeField] private KeyCode mapOverviewKey = KeyCode.LeftShift;
     [SerializeField] private Vector3 mapCenterPosition = new Vector3(0f, 2.5f, 7.24f);
@@ -233,7 +229,6 @@ public class Shoot : MonoBehaviour
         if (isShot)
         {
             ApplyPreciseSideCurvePhysics();
-            ApplyInFlightVerticalControl();
             CheckIfBallStopped();
             return;
         }
@@ -403,23 +398,6 @@ public class Shoot : MonoBehaviour
         if (powerFillImage != null)
         {
             powerFillImage.color = currentPowerColor;
-        }
-    }
-
-    private void ApplyInFlightVerticalControl()
-    {
-        if (!allowInFlightVerticalControl || ballRigidbody == null || ballRigidbody.isKinematic) return;
-
-        bool pressingW = Input.GetKey(KeyCode.W);
-        bool pressingS = Input.GetKey(KeyCode.S);
-
-        if (pressingW)
-        {
-            ballRigidbody.AddForce(Vector3.up * verticalLiftForce, ForceMode.Acceleration);
-        }
-        if (pressingS)
-        {
-            ballRigidbody.AddForce(Vector3.down * verticalLiftForce, ForceMode.Acceleration);
         }
     }
 
@@ -670,12 +648,6 @@ public class Shoot : MonoBehaviour
 
     private void CheckIfBallStopped()
     {
-        if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.S))
-        {
-            stopTimer = 0f;
-            return;
-        }
-
         // Never brake or freeze while the ball is still in the air
         if (!IsGrounded(out float restY))
         {
