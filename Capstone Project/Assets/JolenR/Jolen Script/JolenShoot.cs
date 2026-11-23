@@ -14,6 +14,7 @@ public class Shoot : MonoBehaviour
     [SerializeField] private TextMeshProUGUI tmpAngleText;
     [SerializeField] private Text legacyText;
     [SerializeField] private TextMeshProUGUI weightStatusText;
+    [SerializeField] private TextMeshProUGUI frictionStatusText;
     [SerializeField] private Slider powerBarSlider;
 
     [Header("Aim & Camera Orbit Controls")]
@@ -52,10 +53,16 @@ public class Shoot : MonoBehaviour
     private float shotCurveAmount = 0f;
     private bool isShotFinishedCurving = false;
 
-    [Header("Turn / Fast Stop Detection")]
+    [Header("Turn / Fast Stop & Friction Settings")]
     [SerializeField] private float stopVelocityThreshold = 0.35f;
     [SerializeField] private float stopDuration = 0.2f;
     [SerializeField] private float brakingDamping = 2.5f;
+    [SerializeField] private float defaultDrag = 0.05f;
+    [SerializeField] private float defaultAngularDrag = 0.05f;
+    [SerializeField] private float highFrictionDrag = 2.5f;
+    [SerializeField] private float highFrictionAngularDrag = 2.5f;
+    [SerializeField] private float lowFrictionDrag = 0.01f;
+    [SerializeField] private float lowFrictionAngularDrag = 0.01f;
 
     [Header("Progressive Weight Penalty Settings")]
     [SerializeField] private float baseMass = 1.0f;
@@ -86,6 +93,7 @@ public class Shoot : MonoBehaviour
 
     private int currentPenaltyLevel = 0;
     private bool hitCorrectTargetThisTurn = false;
+    private string currentSurfaceType = "Normal";
 
     private Vector3 lockedPosition;
     private Vector3 originalStartPosition;
@@ -118,6 +126,8 @@ public class Shoot : MonoBehaviour
             ballRigidbody.interpolation = RigidbodyInterpolation.Interpolate;
 
             ballRigidbody.mass = baseMass;
+            ballRigidbody.drag = defaultDrag;
+            ballRigidbody.angularDrag = defaultAngularDrag;
             ballRigidbody.velocity = Vector3.zero;
             ballRigidbody.angularVelocity = Vector3.zero;
             ballRigidbody.isKinematic = true;
@@ -128,6 +138,7 @@ public class Shoot : MonoBehaviour
 
             if (ballRenderer == null) ballRenderer = ballRigidbody.GetComponent<MeshRenderer>();
             UpdateWeightDisplay();
+            UpdateFrictionDisplay();
 
             if (TryGetComponent<Collider>(out var shooterCollider) && ballCollider != null)
             {
@@ -362,6 +373,87 @@ public class Shoot : MonoBehaviour
         }
     }
 
+    private void OnTriggerStay(Collider other)
+    {
+        ApplySurfaceFrictionFromTag(other.gameObject.tag);
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.CompareTag("HighFriction") || other.CompareTag("LowFriction"))
+        {
+            ResetSurfaceFriction();
+        }
+    }
+
+    private void OnCollisionStay(Collision collision)
+    {
+        ApplySurfaceFrictionFromTag(collision.gameObject.tag);
+    }
+
+    private void OnCollisionExit(Collision collision)
+    {
+        if (collision.gameObject.CompareTag("HighFriction") || collision.gameObject.CompareTag("LowFriction"))
+        {
+            ResetSurfaceFriction();
+        }
+    }
+
+    private void ApplySurfaceFrictionFromTag(string tagName)
+    {
+        if (ballRigidbody == null) return;
+
+        if (tagName == "HighFriction")
+        {
+            currentSurfaceType = "High Friction";
+            if (!ballRigidbody.isKinematic)
+            {
+                ballRigidbody.drag = highFrictionDrag;
+                ballRigidbody.angularDrag = highFrictionAngularDrag;
+            }
+            UpdateFrictionDisplay();
+        }
+        else if (tagName == "LowFriction")
+        {
+            currentSurfaceType = "Low Friction";
+            if (!ballRigidbody.isKinematic)
+            {
+                ballRigidbody.drag = lowFrictionDrag;
+                ballRigidbody.angularDrag = lowFrictionAngularDrag;
+            }
+            UpdateFrictionDisplay();
+        }
+    }
+
+    private void ResetSurfaceFriction()
+    {
+        currentSurfaceType = "Normal";
+        if (ballRigidbody != null)
+        {
+            ballRigidbody.drag = defaultDrag;
+            ballRigidbody.angularDrag = defaultAngularDrag;
+        }
+        UpdateFrictionDisplay();
+    }
+
+    private void UpdateFrictionDisplay()
+    {
+        if (frictionStatusText == null) return;
+
+        if (currentSurfaceType == "High Friction")
+        {
+            frictionStatusText.text = "<color=orange>Surface: High Friction</color>";
+        }
+        else if (currentSurfaceType == "Low Friction")
+        {
+            frictionStatusText.text = "<color=cyan>Surface: Low Friction</color>";
+        }
+        else
+        {
+            frictionStatusText.text = "Surface: Normal";
+        }
+    }
+
     public void FaceNearestTarget()
     {
         TargetJolen[] targets = Object.FindObjectsByType<TargetJolen>(FindObjectsSortMode.None);
@@ -462,13 +554,21 @@ public class Shoot : MonoBehaviour
             {
                 if (SoundManager.Instance != null) SoundManager.Instance.StopRollingSound();
 
-                lockedPosition = ballRigidbody.transform.position;
+                Vector3 stoppedPos = ballRigidbody.transform.position;
+                if (stoppedPos.y < originalStartPosition.y)
+                {
+                    stoppedPos.y = originalStartPosition.y;
+                }
+
+                lockedPosition = stoppedPos;
 
                 ballRigidbody.velocity = Vector3.zero;
                 ballRigidbody.angularVelocity = Vector3.zero;
 
                 ballRigidbody.isKinematic = true;
                 ballRigidbody.constraints = RigidbodyConstraints.FreezeAll;
+                ballRigidbody.transform.position = lockedPosition;
+                transform.position = lockedPosition;
 
                 isShot = false;
                 stopTimer = 0f;
@@ -486,6 +586,45 @@ public class Shoot : MonoBehaviour
         {
             stopTimer = 0f;
         }
+    }
+
+    public void ResetToOrigin(Vector3 resetPosition = default)
+    {
+        Vector3 targetPos = (resetPosition == default) ? originalStartPosition : resetPosition;
+        if (targetPos.y < originalStartPosition.y)
+        {
+            targetPos.y = originalStartPosition.y;
+        }
+
+        transform.position = targetPos;
+        lockedPosition = targetPos;
+
+        if (ballRigidbody != null)
+        {
+            bool wasKinematic = ballRigidbody.isKinematic;
+            ballRigidbody.isKinematic = true;
+            ballRigidbody.position = targetPos;
+            ballRigidbody.transform.position = targetPos;
+            ballRigidbody.velocity = Vector3.zero;
+            ballRigidbody.angularVelocity = Vector3.zero;
+            ballRigidbody.drag = defaultDrag;
+            ballRigidbody.angularDrag = defaultAngularDrag;
+            ballRigidbody.constraints = RigidbodyConstraints.FreezeAll;
+            ballRigidbody.isKinematic = wasKinematic;
+        }
+
+        ResetWeightPenaltyCompletely();
+        ResetSurfaceFriction();
+
+        currentForce = minForce;
+        currentCurveAmount = 0f;
+        shotCurveAmount = 0f;
+        pitch = 20f;
+        isShot = false;
+        isCharging = false;
+        isShotFinishedCurving = false;
+
+        if (powerBarSlider != null) powerBarSlider.gameObject.SetActive(false);
     }
 
     private Vector3 CalculateLaunchVelocity(float force)
@@ -633,32 +772,5 @@ public class Shoot : MonoBehaviour
         initialOverviewTimer = 0f;
     }
 
-    public void ResetToOrigin(Vector3 resetPosition = default)
-    {
-        Vector3 targetPos = (resetPosition == default) ? originalStartPosition : resetPosition;
-
-        transform.position = targetPos;
-        lockedPosition = targetPos;
-
-        if (ballRigidbody != null)
-        {
-            ballRigidbody.position = targetPos;
-            ballRigidbody.velocity = Vector3.zero;
-            ballRigidbody.angularVelocity = Vector3.zero;
-            ballRigidbody.isKinematic = true;
-            ballRigidbody.constraints = RigidbodyConstraints.FreezeAll;
-        }
-
-        ResetWeightPenaltyCompletely();
-
-        currentForce = minForce;
-        currentCurveAmount = 0f;
-        shotCurveAmount = 0f;
-        pitch = 20f;
-        isShot = false;
-        isCharging = false;
-        isShotFinishedCurving = false;
-
-        if (powerBarSlider != null) powerBarSlider.gameObject.SetActive(false);
-    }
+    
 }
