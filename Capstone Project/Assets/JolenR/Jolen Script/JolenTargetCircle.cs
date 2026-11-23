@@ -14,10 +14,21 @@ public class JolenTargetCircle : MonoBehaviour
 
     private LineRenderer lineRenderer;
     private Transform currentTargetTransform;
+    private Collider currentTargetCollider;
 
     private void Awake()
     {
-        lineRenderer = GetComponent<LineRenderer>();
+        EnsureLineRenderer();
+    }
+
+    // Safe even if TrackTarget() is called before Awake (object started inactive)
+    private void EnsureLineRenderer()
+    {
+        if (lineRenderer == null)
+        {
+            lineRenderer = GetComponent<LineRenderer>();
+        }
+
         lineRenderer.useWorldSpace = true;
         lineRenderer.loop = true;
         lineRenderer.positionCount = segments;
@@ -42,7 +53,10 @@ public class JolenTargetCircle : MonoBehaviour
             return;
         }
 
+        EnsureLineRenderer();
+
         currentTargetTransform = targetTransform;
+        currentTargetCollider = targetTransform.GetComponentInChildren<Collider>();
 
         // Baguhin ang kulay ng ring base sa kulay ng target Jolen
         lineRenderer.startColor = circleColor;
@@ -54,13 +68,17 @@ public class JolenTargetCircle : MonoBehaviour
     public void HideCircle()
     {
         currentTargetTransform = null;
+        currentTargetCollider = null;
         gameObject.SetActive(false);
     }
 
     private void DrawCircle()
     {
         Vector3 center = currentTargetTransform.position;
-        center.y += groundYOffset; // I-set nang kaunti sa ibabaw ng sahig
+
+        // Sit the ring at the bottom of the target (the floor), not at the target's center
+        float baseY = (currentTargetCollider != null) ? currentTargetCollider.bounds.min.y : center.y;
+        center.y = baseY + groundYOffset;
 
         // Dynamic radius na may pulse animation
         float currentRadius = radius + (Mathf.Sin(Time.time * pulseSpeed) * pulseAmount);

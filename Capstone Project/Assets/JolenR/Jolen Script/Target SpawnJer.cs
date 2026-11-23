@@ -55,7 +55,7 @@ public class TargetSpawner : MonoBehaviour
     [SerializeField] private float groundClearance = 0.08f;
     [Tooltip("Colliders wider than this on BOTH X and Z are treated as ground/floor slabs and ignored")]
     [SerializeField] private float groundColliderMinSize = 8f;
-    [Tooltip("Dagdag na taas mula sa sahig para hindi lumubog ang target")]
+    [Tooltip("Extra gap between the bottom of the target and the floor (0 = resting exactly on the floor)")]
     [SerializeField] private float targetYOffset = 0f;
     [Tooltip("Random positions tried per target. The best (most spread out) free one is used")]
     [SerializeField] private int candidatesPerTarget = 60;
@@ -366,6 +366,37 @@ public class TargetSpawner : MonoBehaviour
         return true;
     }
 
+    // The prefab pivot is usually at its center, so lift it until its lowest point rests on the floor
+    private void SnapBottomToFloor(GameObject obj, float floorY)
+    {
+        Physics.SyncTransforms();
+
+        bool hasBounds = false;
+        Bounds bounds = new Bounds(obj.transform.position, Vector3.zero);
+
+        foreach (Collider c in obj.GetComponentsInChildren<Collider>())
+        {
+            if (c.isTrigger) continue;
+            if (!hasBounds) { bounds = c.bounds; hasBounds = true; }
+            else bounds.Encapsulate(c.bounds);
+        }
+
+        if (!hasBounds)
+        {
+            foreach (Renderer r in obj.GetComponentsInChildren<Renderer>())
+            {
+                if (!hasBounds) { bounds = r.bounds; hasBounds = true; }
+                else bounds.Encapsulate(r.bounds);
+            }
+        }
+
+        if (!hasBounds) return;
+
+        float lift = (floorY - bounds.min.y) + targetYOffset;
+        obj.transform.position += Vector3.up * lift;
+        Physics.SyncTransforms();
+    }
+
     private static float FlatDistance(Vector3 a, Vector3 b)
     {
         a.y = 0f;
@@ -401,7 +432,7 @@ public class TargetSpawner : MonoBehaviour
 
                 if (scale > 0f && !IsPositionFree(floorPoint, floorCollider, clearRadius * scale, 0f, true)) continue;
 
-                Vector3 candidate = floorPoint + Vector3.up * targetYOffset;
+                Vector3 candidate = floorPoint; // floor surface point; the target is lifted onto it after spawning
 
                 float nearest = float.MaxValue;
                 foreach (Vector3 p in occupiedPositions)
@@ -455,11 +486,12 @@ public class TargetSpawner : MonoBehaviour
             {
                 // No free spot at all: place at the area center so the level is still playable
                 GetSpawnBounds(out float minX, out float maxX, out float minZ, out float maxZ);
-                spawnPos = GetFloorPoint((minX + maxX) / 2f, (minZ + maxZ) / 2f, out _) + Vector3.up * targetYOffset;
+                spawnPos = GetFloorPoint((minX + maxX) / 2f, (minZ + maxZ) / 2f, out _);
                 Debug.LogWarning($"Target {i + 1}: no free spot found. Enlarge the Spawn Area or lower Clear Radius.");
             }
 
             GameObject targetObj = Instantiate(targetPrefab, spawnPos, Quaternion.identity);
+            SnapBottomToFloor(targetObj, spawnPos.y);
             activeSpawnedObjects.Add(targetObj);
             occupiedPositions.Add(spawnPos);
 
