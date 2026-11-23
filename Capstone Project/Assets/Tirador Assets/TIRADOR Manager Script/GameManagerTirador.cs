@@ -229,6 +229,7 @@ public class GameManagerTirador : MonoBehaviour
 
         highestUnlockedLevel = PlayerPrefs.GetInt("TiradorUnlockedLevel", 0);
         holdTargetSpawns = false;
+        if (level1Tutorial != null) level1Tutorial.StopTutorial();   // leaving the tutorial gives the HUD back
 
         ClearRangeMission();
 
@@ -257,6 +258,7 @@ public class GameManagerTirador : MonoBehaviour
         else
         {
             holdTargetSpawns = false;
+            if (level1Tutorial != null) level1Tutorial.StopTutorial();
         }
 
         if (UIManagerTirador.Instance != null)

@@ -42,6 +42,9 @@ public class TutorialManagerTirador : MonoBehaviour
         [Tooltip("Can the player shoot during this step? Once switched on, it stays on.")]
         public bool allowShooting = false;
 
+        [Tooltip("HUD objects that appear at the start of this step (they fade in and stay). Before that they are hidden. Drag them from the Hierarchy: MISSION TRACKER, AMMO PICKUP PANEL, ANGLE, crosshair... Do not add the Force Bar: it already appears by itself when the player starts pulling.")]
+        public GameObject[] revealHUD;
+
         [Tooltip("The rocks on the ground glow during this step (their Target Outline turns on), so the player sees what you are talking about.")]
         public bool glowRocks = false;
 
@@ -83,6 +86,12 @@ public class TutorialManagerTirador : MonoBehaviour
     [SerializeField] private float exampleDistance = 9f;
     [Tooltip("Space between the examples (meters).")]
     [SerializeField] private float exampleSpacing = 4.5f;
+    [Tooltip("A pendulum hangs from a pivot above it. This is how high its lowest point rests above the ground (meters).")]
+    [SerializeField] private float pendulumHeight = 1.5f;
+
+    [Header("HUD reveal")]
+    [Tooltip("Seconds the HUD takes to fade in when a step reveals it.")]
+    [SerializeField] private float hudFadeSeconds = 0.6f;
 
     [Header("Spotlight (emphasis on a HUD object)")]
     [Tooltip("How dark the rest of the screen gets while a HUD object is pointed out (0 = no dimming).")]
@@ -96,6 +105,7 @@ public class TutorialManagerTirador : MonoBehaviour
     [HideInInspector] public bool isTutorialRunning = false;
 
     private Coroutine activeTutorialRoutine;
+    private readonly List<CanvasGroup> hiddenHUD = new List<CanvasGroup>();
     private readonly List<GameObject> spawnedExamples = new List<GameObject>();
     private readonly Dictionary<GameObject, string> originalText = new Dictionary<GameObject, string>();
 
@@ -154,8 +164,82 @@ public class TutorialManagerTirador : MonoBehaviour
             StopCoroutine(activeTutorialRoutine);
         }
 
+        RestoreHUD();
         isTutorialRunning = true;
         activeTutorialRoutine = StartCoroutine(TutorialSequence());
+    }
+
+    /// <summary>Stops the tutorial (leaving the level) and gives the HUD back.</summary>
+    public void StopTutorial()
+    {
+        if (activeTutorialRoutine != null) { StopCoroutine(activeTutorialRoutine); activeTutorialRoutine = null; }
+        isTutorialRunning = false;
+        HideAllPanels();
+        HideSpotlight();
+        SetRockGlow(false);
+        for (int i = 0; i < spawnedExamples.Count; i++) if (spawnedExamples[i] != null) Destroy(spawnedExamples[i]);
+        spawnedExamples.Clear();
+        RestoreHUD();
+    }
+
+    // Shows every HUD object the tutorial had hidden
+    private void RestoreHUD()
+    {
+        for (int i = 0; i < hiddenHUD.Count; i++)
+        {
+            if (hiddenHUD[i] == null) continue;
+            hiddenHUD[i].alpha = 1f;
+            hiddenHUD[i].blocksRaycasts = true;
+            hiddenHUD[i].interactable = true;
+        }
+        hiddenHUD.Clear();
+    }
+
+    // Hides (without switching off, so the HUD scripts keep working) every object that a step reveals later
+    private void HideTutorialHUD()
+    {
+        if (steps == null) return;
+        for (int s = 0; s < steps.Length; s++)
+        {
+            if (steps[s] == null || steps[s].revealHUD == null) continue;
+            for (int k = 0; k < steps[s].revealHUD.Length; k++)
+            {
+                GameObject hud = steps[s].revealHUD[k];
+                if (hud == null) continue;
+                CanvasGroup cg = hud.GetComponent<CanvasGroup>();
+                if (cg == null) cg = hud.AddComponent<CanvasGroup>();
+                if (hiddenHUD.Contains(cg)) continue;
+                cg.alpha = 0f;
+                cg.blocksRaycasts = false;
+                cg.interactable = false;
+                hiddenHUD.Add(cg);
+            }
+        }
+    }
+
+    private void RevealHUD(TutorialStep step)
+    {
+        if (step.revealHUD == null) return;
+        for (int k = 0; k < step.revealHUD.Length; k++)
+        {
+            GameObject hud = step.revealHUD[k];
+            if (hud == null) continue;
+            CanvasGroup cg = hud.GetComponent<CanvasGroup>();
+            if (cg != null) StartCoroutine(FadeInHUD(cg));
+        }
+    }
+
+    private IEnumerator FadeInHUD(CanvasGroup cg)
+    {
+        float t = 0f;
+        float length = Mathf.Max(0.01f, hudFadeSeconds);
+        while (t < length && cg != null)
+        {
+            t += Time.unscaledDeltaTime;
+            cg.alpha = Mathf.Clamp01(t / length);
+            yield return null;
+        }
+        if (cg != null) { cg.alpha = 1f; cg.blocksRaycasts = true; cg.interactable = true; }
     }
 
     private IEnumerator TutorialSequence()
@@ -170,8 +254,23 @@ public class TutorialManagerTirador : MonoBehaviour
         GameObject[] oldTargets = GameObject.FindGameObjectsWithTag("Target");
         for (int i = 0; i < oldTargets.Length; i++) Destroy(oldTargets[i]);
 
-        HideAllPanels();
         if (steps == null || steps.Length == 0) steps = BuildDefaultSteps();
+
+        // Wait one frame so the level's own HUD setup finishes first, then hide the HUD that the steps reveal later
+        yield return null;
+        HideTutorialHUD();
+        HideAllPanels();
+
+        // Example objects placed in the scene stay hidden until their step
+        for (int s = 0; s < steps.Length; s++)
+        {
+            if (steps[s] == null || steps[s].showDuringStep == null) continue;
+            for (int k = 0; k < steps[s].showDuringStep.Length; k++)
+            {
+                GameObject ex = steps[s].showDuringStep[k];
+                if (ex != null && ex.scene.IsValid()) ex.SetActive(false);
+            }
+        }
 
         // 2. Play every step in order
         for (int i = 0; i < steps.Length; i++)
@@ -183,6 +282,7 @@ public class TutorialManagerTirador : MonoBehaviour
 
         // 3. Finish: turn the panels off, then show the win Polaroid
         if (GameManagerTirador.Instance != null) GameManagerTirador.Instance.holdTargetSpawns = false;
+        RestoreHUD();
         HideAllPanels();
         HideSpotlight();
         if (playerVision != null) playerVision.enabled = true;
@@ -198,6 +298,7 @@ public class TutorialManagerTirador : MonoBehaviour
     {
         // Show this step only
         HideAllPanels();
+        RevealHUD(step);
         SetPanelText(step);
         if (step.panel != null) step.panel.SetActive(true);
         ShowExamples(step);
@@ -320,10 +421,33 @@ public class TutorialManagerTirador : MonoBehaviour
                 GameObject example = Instantiate(go, pos, Quaternion.Euler(0f, yaw, 0f) * go.transform.rotation);
                 example.SetActive(true);
 
+                // A pendulum swings from a pivot above it: raise it so the ball hangs above the ground, not inside it
+                if (example.GetComponentInChildren<MovingTargetPendulum>(true) != null)
+                {
+                    bool found = false;
+                    float lowest = 0f;
+                    Renderer[] rends = example.GetComponentsInChildren<Renderer>();
+                    for (int k = 0; k < rends.Length; k++)
+                    {
+                        if (rends[k] is ParticleSystemRenderer || rends[k] is TrailRenderer || rends[k] is LineRenderer) continue;
+                        float low = rends[k].bounds.min.y;
+                        if (!found || low < lowest) { lowest = low; found = true; }
+                    }
+                    if (found) example.transform.position += Vector3.up * (pos.y + pendulumHeight - lowest);
+                }
+
                 // For display only: nothing can hit it, and it is not counted as a target
                 Collider[] cols = example.GetComponentsInChildren<Collider>(true);
                 for (int k = 0; k < cols.Length; k++) cols[k].enabled = false;
                 example.tag = "Untagged";
+
+                // No falling: a Brick has a Rigidbody, and with its collider off it would drop through the floor
+                Rigidbody[] bodies = example.GetComponentsInChildren<Rigidbody>(true);
+                for (int k = 0; k < bodies.Length; k++)
+                {
+                    bodies[k].useGravity = false;
+                    bodies[k].isKinematic = true;
+                }
                 spawnedExamples.Add(example);
             }
             index++;
