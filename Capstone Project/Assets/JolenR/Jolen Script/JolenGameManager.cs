@@ -14,6 +14,14 @@ public class JolenGameManager : MonoBehaviour
     [Header("Hit Effects")]
     [SerializeField] private GameObject targetHitEffectPrefab;
 
+    [Header("Knock-Out Scoring")]
+    [SerializeField] private int knockOutPoints = 100;
+    [Tooltip("Extra points for each additional jolen knocked out by the SAME shot (chain)")]
+    [SerializeField] private int chainBonusPoints = 50;
+    [SerializeField] private int heavyKnockOutBonus = 50;
+    [Tooltip("Bonus when the shot was taken with a jolen you knocked out earlier")]
+    [SerializeField] private int reuseJolenBonus = 25;
+
     [Header("Score & Round UI")]
     [SerializeField] private TextMeshProUGUI scoreText;
     [SerializeField] private TextMeshProUGUI roundText;
@@ -55,13 +63,15 @@ public class JolenGameManager : MonoBehaviour
     [SerializeField] private TargetSpawner targetSpawner;
     [SerializeField] private Shoot playerShoot;
     [SerializeField] private JolenTargetOrderUI targetOrderUI;
+    [SerializeField] private JolenInventory jolenInventory;
 
     private static int currentLevel = 1;
     private static int highestUnlockedLevel = 1;
     private static int currentScore = 0;
 
     private int activeTargetCount = 0;
-    private int currentRequiredIndex = 1;
+    private int totalTargetCount = 0;
+    private int knocksThisShot = 0;
     private bool isTransitioning = false;
     private bool isPaused = false;
 
@@ -83,6 +93,11 @@ public class JolenGameManager : MonoBehaviour
         if (playerShoot == null)
         {
             playerShoot = FindFirstObjectByType<Shoot>();
+        }
+
+        if (jolenInventory == null)
+        {
+            jolenInventory = FindFirstObjectByType<JolenInventory>();
         }
     }
 
@@ -248,8 +263,9 @@ public class JolenGameManager : MonoBehaviour
 
         isPaused = false;
         currentLevel = levelNumber;
-        currentRequiredIndex = 1;
         activeTargetCount = 0;
+        totalTargetCount = 0;
+        knocksThisShot = 0;
         isTransitioning = false;
         currentScore = 0;
 
@@ -274,6 +290,7 @@ public class JolenGameManager : MonoBehaviour
         if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
 
         if (gameplayHUDParent != null) gameplayHUDParent.SetActive(true);
+        if (jolenInventory != null) jolenInventory.SetUIVisible(true);
 
         if (currentLevel == 1)
         {
@@ -305,7 +322,8 @@ public class JolenGameManager : MonoBehaviour
 
         if (playerShoot != null)
         {
-            playerShoot.OnTargetHitSuccess();
+            playerShoot.SetMissPenaltyEnabled(levelData == null || levelData.missAddsWeight);
+            playerShoot.ResetWeightPenaltyCompletely();
             playerShoot.FaceNearestTarget();
             playerShoot.TriggerRoundOverview();
         }
@@ -365,8 +383,10 @@ public class JolenGameManager : MonoBehaviour
         PlayerPrefs.Save();
 
         if (gameplayHUDParent != null) gameplayHUDParent.SetActive(false);
+        if (jolenInventory != null) jolenInventory.SetUIVisible(false);
 
         if (playerShoot != null) playerShoot.ResetToOrigin();
+        if (JolenWind.Instance != null) JolenWind.Instance.Clear();
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
@@ -377,9 +397,12 @@ public class JolenGameManager : MonoBehaviour
         Cursor.visible = true;
     }
 
-    public int GetCurrentRequiredIndex() => currentRequiredIndex;
-
-    public void RegisterTarget() => activeTargetCount++;
+    public void RegisterTarget()
+    {
+        activeTargetCount++;
+        totalTargetCount++;
+        UpdateScoreUI();
+    }
 
     public void AddScore(int points)
     {
@@ -387,11 +410,31 @@ public class JolenGameManager : MonoBehaviour
         UpdateScoreUI();
     }
 
-    public void TargetDestroyed(int points, Vector3 hitPosition)
+    // Called by the shooter every time a new shot is launched (resets the chain counter)
+    public void OnShotFired()
     {
+        knocksThisShot = 0;
+    }
+
+    // Called by a target jolen once it has been knocked out of the circle
+    public void OnTargetKnockedOut(TargetJolen jolen, Vector3 position)
+    {
+        if (jolen == null) return;
+
+        activeTargetCount = Mathf.Max(0, activeTargetCount - 1);
+        knocksThisShot++;
+
+        int points = knockOutPoints;
+
+        // Chain: every extra jolen knocked out by the same shot is worth more
+        if (knocksThisShot > 1) points += chainBonusPoints * (knocksThisShot - 1);
+
+        if (jolen.WeightClass == JolenWeightClass.Heavy) points += heavyKnockOutBonus;
+
+        // Using a jolen you knocked out earlier to clear the rest
+        if (playerShoot != null && playerShoot.IsUsingKnockedOutJolen) points += reuseJolenBonus;
+
         currentScore += points;
-        activeTargetCount--;
-        currentRequiredIndex++;
 
         // Notification para sa Tutorial Manager kapag nasa Level 1
         if (currentLevel == 1 && JolenTutorialManager.Instance != null)
@@ -406,11 +449,17 @@ public class JolenGameManager : MonoBehaviour
 
         if (targetHitEffectPrefab != null)
         {
-            Instantiate(targetHitEffectPrefab, hitPosition, Quaternion.identity);
+            Instantiate(targetHitEffectPrefab, position, Quaternion.identity);
         }
 
-        if (targetOrderUI != null) targetOrderUI.UpdateActiveHighlight(currentRequiredIndex);
-        if (targetSpawner != null) targetSpawner.UpdateWorldTargetIndicator(currentRequiredIndex);
+        if (targetOrderUI != null) targetOrderUI.MarkKnockedOut(jolen.targetIndex);
+
+        if (playerShoot != null)
+        {
+            // Store the jolen in the inventory, then clear any penalty
+            playerShoot.CollectJolen(jolen.targetIndex, jolen.WeightClass, jolen.BaseColor);
+            playerShoot.NotifyKnockOut();
+        }
 
         UpdateScoreUI();
 
@@ -426,11 +475,6 @@ public class JolenGameManager : MonoBehaviour
         }
     }
 
-    public void TargetDestroyed(int points)
-    {
-        TargetDestroyed(points, Vector3.zero);
-    }
-
     private void TriggerGameOver()
     {
         if (currentLevel == 1) return;
@@ -441,6 +485,7 @@ public class JolenGameManager : MonoBehaviour
         if (activePowerUpInstance != null) Destroy(activePowerUpInstance);
 
         if (SoundManager.Instance != null) SoundManager.Instance.PlayFailSound();
+        if (jolenInventory != null) jolenInventory.SetUIVisible(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -460,6 +505,7 @@ public class JolenGameManager : MonoBehaviour
     private void ShowWinPanel()
     {
         if (SoundManager.Instance != null) SoundManager.Instance.PlayWinSound();
+        if (jolenInventory != null) jolenInventory.SetUIVisible(false);
         if (winLevelPanel != null) winLevelPanel.SetActive(true);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
@@ -535,17 +581,7 @@ public class JolenGameManager : MonoBehaviour
         if (roundText != null) roundText.text = (currentData != null) ? currentData.levelName : $"Level: {currentLevel}";
         if (targetOrderText != null)
         {
-            string colorName = "";
-            switch (currentRequiredIndex)
-            {
-                case 1: colorName = "<color=red>RED (#1)</color>"; break;
-                case 2: colorName = "<color=blue>BLUE (#2)</color>"; break;
-                case 3: colorName = "<color=yellow>YELLOW (#3)</color>"; break;
-                case 4: colorName = "<color=orange>ORANGE (#4)</color>"; break;
-                case 5: colorName = "<color=magenta>VIOLET (#5)</color>"; break;
-                default: colorName = $"#{currentRequiredIndex}"; break;
-            }
-            targetOrderText.text = $"Target: {colorName}";
+            targetOrderText.text = $"Jolens in circle: {activeTargetCount}/{totalTargetCount}";
         }
     }
 }

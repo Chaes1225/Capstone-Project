@@ -3,7 +3,7 @@ using UnityEngine;
 public enum JolenState
 {
     InCircle,    // still a target inside the ring
-    KnockedOut   // outside the ring: now an available shooter jolen
+    KnockedOut   // outside the ring: stored in the inventory
 }
 
 public class TargetJolen : MonoBehaviour
@@ -15,7 +15,9 @@ public class TargetJolen : MonoBehaviour
     [Header("Knock-Out Rules")]
     [Tooltip("The jolen's center must be this far past the ring line to count as out")]
     [SerializeField] private float exitMargin = 0.25f;
-    [Tooltip("Counts as knocked out once it is outside AND slower than this")]
+    [Tooltip("ON = the jolen disappears the moment it rolls past the ring line. OFF = it must also slow down first")]
+    [SerializeField] private bool vanishInstantly = true;
+    [Tooltip("Only used when Vanish Instantly is OFF: counts as knocked out once outside AND slower than this")]
     [SerializeField] private float settleSpeed = 0.25f;
     [Tooltip("Counts as knocked out anyway after being outside this long")]
     [SerializeField] private float maxOutsideTime = 1.5f;
@@ -210,7 +212,7 @@ public class TargetJolen : MonoBehaviour
 
         outsideTimer += Time.deltaTime;
 
-        if (rb.velocity.magnitude < settleSpeed || outsideTimer >= maxOutsideTime)
+        if (vanishInstantly || rb.velocity.magnitude < settleSpeed || outsideTimer >= maxOutsideTime)
         {
             ConfirmKnockOut();
         }
@@ -254,6 +256,40 @@ public class TargetJolen : MonoBehaviour
         {
             JolenGameManager.Instance.OnTargetKnockedOut(this, transform.position);
         }
+
+        // It now lives in the player's inventory, so remove it from the field
+        StartCoroutine(CollectRoutine());
+    }
+
+    private System.Collections.IEnumerator CollectRoutine()
+    {
+        // Stop it interfering with other jolens while it shrinks away
+        if (targetCollider != null) targetCollider.enabled = false;
+        if (rb != null)
+        {
+            if (!rb.isKinematic)
+            {
+                rb.velocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            rb.isKinematic = true;
+        }
+
+        Vector3 startScale = transform.localScale;
+        float elapsed = 0f;
+        const float duration = 0.25f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+
+            transform.localScale = Vector3.Lerp(startScale, Vector3.zero, t);
+            transform.position += Vector3.up * (Time.deltaTime * 1.5f);
+            yield return null;
+        }
+
+        Destroy(gameObject);
     }
 
     private void RefreshGlow()

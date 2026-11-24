@@ -14,10 +14,9 @@ public class TargetSpawner : MonoBehaviour
     [Tooltip("I-drag dito ang parent 'Obstacle' group mula sa Hierarchy")]
     [SerializeField] private GameObject sceneObstacleGroup;
 
-    [Header("UI Order Display Reference")]
+    [Header("UI & Ring References")]
     [SerializeField] private JolenTargetOrderUI targetOrderUI;
-
-    [Header("World Space Circle Indicator Reference")]
+    [Tooltip("The ring object on the ground that marks the knock-out circle")]
     [SerializeField] private JolenTargetCircle targetCircle;
 
     [Header("Spawn Area (BoxCollider overrides the manual values below)")]
@@ -49,16 +48,19 @@ public class TargetSpawner : MonoBehaviour
     [Header("Overlap Avoidance")]
     [Tooltip("Layers checked for objects a spawn point must not overlap (rocks, tires, logs, fence...)")]
     [SerializeField] private LayerMask overlapLayers = ~0;
-    [Tooltip("Free space needed around a target (radius). Increase if targets still touch things")]
-    [SerializeField] private float clearRadius = 0.9f;
     [Tooltip("Small gap above the floor so the ground itself is not counted as an overlap")]
     [SerializeField] private float groundClearance = 0.08f;
     [Tooltip("Colliders wider than this on BOTH X and Z are treated as ground/floor slabs and ignored")]
     [SerializeField] private float groundColliderMinSize = 8f;
-    [Tooltip("Extra gap between the bottom of the target and the floor (0 = resting exactly on the floor)")]
+    [Tooltip("Extra gap between the bottom of a jolen and the floor (0 = resting exactly on the floor)")]
     [SerializeField] private float targetYOffset = 0f;
-    [Tooltip("Random positions tried per target. The best (most spread out) free one is used")]
-    [SerializeField] private int candidatesPerTarget = 60;
+
+    [Header("Circle Placement")]
+    [Tooltip("Extra free space kept around the ring (from rocks, tires, the fence...)")]
+    [SerializeField] private float circleEdgeMargin = 0.6f;
+    [Tooltip("How tall the checked space above the ring is")]
+    [SerializeField] private float circleClearHeight = 1.2f;
+    [SerializeField] private int circleSampleAttempts = 80;
 
     [Header("Power-Up Placement")]
     [SerializeField] private float powerUpClearRadius = 0.8f;
@@ -80,11 +82,9 @@ public class TargetSpawner : MonoBehaviour
     [SerializeField] private Camera mainCamera;
 
     private List<GameObject> activeSpawnedObjects = new List<GameObject>();
-    private List<Vector3> occupiedPositions = new List<Vector3>();
     private readonly List<Bounds> movingObstacleZones = new List<Bounds>();
 
     private string lastBlockerName = "";
-    private bool lastPlacementIgnoredOverlap = false;
     private bool warnedAboutSmallArea = false;
 
     private readonly Collider[] overlapBuffer = new Collider[48];
@@ -100,7 +100,6 @@ public class TargetSpawner : MonoBehaviour
             }
         }
         activeSpawnedObjects.Clear();
-        occupiedPositions.Clear();
         movingObstacleZones.Clear();
 
         TargetJolen[] existingTargets = Object.FindObjectsByType<TargetJolen>(FindObjectsSortMode.None);
@@ -130,6 +129,7 @@ public class TargetSpawner : MonoBehaviour
 
         JolenLevelData currentData = GetLevelData(levelIndex);
 
+        // ---- Obstacles ----
         if (sceneObstacleGroup != null && currentData != null)
         {
             sceneObstacleGroup.SetActive(currentData.showObstacles);
@@ -159,28 +159,43 @@ public class TargetSpawner : MonoBehaviour
             }
         }
 
-        // Player starts at the middle of the near edge of the spawn area
+        // ---- Wind ----
+        if (JolenWind.Instance != null)
+        {
+            if (currentData != null)
+            {
+                JolenWind.Instance.SetupForLevel(currentData.windStrength, currentData.randomizeWindDirection, currentData.fixedWindAngle);
+            }
+            else
+            {
+                JolenWind.Instance.Clear();
+            }
+        }
+
+        int count = (currentData != null) ? Mathf.Max(1, currentData.targetCount) : 3;
+        float circleRadius = (currentData != null) ? Mathf.Max(0.5f, currentData.circleRadius) : 2.5f;
+        float spacing = (currentData != null) ? currentData.clusterSpacing : 1.2f;
+        int heavyCount = (currentData != null) ? Mathf.Clamp(currentData.heavyTargetCount, 0, count) : 0;
+        float minShooterDistance = (currentData != null) ? currentData.minDistanceFromShooter : 6f;
+
+        // ---- Shooter start: middle of the near edge of the area, resting on the floor ----
         GetSpawnBounds(out float sMinX, out float sMaxX, out float sMinZ, out _);
-        Vector3 playerStartPos = new Vector3((sMinX + sMaxX) / 2f, groundFloorY, sMinZ);
+        Vector3 shooterFloor = GetFloorPoint((sMinX + sMaxX) / 2f, sMinZ, out _);
 
         if (playerShooter != null)
         {
-            playerShooter.ResetToOrigin(playerStartPos);
-            occupiedPositions.Add(playerStartPos);
+            playerShooter.ResetToFloorPoint(shooterFloor);
         }
 
-        int countToSpawn = (currentData != null) ? currentData.targetCount : 3;
-        float spacing = (currentData != null) ? currentData.minDistanceBetweenTargets : 5.5f;
+        // ---- Ring + jolen cluster ----
+        Vector3 circleCenter = FindCircleCenter(circleRadius, minShooterDistance, shooterFloor);
 
-        SpawnTargetsRandomlyInsideSquare(countToSpawn, spacing);
-    }
+        if (targetCircle != null)
+        {
+            targetCircle.ShowRing(circleCenter, circleRadius);
+        }
 
-    private void OnDrawGizmosSelected()
-    {
-        GetSpawnBounds(out float minX, out float maxX, out float minZ, out float maxZ);
-        Gizmos.color = Color.green;
-        Vector3 center = new Vector3((minX + maxX) / 2f, groundFloorY, (minZ + maxZ) / 2f);
-        Gizmos.DrawWireCube(center, new Vector3(maxX - minX, 0.2f, maxZ - minZ));
+        SpawnCluster(circleCenter, circleRadius, count, heavyCount, spacing);
     }
 
     public int GetTotalLevelCount()
@@ -206,8 +221,8 @@ public class TargetSpawner : MonoBehaviour
 
             Vector3 floorPoint = GetFloorPoint(rx, rz, out Collider floorCollider);
 
-            // Checks the whole column from the floor up to the hover height, and counts the player and targets too
-            if (!IsPositionFree(floorPoint, floorCollider, powerUpClearRadius, hoverHeight, false)) continue;
+            // Checks the whole column from the floor up to the hover height, and counts the player and jolens too
+            if (!IsPositionFree(floorPoint, floorCollider, powerUpClearRadius, hoverHeight)) continue;
 
             position = floorPoint + Vector3.up * hoverHeight;
             return true;
@@ -216,36 +231,12 @@ public class TargetSpawner : MonoBehaviour
         return false;
     }
 
-    // UPDATE TARGET INDICATOR (WALANG GETORDERNUMBER DEPENDENCY)
-    public void UpdateWorldTargetIndicator(int requiredIndex)
+    private void OnDrawGizmosSelected()
     {
-        if (targetCircle == null) return;
-
-        TargetJolen currentTarget = null;
-        int targetArrayIndex = requiredIndex - 1; // 0-based index
-
-        // Kunin ang active target object sa spawned list
-        if (activeSpawnedObjects != null && targetArrayIndex >= 0 && targetArrayIndex < activeSpawnedObjects.Count)
-        {
-            GameObject targetObj = activeSpawnedObjects[targetArrayIndex];
-            if (targetObj != null)
-            {
-                currentTarget = targetObj.GetComponent<TargetJolen>();
-            }
-        }
-
-        if (currentTarget != null)
-        {
-            Color targetColor = (targetColors != null && targetArrayIndex < targetColors.Length)
-                ? targetColors[targetArrayIndex]
-                : Color.red;
-
-            targetCircle.TrackTarget(currentTarget.transform, targetColor);
-        }
-        else
-        {
-            targetCircle.HideCircle();
-        }
+        GetSpawnBounds(out float minX, out float maxX, out float minZ, out float maxZ);
+        Gizmos.color = Color.green;
+        Vector3 center = new Vector3((minX + maxX) / 2f, groundFloorY, (minZ + maxZ) / 2f);
+        Gizmos.DrawWireCube(center, new Vector3(maxX - minX, 0.2f, maxZ - minZ));
     }
 
     private JolenLevelData GetLevelData(int levelNumber)
@@ -289,7 +280,7 @@ public class TargetSpawner : MonoBehaviour
         {
             warnedAboutSmallArea = true;
             Debug.LogWarning($"TargetSpawner: usable spawn area is only {maxX - minX:F1} x {maxZ - minZ:F1} after Fence Padding ({fencePadding}). " +
-                             "Targets will bunch together. Enlarge the Spawn Area Collider or lower Fence Padding.");
+                             "Things will bunch together. Enlarge the Spawn Area Collider or lower Fence Padding.");
         }
     }
 
@@ -319,8 +310,37 @@ public class TargetSpawner : MonoBehaviour
         return floorPoint;
     }
 
-    // True when nothing solid is inside the column above this floor point
-    private bool IsPositionFree(Vector3 floorPoint, Collider floorCollider, float radius, float height, bool ignorePlayerAndTargets)
+    // Is this collider a real obstacle (and not the floor, the spawn box or a huge ground slab)?
+    private bool IsBlockingCollider(Collider c, Collider floorCollider)
+    {
+        if (c == null) return false;
+        if (c == floorCollider) return false;
+        if (spawnAreaCollider != null && c == spawnAreaCollider) return false;
+
+        // Large flat slabs (grass plane, dirt floor, etc.) are ground, not obstacles
+        Vector3 size = c.bounds.size;
+        if (size.x > groundColliderMinSize && size.z > groundColliderMinSize) return false;
+
+        return true;
+    }
+
+    private bool IsInsideMovingObstacleZone(Vector3 floorPoint, float margin)
+    {
+        for (int i = 0; i < movingObstacleZones.Count; i++)
+        {
+            Bounds zone = movingObstacleZones[i];
+            zone.Expand(margin * 2f);
+            if (zone.Contains(new Vector3(floorPoint.x, zone.center.y, floorPoint.z)))
+            {
+                lastBlockerName = "moving obstacle path";
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // True when nothing solid is inside the column above this floor point (used for power-ups)
+    private bool IsPositionFree(Vector3 floorPoint, Collider floorCollider, float radius, float height)
     {
         float bottomY = radius + groundClearance;
         float topY = Mathf.Max(bottomY, height);
@@ -332,38 +352,224 @@ public class TargetSpawner : MonoBehaviour
 
         for (int i = 0; i < count; i++)
         {
-            Collider c = overlapBuffer[i];
-            if (c == null) continue;
-            if (c == floorCollider) continue;
-            if (spawnAreaCollider != null && c == spawnAreaCollider) continue;
-
-            // Large flat slabs (grass plane, dirt floor, etc.) are ground, not obstacles
-            Vector3 size = c.bounds.size;
-            if (size.x > groundColliderMinSize && size.z > groundColliderMinSize) continue;
-
-            if (ignorePlayerAndTargets)
+            if (IsBlockingCollider(overlapBuffer[i], floorCollider))
             {
-                if (c.GetComponentInParent<Shoot>() != null) continue;
-                if (c.GetComponentInParent<TargetJolen>() != null) continue;
-            }
-
-            lastBlockerName = c.name;
-            return false; // touching some other object
-        }
-
-        // Keep out of the path of moving obstacles
-        for (int i = 0; i < movingObstacleZones.Count; i++)
-        {
-            Bounds zone = movingObstacleZones[i];
-            zone.Expand(radius * 2f);
-            if (zone.Contains(new Vector3(floorPoint.x, zone.center.y, floorPoint.z)))
-            {
-                lastBlockerName = "moving obstacle path";
+                lastBlockerName = overlapBuffer[i].name;
                 return false;
             }
         }
 
-        return true;
+        return !IsInsideMovingObstacleZone(floorPoint, radius);
+    }
+
+    // True when the whole square area around the ring center is clear of obstacles
+    private bool IsAreaFree(Vector3 floorPoint, Collider floorCollider, float halfSize, float height)
+    {
+        Vector3 center = floorPoint + Vector3.up * (groundClearance + height * 0.5f);
+        Vector3 halfExtents = new Vector3(halfSize, height * 0.5f, halfSize);
+
+        int count = Physics.OverlapBoxNonAlloc(center, halfExtents, overlapBuffer, Quaternion.identity, overlapLayers, QueryTriggerInteraction.Ignore);
+
+        for (int i = 0; i < count; i++)
+        {
+            if (IsBlockingCollider(overlapBuffer[i], floorCollider))
+            {
+                lastBlockerName = overlapBuffer[i].name;
+                return false;
+            }
+        }
+
+        return !IsInsideMovingObstacleZone(floorPoint, halfSize);
+    }
+
+    private static float FlatDistance(Vector3 a, Vector3 b)
+    {
+        a.y = 0f;
+        b.y = 0f;
+        return Vector3.Distance(a, b);
+    }
+
+    // Random ring position inside the fence: far enough from the shooter and clear of obstacles
+    private Vector3 FindCircleCenter(float circleRadius, float minShooterDistance, Vector3 shooterFloor)
+    {
+        GetSpawnBounds(out float minX, out float maxX, out float minZ, out float maxZ);
+
+        // Keep the whole ring inside the area when it fits
+        float loX = minX + circleRadius;
+        float hiX = maxX - circleRadius;
+        float loZ = minZ + circleRadius;
+        float hiZ = maxZ - circleRadius;
+        if (loX > hiX) { loX = hiX = (minX + maxX) / 2f; }
+        if (loZ > hiZ) { loZ = hiZ = (minZ + maxZ) / 2f; }
+
+        float halfSize = circleRadius + circleEdgeMargin;
+
+        Vector3 fallback = Vector3.zero;
+        bool hasFallback = false;
+
+        for (int attempt = 0; attempt < circleSampleAttempts; attempt++)
+        {
+            float x = Random.Range(loX, hiX);
+            float z = Random.Range(loZ, hiZ);
+
+            Vector3 floorPoint = GetFloorPoint(x, z, out Collider floorCollider);
+
+            if (FlatDistance(floorPoint, shooterFloor) < circleRadius + minShooterDistance) continue;
+
+            if (!hasFallback)
+            {
+                fallback = floorPoint; // first spot that is far enough, even if something is in the way
+                hasFallback = true;
+            }
+
+            if (IsAreaFree(floorPoint, floorCollider, halfSize, circleClearHeight))
+            {
+                return floorPoint;
+            }
+        }
+
+        if (hasFallback)
+        {
+            Debug.LogWarning($"TargetSpawner: no obstacle-free spot for the ring (last blocker: '{lastBlockerName}'). " +
+                             "Lower Circle Edge Margin / circle radius, or enlarge the Spawn Area.");
+            return fallback;
+        }
+
+        Debug.LogWarning("TargetSpawner: no spot far enough from the shooter. Lower Min Distance From Shooter or enlarge the Spawn Area.");
+        return GetFloorPoint((loX + hiX) / 2f, (loZ + hiZ) / 2f, out _);
+    }
+
+    private float EstimatePrefabRadius()
+    {
+        if (targetPrefab == null) return 0.5f;
+
+        MeshFilter mf = targetPrefab.GetComponentInChildren<MeshFilter>();
+        if (mf != null && mf.sharedMesh != null)
+        {
+            Vector3 size = mf.sharedMesh.bounds.size;
+            Vector3 scale = mf.transform.lossyScale;
+            float diameter = Mathf.Max(size.x * Mathf.Abs(scale.x), size.y * Mathf.Abs(scale.y), size.z * Mathf.Abs(scale.z));
+            return Mathf.Max(0.05f, diameter * 0.5f);
+        }
+
+        SphereCollider sc = targetPrefab.GetComponentInChildren<SphereCollider>();
+        if (sc != null)
+        {
+            Vector3 s = sc.transform.lossyScale;
+            float maxScale = Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
+            return Mathf.Max(0.05f, sc.radius * maxScale);
+        }
+
+        return 0.5f;
+    }
+
+    // A tight but random cluster: close to the center, never closer than minSpacing to another jolen
+    private Vector3 PickClusterPosition(Vector3 center, float usableRadius, float minSpacing, List<Vector3> placed)
+    {
+        float spacing = minSpacing;
+        Vector3 bestFallback = center;
+        float bestFallbackScore = -1f;
+
+        for (int round = 0; round < 5; round++)
+        {
+            Vector3 best = center;
+            float bestScore = float.MaxValue;
+            bool found = false;
+
+            for (int c = 0; c < 60; c++)
+            {
+                Vector2 offset = Random.insideUnitCircle * usableRadius;
+                Vector3 candidate = new Vector3(center.x + offset.x, center.y, center.z + offset.y);
+
+                float nearest = float.MaxValue;
+                foreach (Vector3 p in placed)
+                {
+                    nearest = Mathf.Min(nearest, FlatDistance(candidate, p));
+                }
+
+                if (nearest > bestFallbackScore)
+                {
+                    bestFallbackScore = nearest;
+                    bestFallback = candidate;
+                }
+
+                if (placed.Count > 0 && nearest < spacing) continue;
+
+                // Closer to the center wins, with some random jitter so it isn't a perfect pattern
+                float score = FlatDistance(candidate, center) + Random.Range(0f, minSpacing);
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    best = candidate;
+                    found = true;
+                }
+            }
+
+            if (found) return best;
+
+            spacing *= 0.85f; // crowded: allow a slightly tighter fit and try again
+        }
+
+        return bestFallback;
+    }
+
+    private void SpawnCluster(Vector3 circleCenter, float circleRadius, int count, int heavyCount, float spacing)
+    {
+        if (targetPrefab == null) return;
+        if (mainCamera == null) mainCamera = Camera.main;
+
+        float jolenRadius = EstimatePrefabRadius() * (heavyCount > 0 ? JolenWeightSettings.HeavyScaleMultiplier : 1f);
+        float usableRadius = Mathf.Max(0.1f, circleRadius - jolenRadius - 0.1f);
+        float minSpacing = Mathf.Max(spacing, jolenRadius * 2.1f);
+
+        // Randomly choose which jolens are Heavy
+        List<int> indices = new List<int>();
+        for (int i = 0; i < count; i++) indices.Add(i);
+        for (int i = indices.Count - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            int temp = indices[i];
+            indices[i] = indices[j];
+            indices[j] = temp;
+        }
+
+        HashSet<int> heavySet = new HashSet<int>();
+        for (int i = 0; i < heavyCount; i++) heavySet.Add(indices[i]);
+
+        List<Vector3> placed = new List<Vector3>();
+        List<TargetJolen> spawned = new List<TargetJolen>();
+        Transform playerTransform = (playerShooter != null) ? playerShooter.transform : null;
+
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 flatPos = PickClusterPosition(circleCenter, usableRadius, minSpacing, placed);
+            placed.Add(flatPos);
+
+            Vector3 floorPoint = GetFloorPoint(flatPos.x, flatPos.z, out _);
+
+            GameObject targetObj = Instantiate(targetPrefab, floorPoint, Quaternion.identity);
+            activeSpawnedObjects.Add(targetObj);
+
+            TargetJolen targetScript = targetObj.GetComponent<TargetJolen>();
+            if (targetScript != null)
+            {
+                JolenWeightClass weight = heavySet.Contains(i) ? JolenWeightClass.Heavy : JolenWeightClass.Normal;
+                Color col = targetColors[i % targetColors.Length];
+
+                targetScript.SetupTarget(playerTransform, mainCamera, i + 1, col, weight, circleCenter, circleRadius);
+                spawned.Add(targetScript);
+            }
+
+            // Size is applied by SetupTarget, so lift it onto the floor afterwards
+            SnapBottomToFloor(targetObj, floorPoint.y);
+
+            if (targetScript != null) targetScript.LockHome();
+        }
+
+        if (targetOrderUI != null)
+        {
+            targetOrderUI.SetupJolenDisplay(spawned);
+        }
     }
 
     // The prefab pivot is usually at its center, so lift it until its lowest point rests on the floor
@@ -395,122 +601,5 @@ public class TargetSpawner : MonoBehaviour
         float lift = (floorY - bounds.min.y) + targetYOffset;
         obj.transform.position += Vector3.up * lift;
         Physics.SyncTransforms();
-    }
-
-    private static float FlatDistance(Vector3 a, Vector3 b)
-    {
-        a.y = 0f;
-        b.y = 0f;
-        return Vector3.Distance(a, b);
-    }
-
-    // Picks the free spot that is farthest from everything already placed
-    private bool TryFindTargetPosition(out Vector3 result, out float nearestDistance)
-    {
-        result = Vector3.zero;
-        nearestDistance = 0f;
-
-        GetSpawnBounds(out float minX, out float maxX, out float minZ, out float maxZ);
-
-        // If the map is crowded, retry with progressively smaller clearance before giving up
-        // The final 0 pass ignores overlap entirely but still spreads targets across the area
-        float[] radiusScales = { 1f, 0.6f, 0.3f, 0f };
-        lastPlacementIgnoredOverlap = false;
-
-        foreach (float scale in radiusScales)
-        {
-            bool found = false;
-            float bestScore = -1f;
-            Vector3 bestPos = Vector3.zero;
-
-            for (int c = 0; c < candidatesPerTarget; c++)
-            {
-                float rx = Random.Range(minX, maxX);
-                float rz = Random.Range(minZ, maxZ);
-
-                Vector3 floorPoint = GetFloorPoint(rx, rz, out Collider floorCollider);
-
-                if (scale > 0f && !IsPositionFree(floorPoint, floorCollider, clearRadius * scale, 0f, true)) continue;
-
-                Vector3 candidate = floorPoint; // floor surface point; the target is lifted onto it after spawning
-
-                float nearest = float.MaxValue;
-                foreach (Vector3 p in occupiedPositions)
-                {
-                    nearest = Mathf.Min(nearest, FlatDistance(candidate, p));
-                }
-
-                if (nearest > bestScore)
-                {
-                    bestScore = nearest;
-                    bestPos = candidate;
-                    found = true;
-                }
-            }
-
-            if (found)
-            {
-                lastPlacementIgnoredOverlap = (scale <= 0f);
-                result = bestPos;
-                nearestDistance = bestScore;
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private void SpawnTargetsRandomlyInsideSquare(int count, float minDistance)
-    {
-        if (targetPrefab == null) return;
-        if (mainCamera == null) mainCamera = Camera.main;
-
-        for (int i = 0; i < count; i++)
-        {
-            Vector3 spawnPos;
-
-            if (TryFindTargetPosition(out spawnPos, out float nearestDistance))
-            {
-                if (lastPlacementIgnoredOverlap)
-                {
-                    Debug.LogWarning($"Target {i + 1}: no free spot found, placed without overlap check. Last thing blocking spawns: '{lastBlockerName}'. " +
-                                     "Lower Clear Radius, enlarge the Spawn Area, or fix that object's collider.");
-                }
-
-                if (nearestDistance < minDistance)
-                {
-                    Debug.LogWarning($"Target {i + 1}: could not keep {minDistance}m spacing. Enlarge the spawn area or lower minDistanceBetweenTargets.");
-                }
-            }
-            else
-            {
-                // No free spot at all: place at the area center so the level is still playable
-                GetSpawnBounds(out float minX, out float maxX, out float minZ, out float maxZ);
-                spawnPos = GetFloorPoint((minX + maxX) / 2f, (minZ + maxZ) / 2f, out _);
-                Debug.LogWarning($"Target {i + 1}: no free spot found. Enlarge the Spawn Area or lower Clear Radius.");
-            }
-
-            GameObject targetObj = Instantiate(targetPrefab, spawnPos, Quaternion.identity);
-            SnapBottomToFloor(targetObj, spawnPos.y);
-            activeSpawnedObjects.Add(targetObj);
-            occupiedPositions.Add(spawnPos);
-
-            TargetJolen targetScript = targetObj.GetComponent<TargetJolen>();
-            if (targetScript != null)
-            {
-                int orderNumber = i + 1;
-                Color col = targetColors[i % targetColors.Length];
-                Transform playerTransform = (playerShooter != null) ? playerShooter.transform : null;
-
-                targetScript.SetupTarget(playerTransform, mainCamera, orderNumber, col);
-            }
-        }
-
-        if (targetOrderUI != null)
-        {
-            targetOrderUI.SetupOrderDisplay(count, targetColors);
-        }
-
-        UpdateWorldTargetIndicator(1);
     }
 }

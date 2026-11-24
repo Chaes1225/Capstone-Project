@@ -18,7 +18,7 @@ public class JolenTutorialManager : MonoBehaviour
         "Step 2: Move the mouse left/right to aim, pull it toward you for power, W/S for angle, and A/D to curve.",
         "Step 3: Release the Space bar to launch the jolen!",
         "Step 4: Hold the Left Shift key to look over the circle, the ground and the wind.",
-        "Step 5: Knock the jolens out of the circle! Then press Q/E to shoot with a knocked-out jolen."
+        "Step 5: Knock the jolens out of the circle! They go into your inventory. Scroll the mouse wheel to switch jolens."
     };
 
     private int currentStep = 0;

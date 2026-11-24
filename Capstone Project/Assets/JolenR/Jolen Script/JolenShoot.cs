@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,6 +22,8 @@ public class Shoot : MonoBehaviour
     [SerializeField] private TextMeshProUGUI tmpAngleText;
     [SerializeField] private Text legacyText;
     [SerializeField] private TextMeshProUGUI weightStatusText;
+    [Tooltip("Optional. Shows the Q/E switch hint. If empty, the hint is added under the weight text")]
+    [SerializeField] private TextMeshProUGUI jolenSwitchText;
     [SerializeField] private TextMeshProUGUI frictionStatusText;
     [SerializeField] private Slider powerBarSlider;
 
@@ -70,8 +73,6 @@ public class Shoot : MonoBehaviour
     private float currentCurveAmount = 0f;
 
     private float shotStartTime = 0f;
-    private Vector3 initialLaunchVelocity = Vector3.zero;
-    private Vector3 initialPosition = Vector3.zero;
     private Vector3 initialSideDir = Vector3.zero;
     private float shotCurveAmount = 0f;
     private bool isShotFinishedCurving = false;
@@ -89,11 +90,23 @@ public class Shoot : MonoBehaviour
     [SerializeField] private float lowFrictionDrag = 0.01f;
     [SerializeField] private float lowFrictionAngularDrag = 0.01f;
 
-    [Header("Progressive Weight Penalty Settings")]
+    [Header("Weight Classes & Penalty")]
+    [Tooltip("Mass of a Normal jolen. Heavy jolens multiply this (see JolenWeightSettings)")]
     [SerializeField] private float baseMass = 1.0f;
     [SerializeField] private int maxPenaltyLevel = 4;
     [SerializeField] private Color normalColor = Color.green;
     [SerializeField] private Color maxHeavyColor = new Color(0.1f, 0.1f, 0.1f);
+
+    [Header("Jolen Inventory (mouse wheel)")]
+    [Tooltip("Stores the jolens you knock out. Auto-found in the scene if left empty")]
+    [SerializeField] private JolenInventory inventory;
+    [Tooltip("Scroll down = next jolen. Tick to reverse")]
+    [SerializeField] private bool invertScroll = false;
+    [SerializeField] private float scrollThreshold = 0.1f;
+
+    [Header("Wind")]
+    [Tooltip("OFF = you must read the wind HUD and compensate yourself. ON = the preview shows the drift")]
+    [SerializeField] private bool previewIncludesWind = false;
 
     [Header("Post-Shot Focus Delay")]
     [SerializeField] private float delayBeforeFocusTarget = 0.8f;
@@ -115,6 +128,7 @@ public class Shoot : MonoBehaviour
 
     private LineRenderer lineRenderer;
     private Collider ballCollider;
+    private JolenBoundaryRespawn boundaryRespawn;
     private float currentForce;
     private float yaw = 0f;
     private float currentPitch;
@@ -127,13 +141,22 @@ public class Shoot : MonoBehaviour
     private bool isInitialOverview = true;
     private int mouseIgnoreFrames = 0;
 
+    // Jolen identity (what kind of jolen is currently being shot)
+    private JolenWeightClass weightClass = JolenWeightClass.Normal;
+    private Color baseColor = Color.green;
+    private Vector3 ballBaseScale = Vector3.one;
+
+    // Penalty / turn tracking
     private int currentPenaltyLevel = 0;
-    private bool hitCorrectTargetThisTurn = false;
+    private bool missPenaltyEnabled = true;
+    private bool knockedOutThisTurn = false;
+    private int turnId = 0;
     private string currentSurfaceType = "Normal";
 
     private Vector3 lockedPosition;
     private Vector3 originalStartPosition;
     private Vector3 currentCalculatedVelocity;
+    private TargetJolen currentTargetJolen;
     private Transform currentTarget;
     private Vector3 currentLookAtPoint;
     private bool hasPlayedShiftSound = false;
@@ -146,6 +169,14 @@ public class Shoot : MonoBehaviour
     private Image powerFillImage;
     private Color currentPowerColor = Color.green;
 
+    public bool IsUsingKnockedOutJolen
+    {
+        get
+        {
+            return inventory != null && inventory.Equipped != null && !inventory.Equipped.isStarter;
+        }
+    }
+
     private void Awake()
     {
         lineRenderer = GetComponent<LineRenderer>();
@@ -155,10 +186,14 @@ public class Shoot : MonoBehaviour
         if (mainCamera == null) mainCamera = Camera.main;
         currentForce = minForce;
         currentPitch = Mathf.Clamp(defaultPitchAngle, minPitchAngle, maxPitchAngle);
+        baseColor = normalColor;
+
+        if (inventory == null) inventory = FindFirstObjectByType<JolenInventory>();
+        if (inventory != null) inventory.ResetInventory(JolenWeightClass.Normal, normalColor);
 
         if (powerBarSlider != null)
         {
-            // The slider shows the ACTUAL launch power (after weight penalty), 0 to maxForce
+            // The slider shows the ACTUAL launch power (after weight class / penalty), 0 to maxForce
             powerBarSlider.minValue = 0f;
             powerBarSlider.maxValue = maxForce;
             powerBarSlider.value = 0f;
@@ -176,7 +211,8 @@ public class Shoot : MonoBehaviour
             ballRigidbody.interpolation = RigidbodyInterpolation.Interpolate;
             ballRigidbody.useGravity = true;
 
-            ballRigidbody.mass = baseMass;
+            ballBaseScale = ballRigidbody.transform.localScale;
+
             ballRigidbody.drag = defaultDrag;
             ballRigidbody.angularDrag = defaultAngularDrag;
             ballRigidbody.velocity = Vector3.zero;
@@ -187,7 +223,13 @@ public class Shoot : MonoBehaviour
 
             originalStartPosition = lockedPosition;
 
+            ApplyMass();
+
             if (ballRenderer == null) ballRenderer = ballRigidbody.GetComponent<MeshRenderer>();
+
+            boundaryRespawn = ballRigidbody.GetComponent<JolenBoundaryRespawn>();
+            if (boundaryRespawn == null) boundaryRespawn = GetComponent<JolenBoundaryRespawn>();
+
             UpdateWeightDisplay();
             UpdateFrictionDisplay();
 
@@ -217,6 +259,9 @@ public class Shoot : MonoBehaviour
     {
         if (ballRigidbody == null) return;
 
+        // Paused / in a menu: ignore all input
+        if (Time.timeScale <= 0f) return;
+
         if (isInitialOverview)
         {
             initialOverviewTimer += Time.deltaTime;
@@ -244,6 +289,11 @@ public class Shoot : MonoBehaviour
         }
 
         ballRigidbody.transform.position = lockedPosition;
+
+        if (!isCharging)
+        {
+            HandleJolenSwitching();
+        }
 
         if (Input.GetKeyDown(KeyCode.Space))
         {
@@ -352,6 +402,16 @@ public class Shoot : MonoBehaviour
         }
     }
 
+    private void FixedUpdate()
+    {
+        // Wind pushes the moving jolen (Force mode: a Heavy jolen is deflected less)
+        if (!isShot || ballRigidbody == null || ballRigidbody.isKinematic) return;
+        if (JolenWind.Instance == null || !JolenWind.Instance.IsActive) return;
+        if (ballRigidbody.velocity.sqrMagnitude < 0.09f) return;
+
+        ballRigidbody.AddForce(JolenWind.Instance.GetWindForce(), ForceMode.Force);
+    }
+
     private void UpdatePower(float mouseY)
     {
         if (powerControlMode == PowerControlMode.ManualPull)
@@ -401,6 +461,80 @@ public class Shoot : MonoBehaviour
         }
     }
 
+    // ---------------------------------------------------------------
+    //  JOLEN SWITCHING: swap places with a knocked-out jolen
+    // ---------------------------------------------------------------
+    private void HandleJolenSwitching()
+    {
+        if (inventory == null || inventory.Count <= 1) return;
+
+        float scroll = Input.mouseScrollDelta.y;
+        if (Mathf.Abs(scroll) < scrollThreshold) return;
+
+        int direction = (scroll < 0f) ? 1 : -1;
+        if (invertScroll) direction = -direction;
+
+        JolenItem item = inventory.Cycle(direction);
+        if (item != null) EquipItem(item);
+    }
+
+    // The ball stays where it is and becomes the selected jolen
+    private void EquipItem(JolenItem item)
+    {
+        float floorY = (ballCollider != null) ? ballCollider.bounds.min.y : lockedPosition.y;
+
+        SetJolenIdentity(item.weight, item.color);
+        PlaceBallAt(lockedPosition, floorY); // new size: keep resting on the floor
+
+        if (SoundManager.Instance != null) SoundManager.Instance.PlayShiftOverviewSound();
+    }
+
+    // Called by the GameManager when a jolen is knocked out of the circle
+    public void CollectJolen(int sourceIndex, JolenWeightClass weight, Color color)
+    {
+        if (inventory != null) inventory.Add(sourceIndex, weight, color);
+        UpdateWeightDisplay();
+    }
+
+    private void SetJolenIdentity(JolenWeightClass newClass, Color newColor)
+    {
+        weightClass = newClass;
+        baseColor = newColor;
+
+        if (ballRigidbody != null)
+        {
+            ballRigidbody.transform.localScale = ballBaseScale * JolenWeightSettings.ScaleMultiplier(newClass);
+        }
+
+        ApplyMass();
+        UpdateWeightDisplay();
+    }
+
+    private void PlaceBallAt(Vector3 center, float floorY)
+    {
+        Transform ballTransform = ballRigidbody.transform;
+        ballTransform.position = center;
+        Physics.SyncTransforms();
+
+        if (ballCollider != null)
+        {
+            center.y += floorY - ballCollider.bounds.min.y;
+        }
+
+        lockedPosition = center;
+        ballTransform.position = center;
+        ballRigidbody.position = center;
+        transform.position = center;
+
+        if (boundaryRespawn != null) boundaryRespawn.SetNewSpawnOrigin(lockedPosition);
+    }
+
+    private void ApplyMass()
+    {
+        if (ballRigidbody == null) return;
+        ballRigidbody.mass = baseMass * JolenWeightSettings.MassMultiplier(weightClass) * Mathf.Pow(2f, currentPenaltyLevel);
+    }
+
     private void LateUpdate()
     {
         if (mainCamera == null || ballRigidbody == null) return;
@@ -439,9 +573,10 @@ public class Shoot : MonoBehaviour
 
         mainCamera.fieldOfView = Mathf.Lerp(mainCamera.fieldOfView, normalFOV, 6f * Time.deltaTime);
 
-        if (currentTarget == null || !currentTarget.gameObject.activeInHierarchy)
+        if (currentTargetJolen == null || currentTargetJolen.State != JolenState.InCircle)
         {
-            currentTarget = FindNearestTarget();
+            currentTargetJolen = FindNearestJolenInCircle();
+            currentTarget = (currentTargetJolen != null) ? currentTargetJolen.transform : null;
         }
 
         Vector3 ballPos = ballRigidbody.transform.position;
@@ -573,31 +708,23 @@ public class Shoot : MonoBehaviour
         // Hindi binabago ang Y rotation ng jolen
     }
 
-    private Transform FindNearestTarget()
+    private TargetJolen FindNearestJolenInCircle()
     {
         TargetJolen[] targets = Object.FindObjectsByType<TargetJolen>(FindObjectsSortMode.None);
-        int requiredOrder = (JolenGameManager.Instance != null) ? JolenGameManager.Instance.GetCurrentRequiredIndex() : 1;
 
-        foreach (var t in targets)
-        {
-            if (t != null && t.gameObject.activeInHierarchy && t.targetIndex == requiredOrder)
-            {
-                return t.transform;
-            }
-        }
-
-        Transform closest = null;
+        TargetJolen closest = null;
         float shortestDist = float.MaxValue;
         Vector3 origin = ballRigidbody != null ? ballRigidbody.transform.position : transform.position;
 
-        foreach (var t in targets)
+        foreach (TargetJolen t in targets)
         {
-            if (t == null || !t.gameObject.activeInHierarchy) continue;
+            if (t == null || !t.gameObject.activeInHierarchy || t.State != JolenState.InCircle) continue;
+
             float dist = Vector3.Distance(origin, t.transform.position);
             if (dist < shortestDist)
             {
                 shortestDist = dist;
-                closest = t.transform;
+                closest = t;
             }
         }
 
@@ -682,9 +809,10 @@ public class Shoot : MonoBehaviour
                 isShot = false;
                 stopTimer = 0f;
 
-                if (!hitCorrectTargetThisTurn)
+                // No knock-out this turn? Wait for everything to stop rolling, then apply the penalty
+                if (!knockedOutThisTurn && missPenaltyEnabled)
                 {
-                    IncreaseWeightPenalty();
+                    StartCoroutine(MissPenaltyAfterSettle(turnId));
                 }
 
                 shouldFocusTarget = false;
@@ -697,9 +825,25 @@ public class Shoot : MonoBehaviour
         }
     }
 
+    private IEnumerator MissPenaltyAfterSettle(int expectedTurn)
+    {
+        float waited = 0f;
+        while (waited < 4f && TargetJolen.AnyMoving())
+        {
+            waited += 0.1f;
+            yield return new WaitForSeconds(0.1f);
+        }
+
+        // A new shot started, or a jolen was knocked out while we waited
+        if (expectedTurn != turnId || knockedOutThisTurn) yield break;
+
+        IncreaseWeightPenalty();
+    }
+
+    // Combined launch multiplier: weight class (Heavy needs more power) and penalty level
     private float GetWeightDampening()
     {
-        return Mathf.Pow(0.75f, currentPenaltyLevel);
+        return JolenWeightSettings.LaunchMultiplier(weightClass) * Mathf.Pow(0.75f, currentPenaltyLevel);
     }
 
     private Vector3 CalculateLaunchVelocity(float force)
@@ -714,14 +858,15 @@ public class Shoot : MonoBehaviour
     {
         HideTrajectory();
 
+        // Out-of-bounds shots come back to where this shot was taken from
+        if (boundaryRespawn != null) boundaryRespawn.SetNewSpawnOrigin(lockedPosition);
+
         ballRigidbody.constraints = RigidbodyConstraints.None;
         ballRigidbody.useGravity = true;
         ballRigidbody.isKinematic = false;
         ballRigidbody.transform.position = lockedPosition;
         ballRigidbody.velocity = velocity;
 
-        initialPosition = lockedPosition;
-        initialLaunchVelocity = velocity;
         initialSideDir = Vector3.Cross(Vector3.up, velocity.normalized);
         shotCurveAmount = currentCurveAmount;
         shotStartTime = Time.time;
@@ -734,9 +879,33 @@ public class Shoot : MonoBehaviour
         stopTimer = 0f;
         shouldFocusTarget = false;
 
-        hitCorrectTargetThisTurn = false;
+        // New turn
+        turnId++;
+        knockedOutThisTurn = false;
 
+        if (JolenGameManager.Instance != null) JolenGameManager.Instance.OnShotFired();
         if (SoundManager.Instance != null) SoundManager.Instance.StartRollingSound();
+    }
+
+    // Called by the GameManager whenever a jolen is knocked out of the circle
+    public void NotifyKnockOut()
+    {
+        knockedOutThisTurn = true;
+
+        // Scoring a knock-out clears the weight penalty
+        if (currentPenaltyLevel > 0)
+        {
+            ResetWeightPenaltyCompletely();
+        }
+        else
+        {
+            UpdateWeightDisplay();
+        }
+    }
+
+    public void SetMissPenaltyEnabled(bool enabled)
+    {
+        missPenaltyEnabled = enabled;
     }
 
     public void IncreaseWeightPenalty()
@@ -746,53 +915,60 @@ public class Shoot : MonoBehaviour
             currentPenaltyLevel++;
         }
 
-        float multiplier = Mathf.Pow(2f, currentPenaltyLevel);
-        ballRigidbody.mass = baseMass * multiplier;
-
-        UpdateWeightDisplay();
-    }
-
-    public void OnTargetHitSuccess()
-    {
-        hitCorrectTargetThisTurn = true;
-        currentPenaltyLevel = 0;
-        ballRigidbody.mass = baseMass;
-
+        ApplyMass();
         UpdateWeightDisplay();
     }
 
     public void ResetWeightPenaltyCompletely()
     {
         currentPenaltyLevel = 0;
+        ApplyMass();
+        UpdateWeightDisplay();
+    }
 
-        if (ballRigidbody != null)
-        {
-            ballRigidbody.mass = baseMass;
-        }
-
+    public void RefreshJolenInfo()
+    {
         UpdateWeightDisplay();
     }
 
     private void UpdateWeightDisplay()
     {
-        float multiplier = Mathf.Pow(2f, currentPenaltyLevel);
+        float massMultiplier = JolenWeightSettings.MassMultiplier(weightClass) * Mathf.Pow(2f, currentPenaltyLevel);
 
         if (ballRenderer != null)
         {
-            float t = (float)currentPenaltyLevel / maxPenaltyLevel;
-            ballRenderer.material.color = Color.Lerp(normalColor, maxHeavyColor, t);
+            float t = (maxPenaltyLevel > 0) ? (float)currentPenaltyLevel / maxPenaltyLevel : 0f;
+            Color classColor = JolenWeightSettings.DisplayColor(baseColor, weightClass);
+            ballRenderer.material.color = Color.Lerp(classColor, maxHeavyColor, t);
         }
+
+        string classLabel = (weightClass == JolenWeightClass.Heavy)
+            ? "<color=#FF8844>HEAVY</color>"
+            : "<color=green>NORMAL</color>";
+
+        string weightLine = $"Jolen: {classLabel} | Weight: {massMultiplier:0.#}x";
+        if (currentPenaltyLevel > 0)
+        {
+            weightLine += " <color=red>(penalty)</color>";
+        }
+
+        int stored = (inventory != null) ? inventory.StoredCount : 0;
+        string switchLine = (stored > 0)
+            ? $"Scroll: switch jolen ({stored} in inventory)"
+            : "";
 
         if (weightStatusText != null)
         {
-            if (currentPenaltyLevel == 0)
+            if (jolenSwitchText == null && switchLine != "")
             {
-                weightStatusText.text = "<color=green>Weight: Normal (1x)</color>";
+                weightLine += "\n" + switchLine;
             }
-            else
-            {
-                weightStatusText.text = $"<color=red>Weight: Heavy ({multiplier}x)</color>";
-            }
+            weightStatusText.text = weightLine;
+        }
+
+        if (jolenSwitchText != null)
+        {
+            jolenSwitchText.text = switchLine;
         }
     }
 
@@ -800,6 +976,7 @@ public class Shoot : MonoBehaviour
     //  TRAJECTORY PREVIEW
     //  Simulates the shot with the same gravity, drag and side-curve
     //  rules the real ball uses, so the dots show where it will go.
+    //  Wind is NOT included unless previewIncludesWind is ticked.
     // ---------------------------------------------------------------
     private void SimulatePreview(Vector3 startPos, Vector3 startVelocity, float curve)
     {
@@ -810,6 +987,13 @@ public class Shoot : MonoBehaviour
         float drag = (ballRigidbody != null) ? ballRigidbody.drag : defaultDrag;
         float ballRadius = (ballCollider != null) ? ballCollider.bounds.extents.y : 0.25f;
         int mask = (collisionLayers.value != 0) ? collisionLayers.value : ~0;
+
+        Vector3 windAccel = Vector3.zero;
+        if (previewIncludesWind && JolenWind.Instance != null && JolenWind.Instance.IsActive)
+        {
+            float mass = (ballRigidbody != null) ? Mathf.Max(0.01f, ballRigidbody.mass) : 1f;
+            windAccel = JolenWind.Instance.GetWindForce() / mass;
+        }
 
         bool applyCurve = Mathf.Abs(curve) > 0.01f;
         Vector3 sideDir = Vector3.Cross(Vector3.up, startVelocity.normalized);
@@ -828,6 +1012,7 @@ public class Shoot : MonoBehaviour
             {
                 vel += Physics.gravity * dt;
             }
+            vel += windAccel * dt;
             vel *= Mathf.Clamp01(1f - drag * dt);
 
             if (applyCurve && t <= curveDuration)
@@ -998,19 +1183,18 @@ public class Shoot : MonoBehaviour
         initialOverviewTimer = 0f;
     }
 
-    public void ResetToOrigin(Vector3 resetPosition = default)
+    // ---------------------------------------------------------------
+    //  RESET / RESPAWN
+    // ---------------------------------------------------------------
+    private void ResetBallMotionAt(Vector3 targetPos)
     {
-        Vector3 targetPos = (resetPosition == default) ? originalStartPosition : resetPosition;
-
         transform.position = targetPos;
         lockedPosition = targetPos;
 
         if (ballRigidbody != null)
         {
-            bool wasKinematic = ballRigidbody.isKinematic;
-
             // Velocities can only be set on a non-kinematic body
-            if (!wasKinematic)
+            if (!ballRigidbody.isKinematic)
             {
                 ballRigidbody.velocity = Vector3.zero;
                 ballRigidbody.angularVelocity = Vector3.zero;
@@ -1023,22 +1207,80 @@ public class Shoot : MonoBehaviour
             ballRigidbody.drag = defaultDrag;
             ballRigidbody.angularDrag = defaultAngularDrag;
             ballRigidbody.constraints = RigidbodyConstraints.FreezeAll;
-            ballRigidbody.isKinematic = wasKinematic;
         }
 
-        ResetWeightPenaltyCompletely();
-        ResetSurfaceFriction();
-
-        currentForce = minForce;
         currentCurveAmount = 0f;
         shotCurveAmount = 0f;
-        currentPitch = Mathf.Clamp(defaultPitchAngle, minPitchAngle, maxPitchAngle);
         isShot = false;
         isCharging = false;
         isShotFinishedCurving = false;
+        stopTimer = 0f;
+        shouldFocusTarget = true;
 
         HideTrajectory();
 
         if (powerBarSlider != null) powerBarSlider.gameObject.SetActive(false);
+        if (SoundManager.Instance != null) SoundManager.Instance.StopRollingSound();
+    }
+
+    // Full reset for a new round: back to a Normal jolen with no penalty
+    public void ResetToOrigin(Vector3 resetPosition = default)
+    {
+        Vector3 targetPos = (resetPosition == default) ? originalStartPosition : resetPosition;
+
+        turnId++; // cancels any pending penalty check
+        knockedOutThisTurn = false;
+        currentPenaltyLevel = 0;
+
+        if (inventory != null) inventory.ResetInventory(JolenWeightClass.Normal, normalColor);
+
+        SetJolenIdentity(JolenWeightClass.Normal, normalColor);
+        ResetSurfaceFriction();
+        ResetBallMotionAt(targetPos);
+
+        if (boundaryRespawn != null) boundaryRespawn.SetNewSpawnOrigin(lockedPosition);
+
+        currentForce = minForce;
+        currentPitch = Mathf.Clamp(defaultPitchAngle, minPitchAngle, maxPitchAngle);
+
+        UpdateWeightDisplay();
+    }
+
+    // Same as ResetToOrigin, but the position is a point ON the floor: the ball is lifted so it rests on it
+    public void ResetToFloorPoint(Vector3 floorPoint)
+    {
+        ResetToOrigin(floorPoint + Vector3.up * 0.5f);
+
+        if (ballCollider == null || ballRigidbody == null) return;
+
+        Physics.SyncTransforms();
+
+        Vector3 pos = lockedPosition;
+        pos.y += floorPoint.y - ballCollider.bounds.min.y;
+
+        lockedPosition = pos;
+        ballRigidbody.transform.position = pos;
+        ballRigidbody.position = pos;
+        transform.position = pos;
+
+        if (boundaryRespawn != null) boundaryRespawn.SetNewSpawnOrigin(pos);
+    }
+
+    // Out of bounds: return to where the shot was taken. Keeps your jolen type and penalty,
+    // but (if the level uses penalties) a shot that left the arena without scoring makes you heavier.
+    public void RespawnAfterOutOfBounds(Vector3 respawnPosition)
+    {
+        bool applyPenalty = missPenaltyEnabled && isShot && !knockedOutThisTurn;
+
+        turnId++; // cancels any pending penalty check from this shot
+        ResetBallMotionAt(respawnPosition);
+
+        if (applyPenalty)
+        {
+            IncreaseWeightPenalty();
+        }
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
     }
 }
