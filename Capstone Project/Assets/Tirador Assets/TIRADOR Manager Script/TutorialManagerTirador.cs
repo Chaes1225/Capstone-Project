@@ -88,6 +88,8 @@ public class TutorialManagerTirador : MonoBehaviour
     [SerializeField] private float exampleSpacing = 4.5f;
     [Tooltip("A pendulum hangs from a pivot above it. This is how high its lowest point rests above the ground (meters).")]
     [SerializeField] private float pendulumHeight = 1.5f;
+    [Tooltip("ON: the objects in 'Show During Step' are for looking only. Rocks pass through them and they never count as targets. This also covers objects you placed in the scene by hand. They go back to normal when the step ends. An armored Brick cannot be broken by the tutorial rocks, so leave this ON.")]
+    [SerializeField] private bool examplesDisplayOnly = true;
 
     [Header("Step feedback: done flash, pop, sounds, progress, buttons")]
     [Tooltip("Show the progress dots and the NEXT / SKIP buttons at the bottom of the screen.")]
@@ -98,6 +100,17 @@ public class TutorialManagerTirador : MonoBehaviour
     [SerializeField] private Vector2 controlsOffset = new Vector2(0f, 40f);
     [Tooltip("Banner shown when the player completes a step.")]
     [SerializeField] private string doneText = "STEP COMPLETE!";
+    [Tooltip("Where the STEP COMPLETE banner sits, measured from the top center of the screen. Y is negative to go down (-150 = 150 pixels below the top).")]
+    [SerializeField] private Vector2 doneBannerOffset = new Vector2(0f, -150f);
+    [SerializeField] private Vector2 doneBannerSize = new Vector2(520f, 90f);
+    [Tooltip("OPTIONAL. Make your own banner in the Canvas (an Image with text), place it with the Rect tool in the Scene view, and drag it here. It is then used instead of the built-in one, and Offset / Size / Rotation / Scale below are ignored. It is switched on only when a step is completed, so you can leave it ticked on while you design it.")]
+    [SerializeField] private GameObject doneBannerObject;
+    [Tooltip("While the tutorial runs, keeps the built-in banner on screen so you can tune the values below and see them change live. Untick when done.")]
+    [SerializeField] private bool previewDoneBanner = false;
+    [Tooltip("Tilt of the banner in degrees (try -4 for a stamped look).")]
+    [SerializeField] private float doneBannerRotation = 0f;
+    [Tooltip("Makes the banner bigger or smaller, including its text. 1 = normal.")]
+    [SerializeField] private float doneBannerScale = 1f;
     [SerializeField] private Color doneColor = new Color(0.30f, 0.80f, 0.35f, 1f);
     [SerializeField] private float doneSeconds = 0.8f;
     [Tooltip("Seconds the panel takes to pop in when a new step starts.")]
@@ -127,12 +140,15 @@ public class TutorialManagerTirador : MonoBehaviour
     private GameObject nextButtonGO, skipButtonGO;
     private int currentStepIndex;
     private GameObject controlsRoot, doneBanner;
+    private Vector3 bannerBaseScale = Vector3.one;
+    private bool bannerInCue;
     private RectTransform pipRow;
     private readonly List<Image> pips = new List<Image>();
     private AudioSource sfx;
     private AudioClip builtDone, builtNext;
     private readonly List<CanvasGroup> hiddenHUD = new List<CanvasGroup>();
     private readonly List<GameObject> spawnedExamples = new List<GameObject>();
+    private readonly List<System.Action> exampleRestore = new List<System.Action>();   // undo list for scene examples made display-only
     private readonly Dictionary<GameObject, string> originalText = new Dictionary<GameObject, string>();
 
     // Fills the list with a ready-made tutorial the first time (so it shows in the Inspector and you can change it)
@@ -206,6 +222,7 @@ public class TutorialManagerTirador : MonoBehaviour
         SetRockGlow(false);
         for (int i = 0; i < spawnedExamples.Count; i++) if (spawnedExamples[i] != null) Destroy(spawnedExamples[i]);
         spawnedExamples.Clear();
+        RestoreSceneExamples();
         RestoreHUD();
     }
 
@@ -469,6 +486,7 @@ public class TutorialManagerTirador : MonoBehaviour
             if (go.scene.IsValid())
             {
                 go.SetActive(true);                       // already in the scene
+                if (examplesDisplayOnly) MakeDisplayOnly(go, true);
             }
             else
             {
@@ -494,22 +512,52 @@ public class TutorialManagerTirador : MonoBehaviour
                     if (found) example.transform.position += Vector3.up * (pos.y + pendulumHeight - lowest);
                 }
 
-                // For display only: nothing can hit it, and it is not counted as a target
-                Collider[] cols = example.GetComponentsInChildren<Collider>(true);
-                for (int k = 0; k < cols.Length; k++) cols[k].enabled = false;
-                example.tag = "Untagged";
-
-                // No falling: a Brick has a Rigidbody, and with its collider off it would drop through the floor
-                Rigidbody[] bodies = example.GetComponentsInChildren<Rigidbody>(true);
-                for (int k = 0; k < bodies.Length; k++)
-                {
-                    bodies[k].useGravity = false;
-                    bodies[k].isKinematic = true;
-                }
+                if (examplesDisplayOnly) MakeDisplayOnly(example, false);
                 spawnedExamples.Add(example);
             }
             index++;
         }
+    }
+
+    // Look-only: no colliders (rocks pass through), not tagged as a target, no falling.
+    // 'restorable' = it is an object from the scene, so remember how it was and put it back afterwards.
+    private void MakeDisplayOnly(GameObject example, bool restorable)
+    {
+        Collider[] cols = example.GetComponentsInChildren<Collider>(true);
+        for (int k = 0; k < cols.Length; k++)
+        {
+            Collider c = cols[k];
+            bool wasOn = c.enabled;
+            c.enabled = false;
+            if (restorable) exampleRestore.Add(() => { if (c != null) c.enabled = wasOn; });
+            SetUntagged(c.gameObject, restorable);
+        }
+        SetUntagged(example, restorable);
+
+        // A Brick has a Rigidbody; without its collider it would drop through the floor
+        Rigidbody[] bodies = example.GetComponentsInChildren<Rigidbody>(true);
+        for (int k = 0; k < bodies.Length; k++)
+        {
+            Rigidbody rb = bodies[k];
+            bool wasKinematic = rb.isKinematic, hadGravity = rb.useGravity;
+            rb.useGravity = false;
+            rb.isKinematic = true;
+            if (restorable) exampleRestore.Add(() => { if (rb != null) { rb.isKinematic = wasKinematic; rb.useGravity = hadGravity; } });
+        }
+    }
+
+    private void SetUntagged(GameObject g, bool restorable)
+    {
+        if (g.CompareTag("Untagged")) return;
+        string oldTag = g.tag;
+        g.tag = "Untagged";
+        if (restorable) exampleRestore.Add(() => { if (g != null) g.tag = oldTag; });
+    }
+
+    private void RestoreSceneExamples()
+    {
+        for (int i = exampleRestore.Count - 1; i >= 0; i--) exampleRestore[i]();
+        exampleRestore.Clear();
     }
 
     private void HideExamples(TutorialStep step)
@@ -517,6 +565,7 @@ public class TutorialManagerTirador : MonoBehaviour
         for (int i = 0; i < spawnedExamples.Count; i++)
             if (spawnedExamples[i] != null) Destroy(spawnedExamples[i]);
         spawnedExamples.Clear();
+        RestoreSceneExamples();
 
         if (step.showDuringStep == null) return;
         for (int i = 0; i < step.showDuringStep.Length; i++)
@@ -550,10 +599,13 @@ public class TutorialManagerTirador : MonoBehaviour
 
         // Banner pops up
         RectTransform banner = doneBanner != null ? (RectTransform)doneBanner.transform : null;
+        bool custom = doneBannerObject != null;
+        bannerInCue = true;
         if (doneBanner != null && showControls)
         {
+            if (!custom) ApplyBannerLayout(banner);       // re-read each time, so edits in the Inspector apply right away
             doneBanner.SetActive(true);
-            banner.localScale = Vector3.one * 0.6f;
+            banner.localScale = (custom ? bannerBaseScale : Vector3.one * doneBannerScale) * 0.6f;
         }
 
         // Panel background turns green for a moment
@@ -569,14 +621,32 @@ public class TutorialManagerTirador : MonoBehaviour
             if (banner != null)
             {
                 float pop = k < 0.25f ? Mathf.Lerp(0.6f, 1.1f, k / 0.25f) : Mathf.Lerp(1.1f, 1f, (k - 0.25f) / 0.2f);
-                banner.localScale = Vector3.one * Mathf.Clamp(pop, 0.6f, 1.1f);
+                banner.localScale = (custom ? bannerBaseScale : Vector3.one * doneBannerScale) * Mathf.Clamp(pop, 0.6f, 1.1f);
             }
             if (bg != null) bg.color = Color.Lerp(doneColor, bgOriginal, Mathf.SmoothStep(0f, 1f, k));
             yield return null;
         }
 
         if (bg != null) bg.color = bgOriginal;
+        bannerInCue = false;
         if (doneBanner != null) doneBanner.SetActive(false);
+    }
+
+    private void ApplyBannerLayout(RectTransform banner)
+    {
+        banner.anchoredPosition = doneBannerOffset;
+        banner.sizeDelta = doneBannerSize;
+        banner.localRotation = Quaternion.Euler(0f, 0f, doneBannerRotation);
+    }
+
+    // Preview: keep the built-in banner visible and update it live while you edit the values
+    private void LateUpdate()
+    {
+        if (!previewDoneBanner || bannerInCue || doneBanner == null || doneBannerObject != null || !showControls) return;
+        RectTransform banner = (RectTransform)doneBanner.transform;
+        ApplyBannerLayout(banner);
+        banner.localScale = Vector3.one * doneBannerScale;
+        if (!doneBanner.activeSelf) doneBanner.SetActive(true);
     }
 
     private IEnumerator PopPanel(GameObject panel)
@@ -712,13 +782,22 @@ public class TutorialManagerTirador : MonoBehaviour
             RectTransform bn = (RectTransform)doneBanner.transform;
             bn.anchorMin = bn.anchorMax = new Vector2(0.5f, 1f);
             bn.pivot = new Vector2(0.5f, 1f);
-            bn.anchoredPosition = new Vector2(0f, -150f);
-            bn.sizeDelta = new Vector2(520f, 90f);
+            bn.anchoredPosition = doneBannerOffset;
+            bn.sizeDelta = doneBannerSize;
             Image bi = doneBanner.GetComponent<Image>();
             bi.color = doneColor;
             bi.raycastTarget = false;
             TMP_Text bt = MakeText(doneBanner.transform, "Text", doneText, 46, font);
             bt.fontStyle = FontStyles.Bold;
+            doneBanner.SetActive(false);
+        }
+
+        // Your own banner from the scene replaces the generated one
+        if (doneBannerObject != null && doneBanner != doneBannerObject)
+        {
+            if (doneBanner != null) Destroy(doneBanner);
+            doneBanner = doneBannerObject;
+            bannerBaseScale = doneBanner.transform.localScale;
             doneBanner.SetActive(false);
         }
 
