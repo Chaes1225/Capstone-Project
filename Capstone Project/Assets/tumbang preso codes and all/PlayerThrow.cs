@@ -83,6 +83,10 @@ public class PlayerThrow : MonoBehaviour
     // Para sa Quest system at Inventory
     public bool IsBusy => isThrown || isCharging;
 
+    // Para sa 2P mode (kinokontrol ng TwoPlayerManager)
+    [HideInInspector] public bool twoPlayerMode = false;   // TRUE = 2P mode
+    [HideInInspector] public bool inputLocked = false;     // TRUE = bawal munang gumalaw o bumato
+
     public int TsinelasUsed
     {
         get
@@ -113,7 +117,7 @@ public class PlayerThrow : MonoBehaviour
 
     void Update()
     {
-        if (isThrown || QuestUI.IsOpen || LevelSelectUI.IsOpen) return;
+        if (isThrown || inputLocked || QuestUI.IsOpen || LevelSelectUI.IsOpen || ModeSelectUI.IsOpen) return;
 
         if (allowA && Input.GetKey(KeyCode.A)) transform.Rotate(0, -45f * Time.deltaTime, 0);
         if (allowD && Input.GetKey(KeyCode.D)) transform.Rotate(0, 45f * Time.deltaTime, 0);
@@ -140,7 +144,7 @@ public class PlayerThrow : MonoBehaviour
         if (powerBar != null) powerBar.value = currentPower / maxPower;
         if (angleText != null) angleText.text = Mathf.RoundToInt(throwAngle).ToString() + "°";
 
-        if (tsinelasTextUI != null && gameManager != null)
+        if (tsinelasTextUI != null && gameManager != null && !twoPlayerMode)
             tsinelasTextUI.text = "Tsinelas: " + tsinelasLeft + " / " + maxTsinelas;
 
         if (Input.GetKeyUp(KeyCode.Space) && isCharging)
@@ -195,18 +199,17 @@ public class PlayerThrow : MonoBehaviour
     {
         yield return new WaitForSeconds(3f);
 
+        // 2P mode: ang TwoPlayerManager ang magpapasya kung ano ang susunod
+        if (twoPlayerMode)
+        {
+            if (TwoPlayerManager.Instance != null)
+                TwoPlayerManager.Instance.OnThrowSettled(tsinelasTransform.position);
+            yield break;
+        }
+
         if (tsinelasLeft > 0)
         {
-            tsinelasRb.isKinematic = true;
-            tsinelasRb.velocity = Vector3.zero;
-            tsinelasRb.angularVelocity = Vector3.zero;
-
-            tsinelasTransform.SetParent(this.transform);
-            tsinelasTransform.localPosition = tsinelasStartPos;
-            tsinelasTransform.localRotation = tsinelasStartRot;
-
-            currentPower = 0f;
-            isThrown = false;
+            ReturnTsinelasToHand();
         }
         else
         {
@@ -214,11 +217,45 @@ public class PlayerThrow : MonoBehaviour
         }
     }
 
+    // Ibinabalik ang tsinelas sa kamay ng player
+    public void ReturnTsinelasToHand()
+    {
+        tsinelasRb.isKinematic = true;
+        tsinelasRb.velocity = Vector3.zero;
+        tsinelasRb.angularVelocity = Vector3.zero;
+
+        tsinelasTransform.SetParent(this.transform);
+        tsinelasTransform.localPosition = tsinelasStartPos;
+        tsinelasTransform.localRotation = tsinelasStartRot;
+
+        currentPower = 0f;
+        isThrown = false;
+        isCharging = false;
+        if (trajectoryLine != null) trajectoryLine.enabled = false;
+    }
+
     // Kinukuha ang stats ng napiling tsinelas mula sa QuestManager
     public void ApplyTsinelasStats()
     {
         speedMultiplier = 1f;
         windMultiplier = 1f;
+
+        // 2P mode: Normal na tsinelas lang
+        if (twoPlayerMode)
+        {
+            if (tsinelasModels != null)
+            {
+                for (int i = 0; i < tsinelasModels.Length; i++)
+                {
+                    if (tsinelasModels[i] != null) tsinelasModels[i].SetActive(i == 0);
+                }
+            }
+            else if (tsinelasRenderer != null)
+            {
+                tsinelasRenderer.material = originalMaterial;
+            }
+            return;
+        }
 
         if (QuestManager.Instance == null || gameManager == null) return;
 
