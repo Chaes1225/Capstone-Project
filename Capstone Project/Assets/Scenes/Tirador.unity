@@ -185041,19 +185041,6 @@ MonoBehaviour:
     - {fileID: 1207380209}
     - {fileID: 1213722245}
     - {fileID: 1560186804}
-  - name: 8 Destroy the targets
-    panel: {fileID: 1115288710}
-    text: 
-    endsWhen: 4
-    count: 4
-    seconds: 3
-    allowShooting: 1
-    revealHUD: []
-    glowRocks: 0
-    spawnTargets: 0
-    highlight: {fileID: 0}
-    showDuringStep:
-    - {fileID: 4781896613704335447, guid: 0594ea9f0df7881479c4510408ad7918, type: 3}
   - name: 9 Done
     panel: {fileID: 1002417077}
     text: 
