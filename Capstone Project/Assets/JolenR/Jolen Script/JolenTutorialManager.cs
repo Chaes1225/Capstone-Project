@@ -14,11 +14,11 @@ public class JolenTutorialManager : MonoBehaviour
     [SerializeField]
     private string[] tutorialSteps = new string[]
     {
-        "Step 1: Press and hold the Space bar to charge your shooting power.",
-        "Step 2: Use A/D or Mouse to adjust your aim and curve.",
+        "Step 1: Press and hold the Space bar to charge your shot.",
+        "Step 2: Move the mouse left/right to aim, pull it toward you for power, W/S for angle, and A/D to curve.",
         "Step 3: Release the Space bar to launch the jolen!",
-        "Step 4: Hold the Left Shift key to view the targets from above.",
-        "Step 5: Knock down the targets in the correct color order!"
+        "Step 4: Hold the Left Shift key to look over the circle, the ground and the wind.",
+        "Step 5: Knock the jolens out of the circle! Then press Q/E to shoot with a knocked-out jolen."
     };
 
     private int currentStep = 0;
@@ -86,6 +86,7 @@ public class JolenTutorialManager : MonoBehaviour
         }
     }
 
+    // Called when a jolen is knocked out of the circle during the tutorial
     public void NotifyTargetHitInTutorial()
     {
         if (isTutorialCompleted) return;

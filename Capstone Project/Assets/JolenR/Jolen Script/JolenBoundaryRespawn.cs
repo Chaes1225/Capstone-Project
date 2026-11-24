@@ -50,9 +50,11 @@ public class JolenBoundaryRespawn : MonoBehaviour
         hasCapturedInitial = true;
     }
 
+    // The Shoot script calls this every time a shot is taken (and when a round starts),
+    // so going out of bounds returns the jolen to the spot it was shot from.
     public void SetNewSpawnOrigin(Vector3 newOrigin)
     {
-        initialPosition = newOrigin + Vector3.up * respawnYOffset;
+        initialPosition = newOrigin;
         initialRotation = transform.rotation;
         hasCapturedInitial = true;
     }
@@ -80,9 +82,23 @@ public class JolenBoundaryRespawn : MonoBehaviour
             CaptureInitialTransform();
         }
 
+        // Shoot handles everything: position, velocity, flags, UI and the out-of-bounds penalty
+        if (shootScript != null)
+        {
+            shootScript.RespawnAfterOutOfBounds(initialPosition);
+            return;
+        }
+
         if (rb != null)
         {
             bool wasKinematic = rb.isKinematic;
+
+            if (!wasKinematic)
+            {
+                rb.velocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+
             rb.isKinematic = true;
             rb.useGravity = true;
 
@@ -92,22 +108,11 @@ public class JolenBoundaryRespawn : MonoBehaviour
             rb.rotation = initialRotation;
 
             rb.isKinematic = wasKinematic;
-
-            if (!rb.isKinematic)
-            {
-                rb.velocity = Vector3.zero;
-                rb.angularVelocity = Vector3.zero;
-            }
         }
         else
         {
             transform.position = initialPosition;
             transform.rotation = initialRotation;
-        }
-
-        if (shootScript != null)
-        {
-            shootScript.ResetToOrigin(initialPosition);
         }
     }
 }
