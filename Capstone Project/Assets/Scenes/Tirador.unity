@@ -163399,8 +163399,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 250}
-  m_SizeDelta: {x: 1700, y: 300}
+  m_AnchoredPosition: {x: 0, y: 305}
+  m_SizeDelta: {x: 1600, y: 300}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &788408327
 MonoBehaviour:
@@ -184840,7 +184840,7 @@ MonoBehaviour:
   exampleDistance: 9
   exampleSpacing: 4.5
   pendulumHeight: 1.5
-  showControls: 1
+  showControls: 0
   allowSkipStep: 1
   skipKey: 9
   controlsOffset: {x: 0, y: 40}
