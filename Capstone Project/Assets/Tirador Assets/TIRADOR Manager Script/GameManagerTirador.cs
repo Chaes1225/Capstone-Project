@@ -140,6 +140,16 @@ public class GameManagerTirador : MonoBehaviour
     public GameObject targetPrefab;
     public GameObject[] ammoPrefabs;
 
+    [Header("Ammo Restock (when the player runs out)")]
+    [Tooltip("When no rock is left (none carried, none on the ground, none flying), a new wave of rocks appears.")]
+    [SerializeField] private bool restockWhenEmpty = true;
+    [Tooltip("Seconds to wait after the last rock is used before the new wave appears.")]
+    [SerializeField] private float restockDelay = 1.5f;
+    [Tooltip("Place the new rocks outside what the camera sees, so the player never sees them appear.")]
+    [SerializeField] private bool restockOutOfView = true;
+    [Tooltip("How far outside the screen (0.15 = 15% of the screen) a rock must be to count as 'not seen'.")]
+    [SerializeField, Range(0f, 0.5f)] private float restockViewMargin = 0.15f;
+
     [Header("Ammo Drop (Pickup Spawn Height)")]
     [Tooltip("How far above the ground a pickup appears. Lower = it appears almost on the ground (no visible fall). The old value was 1.5.")]
     [SerializeField] private float ammoSpawnHeightOffset = 0.5f;
@@ -153,6 +163,9 @@ public class GameManagerTirador : MonoBehaviour
     private Transform lastTargetSpawnPoint;
     private TargetSpawnRule lastSpawnRule;
     private bool isTimerRunning = false;
+    private bool levelInPlay = false;
+    private float restockTimer = 0f;
+    private float restockCheckTimer = 0f;
     private int highestUnlockedLevel = 0;
 
     /// <summary>While true no target is spawned (the tutorial uses this to bring targets in only when it needs them).</summary>
@@ -180,6 +193,8 @@ public class GameManagerTirador : MonoBehaviour
 
     private void Update()
     {
+        CheckAmmoRestock();
+
         // 1. Pause Menu Input Handling
         if (UIManagerTirador.Instance != null && !UIManagerTirador.Instance.IsLevelSelectActive())
         {
@@ -229,6 +244,7 @@ public class GameManagerTirador : MonoBehaviour
 
         highestUnlockedLevel = PlayerPrefs.GetInt("TiradorUnlockedLevel", 0);
         holdTargetSpawns = false;
+        levelInPlay = false;
         if (level1Tutorial != null) level1Tutorial.StopTutorial();   // leaving the tutorial gives the HUD back
 
         ClearRangeMission();
@@ -309,6 +325,8 @@ public class GameManagerTirador : MonoBehaviour
 
         SpawnTarget();
         RespawnAmmo();
+        levelInPlay = true;
+        restockTimer = 0f;
 
         if (currentLvl.isTimedLevel)
         {
@@ -618,6 +636,7 @@ public class GameManagerTirador : MonoBehaviour
 
     private void LevelComplete()
     {
+        levelInPlay = false;
         ResetPlayerAmmo();
 
         // Physics report on the win screen (only for levels that have takeaways or lesson stations)
@@ -654,6 +673,7 @@ public class GameManagerTirador : MonoBehaviour
 
     public void LevelFailed()
     {
+        levelInPlay = false;
         if (LessonUI.Instance != null) LessonUI.Instance.HideAll();
         ResetPlayerAmmo();
 
@@ -848,7 +868,7 @@ public class GameManagerTirador : MonoBehaviour
         Debug.Log("[GameManagerTirador] Ammo cleared (" + shooters.Length + " shooter, " + huds.Length + " ammo panel).");
     }
 
-    private void RespawnAmmo()
+    private void RespawnAmmo(bool restock = false)
     {
         if (levels == null || currentLevelIndex >= levels.Length) return;
         LevelData currentLevel = levels[currentLevelIndex];
@@ -859,27 +879,99 @@ public class GameManagerTirador : MonoBehaviour
 
         if (stationRocks == null && (ammoPrefabs == null || ammoPrefabs.Length == 0)) return;
 
-        GameObject[] oldAmmo = GameObject.FindGameObjectsWithTag("Ammo");
-        foreach (GameObject ammo in oldAmmo) Destroy(ammo);
+        if (!restock)
+        {
+            GameObject[] oldAmmo = GameObject.FindGameObjectsWithTag("Ammo");
+            foreach (GameObject ammo in oldAmmo) Destroy(ammo);
+        }
 
         if (currentLevel.ammoSpawnAreaCenter == null) return;
 
         int amount = stationRocks != null ? stationRocks.Length : currentLevel.amountOfAmmoToSpawn;
+        bool hideFromCamera = restock && restockOutOfView;
+        int attempts = hideFromCamera ? 40 : 1;
 
         for (int i = 0; i < amount; i++)
         {
-            Vector2 randomCircle = Random.insideUnitCircle * currentLevel.ammoSpawnRadius;
-            Vector3 rayStart = currentLevel.ammoSpawnAreaCenter.position + new Vector3(randomCircle.x, 50f, randomCircle.y);
+            GameObject prefab = stationRocks != null ? stationRocks[i] : ammoPrefabs[Random.Range(0, ammoPrefabs.Length)];
+            if (prefab == null) continue;
 
-            // QueryTriggerInteraction.Ignore: the ray must pass through trigger volumes such as the
-            // wind zone. Otherwise it lands on top of the wind box and the pickup spawns high in the
-            // air and takes seconds to fall.
-            if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, 100f, ammoGroundMask, QueryTriggerInteraction.Ignore))
+            bool placed = false;
+            bool haveFallback = false;
+            Vector3 fallback = Vector3.zero;
+
+            for (int attempt = 0; attempt < attempts && !placed; attempt++)
             {
+                // After 20 tries the search area grows, so a spot behind the camera can still be found
+                float radius = currentLevel.ammoSpawnRadius * (attempt < 20 ? 1f : 1.6f);
+                Vector2 randomCircle = Random.insideUnitCircle * radius;
+                Vector3 rayStart = currentLevel.ammoSpawnAreaCenter.position + new Vector3(randomCircle.x, 50f, randomCircle.y);
+
+                // QueryTriggerInteraction.Ignore: the ray must pass through trigger volumes such as the
+                // wind zone. Otherwise it lands on top of the wind box and the pickup spawns high in the
+                // air and takes seconds to fall.
+                if (!Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, 100f, ammoGroundMask, QueryTriggerInteraction.Ignore))
+                    continue;
+
                 Vector3 safeSpawnLocation = hit.point + new Vector3(0f, ammoSpawnHeightOffset, 0f);
-                GameObject prefab = stationRocks != null ? stationRocks[i] : ammoPrefabs[Random.Range(0, ammoPrefabs.Length)];
-                if (prefab != null) Instantiate(prefab, safeSpawnLocation, Quaternion.identity);
+
+                if (hideFromCamera && IsInCameraView(safeSpawnLocation))
+                {
+                    fallback = safeSpawnLocation;
+                    haveFallback = true;
+                    continue;
+                }
+
+                Instantiate(prefab, safeSpawnLocation, Quaternion.identity);
+                placed = true;
             }
+
+            // No hidden spot found: better a visible rock than no rock
+            if (!placed && haveFallback) Instantiate(prefab, fallback, Quaternion.identity);
+        }
+    }
+
+    // True when the point is on the player's screen (plus a margin)
+    private bool IsInCameraView(Vector3 point)
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return false;
+        Vector3 v = cam.WorldToViewportPoint(point);
+        float m = restockViewMargin;
+        return v.z > 0f && v.x > -m && v.x < 1f + m && v.y > -m && v.y < 1f + m;
+    }
+
+    // Called from Update: when the player is out of rocks and none are left anywhere, a new wave arrives out of sight
+    private void CheckAmmoRestock()
+    {
+        if (!restockWhenEmpty || !levelInPlay || Time.timeScale <= 0f) { restockTimer = 0f; return; }
+
+        restockCheckTimer += Time.deltaTime;
+        if (restockCheckTimer < 0.25f) return;
+        float step = restockCheckTimer;
+        restockCheckTimer = 0f;
+
+        if (UIManagerTirador.Instance != null &&
+            (UIManagerTirador.Instance.IsLevelSelectActive() || UIManagerTirador.Instance.IsPauseMenuActive()))
+        {
+            restockTimer = 0f;
+            return;
+        }
+
+        // Rocks the player is carrying
+        PlayerShoot[] shooters = FindObjectsOfType<PlayerShoot>();
+        for (int i = 0; i < shooters.Length; i++)
+            if (shooters[i] != null && shooters[i].ammoCount > 0) { restockTimer = 0f; return; }
+
+        // Rocks on the ground or flying in the air (both use the Ammo tag; a flying rock has a Bullet script)
+        GameObject[] tagged = GameObject.FindGameObjectsWithTag("Ammo");
+        if (tagged.Length > 0) { restockTimer = 0f; return; }
+
+        restockTimer += step;
+        if (restockTimer >= restockDelay)
+        {
+            restockTimer = 0f;
+            RespawnAmmo(true);
         }
     }
 

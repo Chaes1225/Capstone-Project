@@ -89,6 +89,24 @@ public class TutorialManagerTirador : MonoBehaviour
     [Tooltip("A pendulum hangs from a pivot above it. This is how high its lowest point rests above the ground (meters).")]
     [SerializeField] private float pendulumHeight = 1.5f;
 
+    [Header("Step feedback: done flash, pop, sounds, progress, buttons")]
+    [Tooltip("Show the progress dots and the NEXT / SKIP buttons at the bottom of the screen.")]
+    [SerializeField] private bool showControls = true;
+    [Tooltip("Lets the player skip a step that asks for an action (move, pick up, shoot, destroy). Explaining steps use NEXT instead. The mouse is locked while playing, so the buttons are used with keys.")]
+    [SerializeField] private bool allowSkipStep = true;
+    [SerializeField] private KeyCode skipKey = KeyCode.Tab;
+    [SerializeField] private Vector2 controlsOffset = new Vector2(0f, 40f);
+    [Tooltip("Banner shown when the player completes a step.")]
+    [SerializeField] private string doneText = "STEP COMPLETE!";
+    [SerializeField] private Color doneColor = new Color(0.30f, 0.80f, 0.35f, 1f);
+    [SerializeField] private float doneSeconds = 0.8f;
+    [Tooltip("Seconds the panel takes to pop in when a new step starts.")]
+    [SerializeField] private float popSeconds = 0.25f;
+    [Header("Sounds (leave empty to use the built-in sounds)")]
+    [SerializeField] private AudioClip doneSound;
+    [SerializeField] private AudioClip nextSound;
+    [SerializeField, Range(0f, 1f)] private float soundVolume = 0.6f;
+
     [Header("HUD reveal")]
     [Tooltip("Seconds the HUD takes to fade in when a step reveals it.")]
     [SerializeField] private float hudFadeSeconds = 0.6f;
@@ -105,6 +123,14 @@ public class TutorialManagerTirador : MonoBehaviour
     [HideInInspector] public bool isTutorialRunning = false;
 
     private Coroutine activeTutorialRoutine;
+    private bool nextRequested, skipStepRequested;
+    private GameObject nextButtonGO, skipButtonGO;
+    private int currentStepIndex;
+    private GameObject controlsRoot, doneBanner;
+    private RectTransform pipRow;
+    private readonly List<Image> pips = new List<Image>();
+    private AudioSource sfx;
+    private AudioClip builtDone, builtNext;
     private readonly List<CanvasGroup> hiddenHUD = new List<CanvasGroup>();
     private readonly List<GameObject> spawnedExamples = new List<GameObject>();
     private readonly Dictionary<GameObject, string> originalText = new Dictionary<GameObject, string>();
@@ -176,6 +202,7 @@ public class TutorialManagerTirador : MonoBehaviour
         isTutorialRunning = false;
         HideAllPanels();
         HideSpotlight();
+        HideControls();
         SetRockGlow(false);
         for (int i = 0; i < spawnedExamples.Count; i++) if (spawnedExamples[i] != null) Destroy(spawnedExamples[i]);
         spawnedExamples.Clear();
@@ -260,6 +287,9 @@ public class TutorialManagerTirador : MonoBehaviour
         yield return null;
         HideTutorialHUD();
         HideAllPanels();
+        skipStepRequested = false;
+        nextRequested = false;
+        BuildControls();
 
         // Example objects placed in the scene stay hidden until their step
         for (int s = 0; s < steps.Length; s++)
@@ -277,8 +307,10 @@ public class TutorialManagerTirador : MonoBehaviour
         {
             TutorialStep step = steps[i];
             if (step == null) continue;
+            currentStepIndex = i;
             yield return RunStep(step, i == steps.Length - 1);
         }
+        HideControls();
 
         // 3. Finish: turn the panels off, then show the win Polaroid
         if (GameManagerTirador.Instance != null) GameManagerTirador.Instance.holdTargetSpawns = false;
@@ -300,7 +332,14 @@ public class TutorialManagerTirador : MonoBehaviour
         HideAllPanels();
         RevealHUD(step);
         SetPanelText(step);
-        if (step.panel != null) step.panel.SetActive(true);
+        if (step.panel != null)
+        {
+            step.panel.SetActive(true);
+            StartCoroutine(PopPanel(step.panel));
+            PlaySound(false);
+        }
+        UpdatePips(currentStepIndex);
+        ShowStepButtons(step);
         ShowExamples(step);
 
         if (step.allowShooting && playerShoot != null) playerShoot.enabled = true;
@@ -321,10 +360,14 @@ public class TutorialManagerTirador : MonoBehaviour
         int lastAmmo = playerShoot != null ? playerShoot.ammoCount : 0;
         float timer = 0f;
         bool moved = false;
+        bool natural = false;
+        nextRequested = false;
+        skipStepRequested = false;
 
         while (true)
         {
             timer += Time.deltaTime;
+            TickControls();
 
             // Rocks glow only during the steps that ask for it (also covers rocks that spawn during the step)
             if (Time.unscaledTime >= nextGlowCheck)
@@ -371,15 +414,30 @@ public class TutorialManagerTirador : MonoBehaviour
                     done = timer >= step.seconds;
                     break;
                 default: // PressContinue
-                    done = timer > 0.4f && Input.GetKeyDown(continueKey);
+                    done = timer > 0.4f && nextRequested;
                     break;
             }
+
+            if (done) natural = true;
+
+            // SKIP THIS STEP (action steps only): moves on without the player doing the action
+            if (!done && skipStepRequested && timer > 0.4f && allowSkipStep
+                && step.endsWhen != StepEnd.PressContinue && step.endsWhen != StepEnd.Seconds)
+                done = true;
+            nextRequested = false;
+            skipStepRequested = false;
 
             if (done) break;
             yield return null;
         }
 
-        if (step.endsWhen == StepEnd.DestroyTargets) yield return new WaitForSeconds(0.4f);
+        {
+            if (step.endsWhen == StepEnd.DestroyTargets) yield return new WaitForSeconds(0.4f);
+
+            // Step finished by the player's own action: show "complete" so they know
+            if (natural && step.panel != null && step.endsWhen != StepEnd.Seconds && !isLast)
+                yield return DoneCue(step);
+        }
 
         SetRockGlow(false);
         HideSpotlight();
@@ -465,6 +523,304 @@ public class TutorialManagerTirador : MonoBehaviour
         {
             GameObject go = step.showDuringStep[i];
             if (go != null && go.scene.IsValid()) go.SetActive(false);   // never touch prefab assets
+        }
+    }
+
+    // ------------------------------------------------------------------ step feedback
+    private void TickControls()
+    {
+        if (Input.GetKeyDown(continueKey)) nextRequested = true;
+        if (Input.GetKeyDown(skipKey)) skipStepRequested = true;
+    }
+
+    // Only the button that works for the current step is shown: NEXT on explaining steps, SKIP on action steps
+    private void ShowStepButtons(TutorialStep step)
+    {
+        if (nextButtonGO == null || skipButtonGO == null) return;
+        bool explain = step.endsWhen == StepEnd.PressContinue;
+        bool canSkip = allowSkipStep && !explain && step.endsWhen != StepEnd.Seconds;
+        nextButtonGO.SetActive(explain);
+        skipButtonGO.SetActive(canSkip);
+    }
+
+    private IEnumerator DoneCue(TutorialStep step)
+    {
+        PlaySound(true);
+        UpdatePips(currentStepIndex, true);
+
+        // Banner pops up
+        RectTransform banner = doneBanner != null ? (RectTransform)doneBanner.transform : null;
+        if (doneBanner != null && showControls)
+        {
+            doneBanner.SetActive(true);
+            banner.localScale = Vector3.one * 0.6f;
+        }
+
+        // Panel background turns green for a moment
+        Image bg = step.panel != null ? step.panel.GetComponentInChildren<Image>(true) : null;
+        Color bgOriginal = bg != null ? bg.color : Color.white;
+
+        float t = 0f;
+        float total = Mathf.Max(0.1f, doneSeconds);
+        while (t < total)
+        {
+            t += Time.unscaledDeltaTime;
+            float k = Mathf.Clamp01(t / total);
+            if (banner != null)
+            {
+                float pop = k < 0.25f ? Mathf.Lerp(0.6f, 1.1f, k / 0.25f) : Mathf.Lerp(1.1f, 1f, (k - 0.25f) / 0.2f);
+                banner.localScale = Vector3.one * Mathf.Clamp(pop, 0.6f, 1.1f);
+            }
+            if (bg != null) bg.color = Color.Lerp(doneColor, bgOriginal, Mathf.SmoothStep(0f, 1f, k));
+            yield return null;
+        }
+
+        if (bg != null) bg.color = bgOriginal;
+        if (doneBanner != null) doneBanner.SetActive(false);
+    }
+
+    private IEnumerator PopPanel(GameObject panel)
+    {
+        if (panel == null || popSeconds <= 0f) yield break;
+        RectTransform rt = panel.transform as RectTransform;
+        if (rt == null) yield break;
+        CanvasGroup cg = panel.GetComponent<CanvasGroup>();
+        if (cg == null) cg = panel.AddComponent<CanvasGroup>();
+
+        Vector3 full = Vector3.one;
+        float t = 0f;
+        while (t < popSeconds && panel != null)
+        {
+            t += Time.unscaledDeltaTime;
+            float k = Mathf.Clamp01(t / popSeconds);
+            float overshoot = 1f + 0.08f * Mathf.Sin(k * Mathf.PI);
+            rt.localScale = full * Mathf.Lerp(0.85f, 1f, k) * overshoot;
+            cg.alpha = k;
+            yield return null;
+        }
+        if (panel != null) { rt.localScale = full; cg.alpha = 1f; }
+    }
+
+    // ---- sounds (built in, so nothing has to be dragged)
+    private void PlaySound(bool done)
+    {
+        if (sfx == null)
+        {
+            sfx = gameObject.GetComponent<AudioSource>();
+            if (sfx == null) sfx = gameObject.AddComponent<AudioSource>();
+            sfx.playOnAwake = false;
+            sfx.spatialBlend = 0f;
+            sfx.ignoreListenerPause = true;
+        }
+
+        AudioClip clip = done ? doneSound : nextSound;
+        if (clip == null)
+        {
+            if (done) { if (builtDone == null) builtDone = MakeDing(); clip = builtDone; }
+            else { if (builtNext == null) builtNext = MakeWhoosh(); clip = builtNext; }
+        }
+        sfx.PlayOneShot(clip, soundVolume);
+    }
+
+    private static AudioClip MakeDing()
+    {
+        int rate = 44100;
+        int n = (int)(rate * 0.55f);
+        float[] data = new float[n];
+        for (int i = 0; i < n; i++)
+        {
+            float time = (float)i / rate;
+            float freq = time < 0.12f ? 659f : 988f;          // two quick rising notes
+            float local = time < 0.12f ? time : time - 0.12f;
+            float env = Mathf.Min(1f, local / 0.006f) * Mathf.Exp(-local * 8f);
+            float v = Mathf.Sin(2f * Mathf.PI * freq * time) * 0.55f + Mathf.Sin(2f * Mathf.PI * freq * 2f * time) * 0.2f;
+            data[i] = v * env * 0.6f;
+        }
+        AudioClip clip = AudioClip.Create("TutorialDing", n, 1, rate, false);
+        clip.SetData(data, 0);
+        return clip;
+    }
+
+    private static AudioClip MakeWhoosh()
+    {
+        int rate = 44100;
+        int n = (int)(rate * 0.28f);
+        float[] data = new float[n];
+        float low = 0f;
+        System.Random rng = new System.Random(7);
+        for (int i = 0; i < n; i++)
+        {
+            float k = (float)i / n;
+            float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+            float coef = Mathf.Lerp(0.03f, 0.35f, k);          // the sound brightens as it sweeps
+            low += (noise - low) * coef;
+            float env = Mathf.Sin(k * Mathf.PI);
+            data[i] = low * env * 0.9f;
+        }
+        AudioClip clip = AudioClip.Create("TutorialWhoosh", n, 1, rate, false);
+        clip.SetData(data, 0);
+        return clip;
+    }
+
+    // ---- bottom bar: progress dots + NEXT / SKIP buttons, and the "complete" banner
+    private void BuildControls()
+    {
+        if (!showControls) { HideControls(); return; }
+
+        if (controlsRoot == null)
+        {
+            controlsRoot = new GameObject("TutorialControls", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            controlsRoot.transform.SetParent(transform, false);
+            Canvas cv = controlsRoot.GetComponent<Canvas>();
+            cv.renderMode = RenderMode.ScreenSpaceOverlay;
+            cv.sortingOrder = 450;
+            CanvasScaler cs = controlsRoot.GetComponent<CanvasScaler>();
+            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            cs.referenceResolution = new Vector2(1920f, 1080f);
+            cs.matchWidthOrHeight = 0.5f;
+
+            TMP_FontAsset font = FindFont();
+
+            // Bar at the bottom center
+            GameObject bar = new GameObject("Bar", typeof(RectTransform));
+            bar.transform.SetParent(controlsRoot.transform, false);
+            RectTransform barRt = (RectTransform)bar.transform;
+            barRt.anchorMin = barRt.anchorMax = new Vector2(0.5f, 0f);
+            barRt.pivot = new Vector2(0.5f, 0f);
+            barRt.anchoredPosition = controlsOffset;
+            barRt.sizeDelta = new Vector2(900f, 120f);
+
+            // Progress dots (above the buttons)
+            GameObject row = new GameObject("Dots", typeof(RectTransform));
+            row.transform.SetParent(bar.transform, false);
+            pipRow = (RectTransform)row.transform;
+            pipRow.anchorMin = pipRow.anchorMax = new Vector2(0.5f, 0f);
+            pipRow.pivot = new Vector2(0.5f, 0f);
+            pipRow.anchoredPosition = new Vector2(0f, 70f);
+            pipRow.sizeDelta = new Vector2(600f, 18f);
+
+            // Buttons
+            // Only one of the two is shown at a time (see ShowStepButtons), so both sit in the middle
+            nextButtonGO = MakeButton(bar.transform, "NextButton", "NEXT  [ENTER]", new Vector2(0f, 0f), new Vector2(320f, 56f), font,
+                () => { nextRequested = true; });
+            skipButtonGO = MakeButton(bar.transform, "SkipButton", "SKIP THIS STEP  [TAB]", new Vector2(0f, 0f), new Vector2(380f, 56f), font,
+                () => { skipStepRequested = true; });
+
+            // "Step complete" banner (top center)
+            doneBanner = new GameObject("DoneBanner", typeof(RectTransform), typeof(Image));
+            doneBanner.transform.SetParent(controlsRoot.transform, false);
+            RectTransform bn = (RectTransform)doneBanner.transform;
+            bn.anchorMin = bn.anchorMax = new Vector2(0.5f, 1f);
+            bn.pivot = new Vector2(0.5f, 1f);
+            bn.anchoredPosition = new Vector2(0f, -150f);
+            bn.sizeDelta = new Vector2(520f, 90f);
+            Image bi = doneBanner.GetComponent<Image>();
+            bi.color = doneColor;
+            bi.raycastTarget = false;
+            TMP_Text bt = MakeText(doneBanner.transform, "Text", doneText, 46, font);
+            bt.fontStyle = FontStyles.Bold;
+            doneBanner.SetActive(false);
+        }
+
+        // Rebuild the dots (one per visible step)
+        for (int i = pipRow.childCount - 1; i >= 0; i--) Destroy(pipRow.GetChild(i).gameObject);
+        pips.Clear();
+        int visible = 0;
+        for (int i = 0; i < steps.Length; i++) if (steps[i] != null && steps[i].panel != null) visible++;
+        float size = 16f, gap = 10f;
+        float width = visible * size + Mathf.Max(0, visible - 1) * gap;
+        for (int i = 0; i < visible; i++)
+        {
+            GameObject p = new GameObject("Dot" + i, typeof(RectTransform), typeof(Image));
+            p.transform.SetParent(pipRow, false);
+            RectTransform pr = (RectTransform)p.transform;
+            pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0.5f);
+            pr.sizeDelta = new Vector2(size, size);
+            pr.anchoredPosition = new Vector2(-width * 0.5f + size * 0.5f + i * (size + gap), 0f);
+            Image img = p.GetComponent<Image>();
+            img.raycastTarget = false;
+            pips.Add(img);
+        }
+
+        if (doneBanner != null) doneBanner.SetActive(false);
+        controlsRoot.SetActive(true);
+        UpdatePips(0);
+    }
+
+    private void HideControls()
+    {
+        if (controlsRoot != null) controlsRoot.SetActive(false);
+    }
+
+    private TMP_FontAsset FindFont()
+    {
+        if (steps != null)
+            for (int i = 0; i < steps.Length; i++)
+            {
+                if (steps[i] == null || steps[i].panel == null) continue;
+                TMP_Text label = steps[i].panel.GetComponentInChildren<TMP_Text>(true);
+                if (label != null && label.font != null) return label.font;
+            }
+        return TMP_Settings.defaultFontAsset;
+    }
+
+    private static TMP_Text MakeText(Transform parent, string objName, string text, float size, TMP_FontAsset font)
+    {
+        GameObject go = new GameObject(objName, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        RectTransform rt = (RectTransform)go.transform;
+        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+        TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
+        if (font != null) tmp.font = font;
+        tmp.text = text;
+        tmp.fontSize = size;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.color = Color.white;
+        tmp.raycastTarget = false;
+        return tmp;
+    }
+
+    private static GameObject MakeButton(Transform parent, string objName, string label, Vector2 pos, Vector2 size, TMP_FontAsset font,
+                                         UnityEngine.Events.UnityAction onClick)
+    {
+        GameObject go = new GameObject(objName, typeof(RectTransform), typeof(Image), typeof(Button));
+        go.transform.SetParent(parent, false);
+        RectTransform rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+        Image img = go.GetComponent<Image>();
+        img.color = new Color(0.12f, 0.08f, 0.05f, 0.85f);
+        Button b = go.GetComponent<Button>();
+        b.targetGraphic = img;
+        b.onClick.AddListener(onClick);
+        MakeText(go.transform, "Label", label, 28, font);
+        return go;
+    }
+
+    // Dots: finished = green, current = yellow, coming = grey
+    private void UpdatePips(int stepIndex, bool currentDone = false)
+    {
+        if (pips.Count == 0 || steps == null) return;
+
+        int visibleIndex = -1;
+        int count = 0;
+        for (int i = 0; i < steps.Length; i++)
+        {
+            if (steps[i] == null || steps[i].panel == null) continue;
+            if (i <= stepIndex) visibleIndex = count;
+            count++;
+        }
+
+        for (int i = 0; i < pips.Count; i++)
+        {
+            Color col;
+            if (i < visibleIndex || (i == visibleIndex && currentDone)) col = doneColor;
+            else if (i == visibleIndex) col = new Color(1f, 0.85f, 0.2f, 1f);
+            else col = new Color(1f, 1f, 1f, 0.35f);
+            pips[i].color = col;
         }
     }
 

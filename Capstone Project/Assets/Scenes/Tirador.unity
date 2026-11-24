@@ -504,7 +504,10 @@ MonoBehaviour:
     levelTargetPrefabs: []
     spawnRules: []
     zoneAnnouncements: []
-    takeaways: []
+    takeaways:
+    - A longer pull stores more energy.
+    - A heavy rock needs more energy to fly fast.
+    - Armored targets bounce weak shots.
     shootingSpot: {fileID: 0}
     zoneSetups: []
     useRangeMission: 0
@@ -781,6 +784,10 @@ MonoBehaviour:
   - {fileID: 1256011854675933744, guid: 8c370334adf685f4d90c08d1b44e2a01, type: 3}
   - {fileID: 1256011854675933744, guid: a63249753f31911449807a9ea5bcebf7, type: 3}
   - {fileID: 1256011854675933744, guid: 1abb89c42bb06794dabf4a0c279096d8, type: 3}
+  restockWhenEmpty: 1
+  restockDelay: 1.5
+  restockOutOfView: 1
+  restockViewMargin: 0.15
   ammoSpawnHeightOffset: 0.5
   ammoGroundMask:
     serializedVersion: 2
@@ -12896,7 +12903,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 48.8
+  m_fontSize: 42.85
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -121923,7 +121930,6 @@ GameObject:
   m_Component:
   - component: {fileID: 622916882}
   - component: {fileID: 622916884}
-  - component: {fileID: 622916883}
   m_Layer: 5
   m_Name: TIMER
   m_TagString: Untagged
@@ -121952,95 +121958,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 515}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &622916883
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 622916881}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_text: 
-  m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_fontSharedMaterials: []
-  m_fontMaterial: {fileID: 0}
-  m_fontMaterials: []
-  m_fontColor32:
-    serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
-  m_enableVertexGradient: 0
-  m_colorMode: 3
-  m_fontColorGradient:
-    topLeft: {r: 1, g: 1, b: 1, a: 1}
-    topRight: {r: 1, g: 1, b: 1, a: 1}
-    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
-    bottomRight: {r: 1, g: 1, b: 1, a: 1}
-  m_fontColorGradientPreset: {fileID: 0}
-  m_spriteAsset: {fileID: 0}
-  m_tintAllSprites: 0
-  m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: -1183493901
-  m_overrideHtmlColors: 0
-  m_faceColor:
-    serializedVersion: 2
-    rgba: 4294967295
-  m_fontSize: 36
-  m_fontSizeBase: 36
-  m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
-  m_fontStyle: 0
-  m_HorizontalAlignment: 1
-  m_VerticalAlignment: 256
-  m_textAlignment: 65535
-  m_characterSpacing: 0
-  m_wordSpacing: 0
-  m_lineSpacing: 0
-  m_lineSpacingMax: 0
-  m_paragraphSpacing: 0
-  m_charWidthMaxAdj: 0
-  m_enableWordWrapping: 1
-  m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
-  m_linkedTextComponent: {fileID: 0}
-  parentLinkedComponent: {fileID: 0}
-  m_enableKerning: 1
-  m_enableExtraPadding: 0
-  checkPaddingRequired: 0
-  m_isRichText: 1
-  m_parseCtrlCharacters: 1
-  m_isOrthographic: 1
-  m_isCullingEnabled: 0
-  m_horizontalMapping: 0
-  m_verticalMapping: 0
-  m_uvLineOffset: 0
-  m_geometrySortingOrder: 0
-  m_IsTextObjectScaleStatic: 0
-  m_VertexBufferAutoSizeReduction: 0
-  m_useMaxVisibleDescender: 1
-  m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
-  m_isUsingLegacyAnimationComponent: 0
-  m_isVolumetricText: 0
-  m_hasFontAssetChanged: 0
-  m_baseMaterial: {fileID: 0}
-  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!222 &622916884
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -163463,7 +163380,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &788408326
 RectTransform:
   m_ObjectHideFlags: 0
@@ -163476,13 +163393,14 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1010155589}
   - {fileID: 1244090745}
   m_Father: {fileID: 979327413}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 64, y: 278.03607}
-  m_SizeDelta: {x: 836.0453, y: 23.927917}
+  m_AnchoredPosition: {x: 0, y: 250}
+  m_SizeDelta: {x: 1700, y: 300}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &788408327
 MonoBehaviour:
@@ -163497,15 +163415,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 0.392}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: e3cf40e2a7107d14284ebf3100110564, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -184918,12 +184836,21 @@ MonoBehaviour:
   zone1Holder: {fileID: 606951174}
   zone1TargetGoal: 4
   continueKey: 13
-  continueHint: '
-
-    <size=70%>(Press ENTER to continue)</size>'
+  continueHint: 
   exampleDistance: 9
   exampleSpacing: 4.5
   pendulumHeight: 1.5
+  showControls: 1
+  allowSkipStep: 1
+  skipKey: 9
+  controlsOffset: {x: 0, y: 40}
+  doneText: STEP COMPLETE!
+  doneColor: {r: 0.3, g: 0.8, b: 0.35, a: 1}
+  doneSeconds: 0.8
+  popSeconds: 0.25
+  doneSound: {fileID: 0}
+  nextSound: {fileID: 0}
+  soundVolume: 0.6
   hudFadeSeconds: 0.6
   spotlightDim: 0.45
   spotlightColor: {r: 1, g: 0.85, b: 0.2, a: 1}
@@ -184931,8 +184858,8 @@ MonoBehaviour:
   spotlightThickness: 6
   steps:
   - name: 1 Move
-    panel: {fileID: 1579290675}
-    text: 
+    panel: {fileID: 788408325}
+    text: Use (W, A, S, D) key to move around
     endsWhen: 1
     count: 1
     seconds: 3
@@ -184944,7 +184871,7 @@ MonoBehaviour:
     showDuringStep: []
   - name: 2 Pick up a rock
     panel: {fileID: 788408325}
-    text: 
+    text: Walk to the bullets scattered at the floor to automatically pick it up
     endsWhen: 2
     count: 1
     seconds: 3
@@ -184957,6 +184884,7 @@ MonoBehaviour:
   - name: 3 Ammo panel and weight
     panel: {fileID: 788408325}
     text: 'AMMO PANEL: it shows the rocks you carry and their weight in kg.
+
 
       A
       heavy rock needs more energy to fly fast, but it hits harder. A light rock
@@ -184972,7 +184900,7 @@ MonoBehaviour:
     highlight: {fileID: 2139941202}
     showDuringStep: []
   - name: 4 Power bar
-    panel: {fileID: 959543484}
+    panel: {fileID: 788408325}
     text: 'Hold LEFT CLICK to pull the sling. The POWER bar fills up: a longer pull
       stores more energy.
 
@@ -184992,8 +184920,9 @@ MonoBehaviour:
     panel: {fileID: 788408325}
     text: 'Shoot two more times: one SHORT pull and one LONG pull.
 
-      Which one
-      goes farther? Pick up more rocks if you run out.'
+
+      Which
+      one goes farther? Pick up more rocks if you run out.'
     endsWhen: 3
     count: 2
     seconds: 3
@@ -185006,6 +184935,7 @@ MonoBehaviour:
   - name: 6 Mission tracker
     panel: {fileID: 788408325}
     text: 'MISSION TRACKER (top-left): it counts the targets you destroyed.
+
 
       Destroy
       them all to clear the level.'
@@ -185041,25 +184971,25 @@ MonoBehaviour:
     - {fileID: 1207380209}
     - {fileID: 1213722245}
     - {fileID: 1560186804}
-  - name: 9 Done
-    panel: {fileID: 1002417077}
-    text: 
-    endsWhen: 5
-    count: 1
+  - name: 8 hit the target
+    panel: {fileID: 788408325}
+    text: '"Now, use your slingshot to find and destroy every target in the area."'
+    endsWhen: 4
+    count: 2
     seconds: 2.5
     allowShooting: 1
     revealHUD: []
     glowRocks: 0
-    spawnTargets: 0
+    spawnTargets: 1
     highlight: {fileID: 0}
     showDuringStep: []
   - name: 9 Done
-    panel: {fileID: 1002417077}
-    text: 
+    panel: {fileID: 788408325}
+    text: Tutorial Complete! You're ready!
     endsWhen: 5
     count: 1
     seconds: 2.5
-    allowShooting: 1
+    allowShooting: 0
     revealHUD: []
     glowRocks: 0
     spawnTargets: 0
@@ -189214,7 +189144,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1002417078
 RectTransform:
   m_ObjectHideFlags: 0
@@ -190364,6 +190294,81 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1009542124}
   m_Mesh: {fileID: 2206034333023792376, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
+--- !u!1 &1010155588
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1010155589}
+  - component: {fileID: 1010155591}
+  - component: {fileID: 1010155590}
+  m_Layer: 5
+  m_Name: text container
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1010155589
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1010155588}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 788408326}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 17.5}
+  m_SizeDelta: {x: -240.00002, y: -165}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1010155590
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1010155588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.028301895, g: 0.028301895, b: 0.028301895, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 95cea60f9298a9145873e908bab470bd, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1010155591
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1010155588}
+  m_CullTransparentMesh: 1
 --- !u!1 &1010859724
 GameObject:
   m_ObjectHideFlags: 0
@@ -234445,10 +234450,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 788408326}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 747.8324, y: 91.1769}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 17.5}
+  m_SizeDelta: {x: -240, y: -165}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1244090746
 MonoBehaviour:
@@ -234472,8 +234477,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: walk to ammo to pick up
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
+  m_sharedMaterial: {fileID: 6646835540942857220, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -234503,7 +234508,7 @@ MonoBehaviour:
   m_enableAutoSizing: 1
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -285025,7 +285030,7 @@ MonoBehaviour:
   toastSize: {x: 720, y: 76}
   toastFontSize: 30
   reportTextHolder: {fileID: 1839975493}
-  reportMaxTakeaways: 1
+  reportMaxTakeaways: 3
   reportPosition: {x: 40, y: 0}
   reportSize: {x: 560, y: 560}
   reportDim: 0.55
@@ -287554,8 +287559,10 @@ MonoBehaviour:
   - {fileID: 930316525}
   - {fileID: 622916881}
   - {fileID: 1580485167}
-  timerText: {fileID: 622916883}
-  missionTrackerText: {fileID: 1580485169}
+  timerText: {fileID: 1376188092}
+  timerHolder: {fileID: 622916881}
+  missionTrackerText: {fileID: 1896503411}
+  missionTrackerHolder: {fileID: 1580485167}
   winPanel: {fileID: 1602603839}
   snapshotRawImage: {fileID: 1532813984}
   cameraFlashImage: {fileID: 1649071835}
@@ -288112,7 +288119,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1580485168}
   - component: {fileID: 1580485170}
-  - component: {fileID: 1580485169}
   m_Layer: 5
   m_Name: MISSION TRACKER
   m_TagString: Untagged
@@ -288141,95 +288147,6 @@ RectTransform:
   m_AnchoredPosition: {x: -828.92944, y: 515}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &1580485169
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1580485167}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_text: 
-  m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_fontSharedMaterials: []
-  m_fontMaterial: {fileID: 0}
-  m_fontMaterials: []
-  m_fontColor32:
-    serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
-  m_enableVertexGradient: 0
-  m_colorMode: 3
-  m_fontColorGradient:
-    topLeft: {r: 1, g: 1, b: 1, a: 1}
-    topRight: {r: 1, g: 1, b: 1, a: 1}
-    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
-    bottomRight: {r: 1, g: 1, b: 1, a: 1}
-  m_fontColorGradientPreset: {fileID: 0}
-  m_spriteAsset: {fileID: 0}
-  m_tintAllSprites: 0
-  m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: -1183493901
-  m_overrideHtmlColors: 0
-  m_faceColor:
-    serializedVersion: 2
-    rgba: 4294967295
-  m_fontSize: 36
-  m_fontSizeBase: 36
-  m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
-  m_fontStyle: 0
-  m_HorizontalAlignment: 1
-  m_VerticalAlignment: 256
-  m_textAlignment: 65535
-  m_characterSpacing: 0
-  m_wordSpacing: 0
-  m_lineSpacing: 0
-  m_lineSpacingMax: 0
-  m_paragraphSpacing: 0
-  m_charWidthMaxAdj: 0
-  m_enableWordWrapping: 1
-  m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
-  m_linkedTextComponent: {fileID: 0}
-  parentLinkedComponent: {fileID: 0}
-  m_enableKerning: 1
-  m_enableExtraPadding: 0
-  checkPaddingRequired: 0
-  m_isRichText: 1
-  m_parseCtrlCharacters: 1
-  m_isOrthographic: 1
-  m_isCullingEnabled: 0
-  m_horizontalMapping: 0
-  m_verticalMapping: 0
-  m_uvLineOffset: 0
-  m_geometrySortingOrder: 0
-  m_IsTextObjectScaleStatic: 0
-  m_VertexBufferAutoSizeReduction: 0
-  m_useMaxVisibleDescender: 1
-  m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
-  m_isUsingLegacyAnimationComponent: 0
-  m_isVolumetricText: 0
-  m_hasFontAssetChanged: 0
-  m_baseMaterial: {fileID: 0}
-  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!222 &1580485170
 CanvasRenderer:
   m_ObjectHideFlags: 0
