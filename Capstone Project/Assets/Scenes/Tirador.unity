@@ -785,7 +785,7 @@ MonoBehaviour:
   - {fileID: 1256011854675933744, guid: a63249753f31911449807a9ea5bcebf7, type: 3}
   - {fileID: 1256011854675933744, guid: 1abb89c42bb06794dabf4a0c279096d8, type: 3}
   restockWhenEmpty: 1
-  restockDelay: 1.5
+  restockDelay: 0.5
   restockOutOfView: 1
   restockViewMargin: 0.15
   ammoSpawnHeightOffset: 0.5
@@ -163375,7 +163375,7 @@ GameObject:
   - component: {fileID: 788408328}
   - component: {fileID: 788408327}
   m_Layer: 5
-  m_Name: walk to ammo panel
+  m_Name: TUTS PANEL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -163399,8 +163399,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 305}
-  m_SizeDelta: {x: 1600, y: 300}
+  m_AnchoredPosition: {x: 0, y: 352.5}
+  m_SizeDelta: {x: 1400, y: 205}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &788408327
 MonoBehaviour:
@@ -184840,7 +184840,7 @@ MonoBehaviour:
   exampleDistance: 9
   exampleSpacing: 4.5
   pendulumHeight: 1.5
-  showControls: 0
+  showControls: 1
   allowSkipStep: 1
   skipKey: 9
   controlsOffset: {x: 0, y: 40}
@@ -189144,7 +189144,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1002417078
 RectTransform:
   m_ObjectHideFlags: 0
@@ -414477,6 +414477,67 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1001 &3372389721756656267
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 313464566543049702, guid: 20604c9e5b994fb4fb2210850763cfc2, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -2.12
+      objectReference: {fileID: 0}
+    - target: {fileID: 313464566543049702, guid: 20604c9e5b994fb4fb2210850763cfc2, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.569
+      objectReference: {fileID: 0}
+    - target: {fileID: 313464566543049702, guid: 20604c9e5b994fb4fb2210850763cfc2, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 313464566543049702, guid: 20604c9e5b994fb4fb2210850763cfc2, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 313464566543049702, guid: 20604c9e5b994fb4fb2210850763cfc2, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 313464566543049702, guid: 20604c9e5b994fb4fb2210850763cfc2, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 313464566543049702, guid: 20604c9e5b994fb4fb2210850763cfc2, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 313464566543049702, guid: 20604c9e5b994fb4fb2210850763cfc2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 313464566543049702, guid: 20604c9e5b994fb4fb2210850763cfc2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 313464566543049702, guid: 20604c9e5b994fb4fb2210850763cfc2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6584555444265024811, guid: 20604c9e5b994fb4fb2210850763cfc2, type: 3}
+      propertyPath: m_Name
+      value: NENA_withSlingshot
+      objectReference: {fileID: 0}
+    - target: {fileID: 6584555444265024811, guid: 20604c9e5b994fb4fb2210850763cfc2, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 20604c9e5b994fb4fb2210850763cfc2, type: 3}
 --- !u!23 &3375394609799059335
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -440663,3 +440724,4 @@ SceneRoots:
   - {fileID: 8123456703}
   - {fileID: 2048216334}
   - {fileID: 1549903606}
+  - {fileID: 3372389721756656267}
