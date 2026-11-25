@@ -508,6 +508,7 @@ MonoBehaviour:
     - A longer pull stores more energy.
     - A heavy rock needs more energy to fly fast.
     - Armored targets bounce weak shots.
+    nextLevelTeaser: "Level 2 \u2013 Power and Weight"
     shootingSpot: {fileID: 0}
     zoneSetups: []
     useRangeMission: 0
@@ -561,6 +562,7 @@ MonoBehaviour:
     - Pulling the sling stores energy. A longer pull stores more.
     - When you let go, stored energy turns into motion energy.
     - With the same energy, a heavier rock moves slower.
+    nextLevelTeaser: 
     shootingSpot: {fileID: 1053562921}
     zoneSetups:
     - label: Station A - free pull
@@ -640,6 +642,7 @@ MonoBehaviour:
         to reach the hidden targets
       zoneIcon: {fileID: 0}
     takeaways: []
+    nextLevelTeaser: 
     shootingSpot: {fileID: 0}
     zoneSetups: []
     useRangeMission: 1
@@ -747,6 +750,7 @@ MonoBehaviour:
         Steel targets only break with the big rock. Follow the red glow!
       zoneIcon: {fileID: 0}
     takeaways: []
+    nextLevelTeaser: 
     shootingSpot: {fileID: 0}
     zoneSetups: []
     useRangeMission: 1
@@ -770,6 +774,7 @@ MonoBehaviour:
     spawnRules: []
     zoneAnnouncements: []
     takeaways: []
+    nextLevelTeaser: 
     shootingSpot: {fileID: 0}
     zoneSetups: []
     useRangeMission: 0
@@ -136696,6 +136701,12 @@ MonoBehaviour:
   isTrajectoryBeamActive: 0
   maxBounces: 2
   isChronosActive: 0
+  animator: {fileID: 0}
+  aimBool: IsAiming
+  shootTrigger: Shoot
+  upperBodyLayer: 
+  layerBlendSpeed: 10
+  shootLayerHold: 0.6
 --- !u!114 &714344661
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -285037,7 +285048,11 @@ MonoBehaviour:
   toastSize: {x: 720, y: 76}
   toastFontSize: 30
   reportTextHolder: {fileID: 1839975493}
-  reportMaxTakeaways: 3
+  reportMaxTakeaways: 1
+  reportRandomTakeaways: 1
+  reportShowShots: 1
+  reportShowAccuracy: 1
+  teaserPrefix: 'Next: '
   reportPosition: {x: 40, y: 0}
   reportSize: {x: 560, y: 560}
   reportDim: 0.55
@@ -343641,6 +343656,63 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1869185855}
   m_Mesh: {fileID: -6120811170944953824, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
+--- !u!1001 &1869444779
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 215bee083c3546a489287f90af8e6e0a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 215bee083c3546a489287f90af8e6e0a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 215bee083c3546a489287f90af8e6e0a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 215bee083c3546a489287f90af8e6e0a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 215bee083c3546a489287f90af8e6e0a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 215bee083c3546a489287f90af8e6e0a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 215bee083c3546a489287f90af8e6e0a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 215bee083c3546a489287f90af8e6e0a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 215bee083c3546a489287f90af8e6e0a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 215bee083c3546a489287f90af8e6e0a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 215bee083c3546a489287f90af8e6e0a, type: 3}
+      propertyPath: m_Name
+      value: Kiko with Slingshot
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 215bee083c3546a489287f90af8e6e0a, type: 3}
 --- !u!1 &1869795392
 GameObject:
   m_ObjectHideFlags: 0
@@ -401622,6 +401694,63 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2517031865116327941}
   m_Mesh: {fileID: -7236413022195266558, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
+--- !u!1001 &161779444840171636
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 483214190198706225, guid: b563232b137b14543b11206e3b08028c, type: 3}
+      propertyPath: m_Name
+      value: Jun with Slingshot
+      objectReference: {fileID: 0}
+    - target: {fileID: 1008639270078417547, guid: b563232b137b14543b11206e3b08028c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1008639270078417547, guid: b563232b137b14543b11206e3b08028c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.613
+      objectReference: {fileID: 0}
+    - target: {fileID: 1008639270078417547, guid: b563232b137b14543b11206e3b08028c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 2.262
+      objectReference: {fileID: 0}
+    - target: {fileID: 1008639270078417547, guid: b563232b137b14543b11206e3b08028c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1008639270078417547, guid: b563232b137b14543b11206e3b08028c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1008639270078417547, guid: b563232b137b14543b11206e3b08028c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1008639270078417547, guid: b563232b137b14543b11206e3b08028c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1008639270078417547, guid: b563232b137b14543b11206e3b08028c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1008639270078417547, guid: b563232b137b14543b11206e3b08028c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1008639270078417547, guid: b563232b137b14543b11206e3b08028c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b563232b137b14543b11206e3b08028c, type: 3}
 --- !u!33 &163960778101154508
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -440776,3 +440905,5 @@ SceneRoots:
   - {fileID: 2048216334}
   - {fileID: 1549903606}
   - {fileID: 3372389721756656267}
+  - {fileID: 161779444840171636}
+  - {fileID: 1869444779}

@@ -93,6 +93,24 @@ public class PlayerShoot : MonoBehaviour
     private bool isCharging = false;
     private float chargeTimer = 0f; // Tracks the ping-pong timing
 
+    [Header("Animation (optional)")]
+    [Tooltip("Found automatically on the active character model. Leave empty.")]
+    [SerializeField] private Animator animator;
+    [Tooltip("Animator Bool: ON while the player pulls the slingshot (aim pose). Ignored if the Animator has no parameter with this name.")]
+    [SerializeField] private string aimBool = "IsAiming";
+    [Tooltip("Animator Trigger: fired once when the rock is released (shoot animation). Ignored if it doesn't exist.")]
+    [SerializeField] private string shootTrigger = "Shoot";
+    [Tooltip("OPTIONAL. Name of an Animator layer that has an Avatar Mask for the arms/upper body (for example 'UpperBody'). The script fades this layer in while aiming, so the legs keep walking. Leave empty if aim and shoot are in the Base Layer.")]
+    [SerializeField] private string upperBodyLayer = "";
+    [Tooltip("How fast the upper body layer fades in and out.")]
+    [SerializeField] private float layerBlendSpeed = 10f;
+    [Tooltip("Seconds the upper body layer stays on after the shot, so the shoot animation can finish.")]
+    [SerializeField] private float shootLayerHold = 0.6f;
+
+    private bool hasAimBool, hasShootTrigger;
+    private int upperLayerIndex = -1;
+    private float layerWeight, layerHoldUntil, nextAnimatorSearch;
+
     public int MaxAmmo => maxAmmo;
     public bool IsAmmoFull => ammoInventory.Count >= maxAmmo;
 
@@ -366,11 +384,57 @@ public class PlayerShoot : MonoBehaviour
         }
     }
 
+    // ------------------------------------------------------------------ animation
+    /// <summary>Finds the Animator of the active character model and checks which parameters it has.</summary>
+    public void RefreshAnimator()
+    {
+        animator = GetComponentInChildren<Animator>();
+        hasAimBool = hasShootTrigger = false;
+        upperLayerIndex = -1;
+        layerWeight = 0f;
+        if (animator == null || animator.runtimeAnimatorController == null) return;
+
+        foreach (AnimatorControllerParameter p in animator.parameters)
+        {
+            if (p.name == aimBool && p.type == AnimatorControllerParameterType.Bool) hasAimBool = true;
+            if (p.name == shootTrigger && p.type == AnimatorControllerParameterType.Trigger) hasShootTrigger = true;
+        }
+
+        if (!string.IsNullOrEmpty(upperBodyLayer)) upperLayerIndex = animator.GetLayerIndex(upperBodyLayer);   // -1 if not found
+    }
+
+    private void LateUpdate()
+    {
+        if (animator == null || !animator.gameObject.activeInHierarchy)
+        {
+            if (Time.unscaledTime < nextAnimatorSearch) return;   // do not search every frame
+            nextAnimatorSearch = Time.unscaledTime + 0.5f;
+            RefreshAnimator();
+            if (animator == null) return;
+        }
+
+        if (hasAimBool) animator.SetBool(aimBool, isCharging);
+
+        if (upperLayerIndex >= 0)
+        {
+            float target = (isCharging || Time.time < layerHoldUntil) ? 1f : 0f;
+            layerWeight = Mathf.MoveTowards(layerWeight, target, layerBlendSpeed * Time.unscaledDeltaTime);
+            animator.SetLayerWeight(upperLayerIndex, layerWeight);
+        }
+    }
+
+    private void PlayShootAnimation()
+    {
+        layerHoldUntil = Time.time + shootLayerHold;
+        if (animator != null && hasShootTrigger) animator.SetTrigger(shootTrigger);
+    }
+
     /// <summary>
     /// Searches the newly spawned character model for an anchor named "FirePoint" or "Hand_R"
     /// </summary>
     public void RefreshFirePoint()
     {
+        RefreshAnimator();   // a new model was spawned: use its Animator
         // 1. Look for a designated FirePoint child on the new character model
         Transform customFirePoint = transform.FindDeepChild("FirePoint");
         if (customFirePoint != null)
@@ -667,6 +731,7 @@ public class PlayerShoot : MonoBehaviour
         }
 
         TiradorSfx.PlayShot(Mathf.InverseLerp(minForce, maxForce, forceToApply), isScattershotActive);
+        PlayShootAnimation();
 
         // Energy panel: the stored energy turns into motion energy
         if (AmmoHUDManager.Instance != null)

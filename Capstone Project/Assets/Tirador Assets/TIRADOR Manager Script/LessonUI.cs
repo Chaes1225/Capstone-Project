@@ -78,6 +78,14 @@ public class LessonUI : MonoBehaviour
     [SerializeField] private TMP_Text reportTextHolder;
     [Tooltip("How many 'remember' lines to show in the holder (0 = none).")]
     [SerializeField, Range(0, 3)] private int reportMaxTakeaways = 1;
+    [Tooltip("ON: each win picks a different random takeaway(s) from the level's list. OFF: always the first ones.")]
+    [SerializeField] private bool reportRandomTakeaways = true;
+    [Tooltip("Show the 'Shots: 9' line.")]
+    [SerializeField] private bool reportShowShots = true;
+    [Tooltip("Show 'Accuracy: 6 / 9' (targets hit / rocks fired). Hidden when no shot was fired.")]
+    [SerializeField] private bool reportShowAccuracy = true;
+    [Tooltip("Written before each level's teaser line, e.g. 'Next: ' + 'Level 2 - Power and Weight'.")]
+    [SerializeField] private string teaserPrefix = "Next: ";
 
     [Header("Report Card (pop-up, only used when the holder above is empty)")]
     [Tooltip("Where the Physics Report sits, measured from the center of the screen.")]
@@ -99,7 +107,8 @@ public class LessonUI : MonoBehaviour
 
     private ZoneSetup station;                 // the station being played
     private readonly List<Shot> stationShots = new List<Shot>();
-    private int shotsFiredInLevel;
+    private int shotsFiredInLevel, hitsInLevel;
+    private string teaser = "";
     private int predicted = -1;                // choice the player picked at this station (-1 = none)
     private bool explainShown;
     private int predictionsAnswered, predictionsRight;
@@ -155,6 +164,7 @@ public class LessonUI : MonoBehaviour
         stationShots.Clear();
         summaries.Clear();
         shotsFiredInLevel = 0;
+        hitsInLevel = 0;
         predictionsAnswered = predictionsRight = 0;
         predicted = -1;
         explainShown = false;
@@ -184,9 +194,16 @@ public class LessonUI : MonoBehaviour
         TryShowExplain();
     }
 
-    /// <summary>Shows the Physics Report on the win screen.</summary>
-    public void ShowReport(string[] takeaways)
+    /// <summary>Called by the Game Manager for every target the player breaks.</summary>
+    public void RecordHit()
     {
+        hitsInLevel++;
+    }
+
+    /// <summary>Shows the Physics Report on the win screen.</summary>
+    public void ShowReport(string[] takeaways, string nextLevelTeaser = "")
+    {
+        teaser = nextLevelTeaser;
         HideTransient();
 
         // Short report written into the text holder of the Win Panel: appears together with it
@@ -217,19 +234,38 @@ public class LessonUI : MonoBehaviour
     {
         var sb = new System.Text.StringBuilder();
         sb.AppendLine("<b>PHYSICS REPORT</b>");
-        sb.AppendLine("Shots: " + shotsFiredInLevel);
+        if (reportShowShots) sb.AppendLine("Shots: " + shotsFiredInLevel);
+        if (reportShowAccuracy && shotsFiredInLevel > 0)
+            sb.AppendLine("Accuracy: " + Mathf.Min(hitsInLevel, shotsFiredInLevel) + " / " + shotsFiredInLevel);
         if (predictionsAnswered > 0) sb.AppendLine("Predictions: " + predictionsRight + " / " + predictionsAnswered);
 
-        int shown = 0;
+        // Collect the filled-in takeaways, shuffle them (if ticked), then show the first few
+        var pool = new List<string>();
         if (takeaways != null)
+            for (int i = 0; i < takeaways.Length; i++)
+                if (!string.IsNullOrWhiteSpace(takeaways[i])) pool.Add(takeaways[i]);
+
+        if (reportRandomTakeaways)
         {
-            for (int i = 0; i < takeaways.Length && shown < reportMaxTakeaways; i++)
+            for (int i = pool.Count - 1; i > 0; i--)
             {
-                if (string.IsNullOrWhiteSpace(takeaways[i])) continue;
-                if (shown == 0) sb.AppendLine();
-                sb.AppendLine(takeaways[i]);
-                shown++;
+                int j = Random.Range(0, i + 1);
+                string tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
             }
+        }
+
+        int shown = 0;
+        for (int i = 0; i < pool.Count && shown < reportMaxTakeaways; i++)
+        {
+            if (shown == 0) sb.AppendLine();
+            sb.AppendLine(pool[i]);
+            shown++;
+        }
+
+        if (!string.IsNullOrWhiteSpace(teaser))
+        {
+            sb.AppendLine();
+            sb.AppendLine(teaserPrefix + teaser.Trim());
         }
         return sb.ToString().TrimEnd();
     }

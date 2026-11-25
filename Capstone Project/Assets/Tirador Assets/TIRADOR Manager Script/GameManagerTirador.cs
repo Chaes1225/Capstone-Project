@@ -101,6 +101,8 @@ public class LevelData
     [Header("Physics Report (optional)")]
     [Tooltip("Short sentences shown under 'Remember' on the Physics Report when the level is won.")]
     [TextArea(1, 3)] public string[] takeaways;
+    [Tooltip("One short line about the next level, e.g. 'Level 2 - Power and Weight'. Shown as 'Next: ...' at the bottom of the Physics Report. Leave empty for none.")]
+    public string nextLevelTeaser;
 
     [Header("Shooting Spot (optional)")]
     [Tooltip("The marked circle the player must stand in to shoot. Its size is the circle's scale (a circle 2.4 wide = 1.2 m radius). Leave empty for no restriction.")]
@@ -482,6 +484,7 @@ public class GameManagerTirador : MonoBehaviour
     public void TargetHit()
     {
         currentScore++;
+        if (LessonUI.Instance != null) LessonUI.Instance.RecordHit();
         UpdateMissionTracker();
 
         if (levels == null || currentLevelIndex >= levels.Length) return;
@@ -643,8 +646,9 @@ public class GameManagerTirador : MonoBehaviour
         if (LessonUI.Instance != null && levels != null && currentLevelIndex >= 0 && currentLevelIndex < levels.Length)
         {
             LevelData done = levels[currentLevelIndex];
-            if ((done.takeaways != null && done.takeaways.Length > 0) || (done.zoneSetups != null && done.zoneSetups.Length > 0))
-                LessonUI.Instance.ShowReport(done.takeaways);
+            if ((done.takeaways != null && done.takeaways.Length > 0) || (done.zoneSetups != null && done.zoneSetups.Length > 0)
+                || !string.IsNullOrWhiteSpace(done.nextLevelTeaser))
+                LessonUI.Instance.ShowReport(done.takeaways, done.nextLevelTeaser);
             else
                 LessonUI.Instance.HideAll();
         }
