@@ -776,6 +776,10 @@ public class PlayerShoot : MonoBehaviour
         GameObject newBullet = Instantiate(currentAmmo.ammoPrefab, firePoint.position, bulletRotation);
         Rigidbody rb = newBullet.GetComponent<Rigidbody>();
 
+        // Tell the rock how much energy the sling gave it (armored targets compare it with what they need)
+        Bullet bulletScript = newBullet.GetComponentInChildren<Bullet>();
+        if (bulletScript != null) bulletScript.LaunchEnergy = EnergyForPull(forceToApply);
+
         if (rb != null)
         {
             rb.mass = currentAmmo.mass;
