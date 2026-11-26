@@ -55108,11 +55108,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   targetPrefab: {fileID: 5704904574923290412, guid: 668c29c53551ad74ba44684bb8af08bd, type: 3}
   levelDataList:
-  - {fileID: 11400000, guid: 06f6ef1e802e45b4a831467deb4ca188, type: 2}
-  - {fileID: 11400000, guid: 83909fb4e39d6064cb42e7f484d700e0, type: 2}
-  - {fileID: 11400000, guid: b009de7f6123e0b40b94c80329626b98, type: 2}
-  - {fileID: 11400000, guid: f6276c3448e422149a1fa062bccc5c27, type: 2}
-  - {fileID: 11400000, guid: 2c52ce19b41d33f45b58ec3bbb0388e8, type: 2}
+  - {fileID: 11400000, guid: 63c6b7a5500c5e34ea4480f6feea3047, type: 2}
+  - {fileID: 11400000, guid: 06a5a4ad1f750894fb2abbf43bfd41e5, type: 2}
+  - {fileID: 11400000, guid: 0aceeea19fdd8c0498394d352c6f9503, type: 2}
+  - {fileID: 11400000, guid: b08b723e71e5c5b408b53916619c2aae, type: 2}
+  - {fileID: 11400000, guid: 4a86020678229904f93755cd5957f7bf, type: 2}
   - {fileID: 11400000, guid: 4a86020678229904f93755cd5957f7bf, type: 2}
   sceneObstacleGroup: {fileID: 1855200778}
   targetOrderUI: {fileID: -760336737925991595, guid: 58bb05914cddeb843bbbec6ea4ecdeea, type: 3}
@@ -249260,7 +249260,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1855200779
 Transform:
   m_ObjectHideFlags: 0
