@@ -9,6 +9,9 @@ using TMPro;
 // Ginagamit ang mga level ng Solo mode.
 public class TwoPlayerManager : MonoBehaviour
 {
+    // Aling header ng banner ang ipapakita
+    public enum BannerHeader { Pamano, Level, Complete, Failed, Draw }
+
     public static TwoPlayerManager Instance { get; private set; }
 
     // TRUE habang nilalaro ang 2P (ginagamit ng GameManager para hindi sumalungat ang Solo)
@@ -34,6 +37,12 @@ public class TwoPlayerManager : MonoBehaviour
     [Header("Itatago habang 2P (hal. inventory, Quest button, Levels button)")]
     public GameObject[] hideIn2P;
 
+    [Header("Habang may Panel (Banner, Result, Panalo): panel lang ang makikita")]
+    [Tooltip("Mga UI na itatago habang may panel (hal. TutorialPanel, Angle/Power, HUD). Ibabalik pagkatapos. Huwag ilagay ang mismong panel o ang parent nito.")]
+    public GameObject[] hideWhilePanelOpen;
+    [Tooltip("Mga script na ihihinto habang may panel (hal. TutorialManager). I-drag ang mismong component, hindi ang object.")]
+    public Behaviour[] pauseWhilePanelOpen;
+
     [Header("HUD ng 2P")]
     public GameObject hudRoot;             // Optional: parent ng mga HUD ng 2P
     public TextMeshProUGUI scoreText;      // P1: 0 | P2: 0
@@ -45,6 +54,16 @@ public class TwoPlayerManager : MonoBehaviour
     public TextMeshProUGUI turnHeaderText;    // HIWALAY NA MALAKING TITLE (hal. PAMANO)
     public TextMeshProUGUI turnBannerText;    // SUBTITLE (hal. PLAYER 1'S TURN - PASS THE CONTROLS)
     public Button turnContinueButton;      // Dapat may text na CONTINUE
+
+    [Header("Header ng Banner: hiwalay na text para sa bawat sitwasyon (optional)")]
+    [Tooltip("Kung blangko ang isa, ang Turn Header Text ang gagamitin para sa sitwasyong iyon.")]
+    public TextMeshProUGUI pamanoHeaderText;     // PAMANO
+    public TextMeshProUGUI levelHeaderText;      // LEVEL 1 (simula ng turn)
+    public TextMeshProUGUI completeHeaderText;   // NATAPOS ANG LEVEL
+    public TextMeshProUGUI failedHeaderText;     // HINDI NAUBOS / FAILED
+    public TextMeshProUGUI drawHeaderText;       // DRAW!
+    [Tooltip("I-uncheck kung gusto mong ikaw ang magta-type ng text sa bawat header. Ang script na lang ang magpapakita o magtatago.")]
+    public bool writeHeaderText = true;
 
     [Header("Sukat ng Pamano")]
     public TextMeshProUGUI measureLabel;   // Lalabas malapit sa linya
@@ -71,6 +90,7 @@ public class TwoPlayerManager : MonoBehaviour
     // ---------- Estado ----------
     private int[] progress = new int[2];   // ilang level na ang natapos ng bawat player
     private string resultNote = "";        // mensahe tungkol sa nakaraang turn
+    private BannerHeader resultType = BannerHeader.Level;   // uri ng mensahe ng nakaraang turn
     private int[] left = new int[2];
     private int round = 1;
     private int firstPlayer = 0;
@@ -89,6 +109,9 @@ public class TwoPlayerManager : MonoBehaviour
     private int canFell;
 
     private bool[] hiddenWasActive;
+    private bool[] panelHiddenWasActive;
+    private bool[] panelPausedWasEnabled;
+    private int panelDepth = 0;   // dami ng panel na nakabukas ngayon
 
     void Awake()
     {
@@ -118,6 +141,7 @@ public class TwoPlayerManager : MonoBehaviour
     public void StartMatch()
     {
         StopAllCoroutines();
+        ResetPanelMode();
         Active = true;
 
         progress = new int[2];
@@ -149,6 +173,7 @@ public class TwoPlayerManager : MonoBehaviour
     public void StopMatch()
     {
         StopAllCoroutines();
+        ResetPanelMode();
         Active = false;
 
         if (focusCamera != null) focusCamera.enabled = false;
@@ -183,7 +208,7 @@ public class TwoPlayerManager : MonoBehaviour
         yield return PamanoRoutine();
 
         // PAUNAHAN: bawat player ay may sariling level. Unang makatapos hanggang sa huling level ang panalo.
-        int goal = Mathf.Clamp(roundsToWin, 1, gameManager.levels.Length);
+        int goal = Mathf.Clamp(roundsToWin, 1, gameManager.ActiveLevels.Length);
         currentPlayer = firstPlayer;
         int winner = -1;
 
@@ -213,7 +238,7 @@ public class TwoPlayerManager : MonoBehaviour
 
             for (int p = 0; p < 2; p++)
             {
-                yield return ShowTurnBanner("PAMANO", "PLAYER " + (p + 1) + "'S TURN \u2014 PASS THE CONTROLS");
+                yield return ShowTurnBanner(BannerHeader.Pamano, "PAMANO", "PLAYER " + (p + 1) + "'S TURN \u2014 PASS THE CONTROLS");
                 yield return WaitForThrow();
 
                 // ISANG numero lang ang gagamitin sa lahat (linya, label, result panel)
@@ -226,8 +251,7 @@ public class TwoPlayerManager : MonoBehaviour
             // Tabla: ulitin ang pamano
             if (Mathf.Abs(dist[0] - dist[1]) < 0.005f)
             {
-                //yield return ShowMessage("DRAW!", "ULIT ANG PAMANO");
-                yield return ShowMessage("DRAW!", "TRY AGAIN");
+                yield return ShowMessage(BannerHeader.Draw, "DRAW!", "ULIT ANG PAMANO");
                 continue;
             }
 
@@ -240,13 +264,13 @@ public class TwoPlayerManager : MonoBehaviour
     // Isang lata lang ang nakatayo at hindi ito gagalaw o magbibigay ng puntos
     void PrepareSingleCan(int levelIdx)
     {
-        levelIdx = Mathf.Clamp(levelIdx, 0, gameManager.levels.Length - 1);
+        levelIdx = Mathf.Clamp(levelIdx, 0, gameManager.ActiveLevels.Length - 1);
 
         RestoreCans();
         gameManager.currentLevelIndex = levelIdx;
         gameManager.LoadLevel(levelIdx);
 
-        LataDetector[] cans = gameManager.levels[levelIdx].GetComponentsInChildren<LataDetector>();
+        LataDetector[] cans = gameManager.ActiveLevels[levelIdx].GetComponentsInChildren<LataDetector>();
         singleCan = null;
 
         for (int i = 0; i < cans.Length; i++)
@@ -376,22 +400,22 @@ public class TwoPlayerManager : MonoBehaviour
 
         float gap = Mathf.Round(Mathf.Abs(dist[0] - dist[1]) * 100f) / 100f;
         if (gapText != null)
-            // gapText.text = "AGWAT: " + gap.ToString("0.00") + " m (" + (gap * 39.3701f).ToString("0.0") + " in)";
-            gapText.text = "DISTANCE: " + gap.ToString("0.00") + " m (" + (gap * 39.3701f).ToString("0.0") + " in)";
+            gapText.text = "AGWAT: " + gap.ToString("0.00") + " m (" + (gap * 39.3701f).ToString("0.0") + " in)";
 
-        //if (firstPlayerText != null) firstPlayerText.text = "PLAYER " + (firstPlayer + 1) + " ANG UNA!";
-        if (firstPlayerText != null) firstPlayerText.text = "PLAYER " + (firstPlayer + 1) + " First Shooter!";
+        if (firstPlayerText != null) firstPlayerText.text = "PLAYER " + (firstPlayer + 1) + " ANG UNA!";
 
         if (pamanoResultPanel != null)
         {
             pamanoResultPanel.SetActive(true);
             pamanoResultPanel.transform.SetAsLastSibling();
         }
+        EnterPanelMode();
 
         continuePressed = false;
         yield return new WaitUntil(() => continuePressed);
 
         if (pamanoResultPanel != null) pamanoResultPanel.SetActive(false);
+        ExitPanelMode();
     }
 
     // =====================================================
@@ -402,14 +426,15 @@ public class TwoPlayerManager : MonoBehaviour
     // Kapag naubos ang lahat ng lata, aabante siya. Kapag hindi, uulitin niya ang level sa susunod niyang turn.
     IEnumerator TurnRoutine(int p)
     {
-        int levelIdx = Mathf.Clamp(progress[p], 0, gameManager.levels.Length - 1);
+        int levelIdx = Mathf.Clamp(progress[p], 0, gameManager.ActiveLevels.Length - 1);
 
         string headerText = string.IsNullOrEmpty(resultNote) ? ("LEVEL " + (levelIdx + 1)) : resultNote;
-        string bodyText = "PLAYER " + (p + 1) + "'S TURN \u2014 PASS THE CONTROLS\nLEVEL " + (levelIdx + 1);
+        BannerHeader headerType = string.IsNullOrEmpty(resultNote) ? BannerHeader.Level : resultType;
+        string bodyText = "PLAYER " + (p + 1) + "'S TURN\nPASS THE CONTROLS";
 
         currentPlayer = p;
         UpdateHud();
-        yield return ShowTurnBanner(headerText, bodyText);
+        yield return ShowTurnBanner(headerType, headerText, bodyText);
         resultNote = "";
 
         // Itayo ang lata ng level ng player na ito, may bagong random na hangin
@@ -418,7 +443,7 @@ public class TwoPlayerManager : MonoBehaviour
         gameManager.LoadLevel(levelIdx);
         player.ApplyTsinelasStats();
 
-        cansInRound = gameManager.levels[levelIdx].GetComponentsInChildren<LataDetector>().Length;
+        cansInRound = gameManager.ActiveLevels[levelIdx].GetComponentsInChildren<LataDetector>().Length;
         cansDown = 0;
 
         left[0] = tsinelasPerPlayer;
@@ -442,12 +467,13 @@ public class TwoPlayerManager : MonoBehaviour
         if (cleared)
         {
             progress[p]++;
-           // resultNote = "PLAYER " + (p + 1) + " NATAPOS ANG LEVEL " + (levelIdx + 1) + "!";  
-            resultNote = "PLAYER " + (p + 1) + " LEVEL COMPLETE " + (levelIdx + 1) + "!";  //LEGIT NA TO
+            resultNote = "PLAYER " + (p + 1) + " LEVEL COMPLETE ";
+            resultType = BannerHeader.Complete;
         }
         else
         {
-            resultNote = "PLAYER " + (p + 1) + " FAILED " + (levelIdx + 1);
+            resultNote = "PLAYER " + (p + 1) + ": NOT ALL CANS WERE CLEARED ";
+            resultType = BannerHeader.Failed;
         }
 
         UpdateHud();
@@ -479,45 +505,146 @@ public class TwoPlayerManager : MonoBehaviour
     //  BANNER, HUD, PANALO
     // =====================================================
 
-    IEnumerator ShowTurnBanner(string header, string body)
+    IEnumerator ShowTurnBanner(BannerHeader type, string header, string body)
     {
         player.inputLocked = true;
 
-        if (turnHeaderText != null) turnHeaderText.text = header;
+        SetHeader(type, header);
         if (turnBannerText != null) turnBannerText.text = body;
         if (turnBanner != null)
         {
             turnBanner.SetActive(true);
             turnBanner.transform.SetAsLastSibling();
         }
+        EnterPanelMode();
 
         continuePressed = false;
         yield return new WaitUntil(() => continuePressed);
 
         if (turnBanner != null) turnBanner.SetActive(false);
+        ExitPanelMode();
     }
 
-    IEnumerator ShowMessage(string header, string body)
+    IEnumerator ShowMessage(BannerHeader type, string header, string body)
     {
-        if (turnHeaderText != null) turnHeaderText.text = header;
+        SetHeader(type, header);
         if (turnBannerText != null) turnBannerText.text = body;
         if (turnBanner != null)
         {
             turnBanner.SetActive(true);
             turnBanner.transform.SetAsLastSibling();
         }
+        EnterPanelMode();
 
         continuePressed = false;
         yield return new WaitUntil(() => continuePressed);
 
         if (turnBanner != null) turnBanner.SetActive(false);
+        ExitPanelMode();
+    }
+
+    // Itinatago ang ibang UI at hinihinto ang tutorial habang may panel
+    void EnterPanelMode()
+    {
+        panelDepth++;
+        if (panelDepth > 1) return;
+
+        if (hideWhilePanelOpen != null)
+        {
+            panelHiddenWasActive = new bool[hideWhilePanelOpen.Length];
+            for (int i = 0; i < hideWhilePanelOpen.Length; i++)
+            {
+                if (hideWhilePanelOpen[i] == null) continue;
+                panelHiddenWasActive[i] = hideWhilePanelOpen[i].activeSelf;
+                hideWhilePanelOpen[i].SetActive(false);
+            }
+        }
+
+        if (pauseWhilePanelOpen != null)
+        {
+            panelPausedWasEnabled = new bool[pauseWhilePanelOpen.Length];
+            for (int i = 0; i < pauseWhilePanelOpen.Length; i++)
+            {
+                if (pauseWhilePanelOpen[i] == null) continue;
+                panelPausedWasEnabled[i] = pauseWhilePanelOpen[i].enabled;
+                pauseWhilePanelOpen[i].enabled = false;
+            }
+        }
+    }
+
+    void ExitPanelMode()
+    {
+        panelDepth = Mathf.Max(0, panelDepth - 1);
+        if (panelDepth == 0) RestorePanelMode();
+    }
+
+    // Ibinabalik agad ang lahat (halimbawa kapag aalis sa 2P o magre-rematch)
+    void ResetPanelMode()
+    {
+        if (panelDepth > 0)
+        {
+            panelDepth = 0;
+            RestorePanelMode();
+        }
+    }
+
+    void RestorePanelMode()
+    {
+        if (hideWhilePanelOpen != null && panelHiddenWasActive != null)
+        {
+            for (int i = 0; i < hideWhilePanelOpen.Length && i < panelHiddenWasActive.Length; i++)
+            {
+                if (hideWhilePanelOpen[i] != null) hideWhilePanelOpen[i].SetActive(panelHiddenWasActive[i]);
+            }
+        }
+
+        if (pauseWhilePanelOpen != null && panelPausedWasEnabled != null)
+        {
+            for (int i = 0; i < pauseWhilePanelOpen.Length && i < panelPausedWasEnabled.Length; i++)
+            {
+                if (pauseWhilePanelOpen[i] != null) pauseWhilePanelOpen[i].enabled = panelPausedWasEnabled[i];
+            }
+        }
+    }
+
+    // Ipinapakita ang tamang header text para sa sitwasyon at itinatago ang iba
+    void SetHeader(BannerHeader type, string text)
+    {
+        TextMeshProUGUI[] all = { pamanoHeaderText, levelHeaderText, completeHeaderText, failedHeaderText, drawHeaderText };
+        foreach (TextMeshProUGUI t in all)
+        {
+            if (t != null) t.gameObject.SetActive(false);
+        }
+
+        TextMeshProUGUI chosen = null;
+        switch (type)
+        {
+            case BannerHeader.Pamano: chosen = pamanoHeaderText; break;
+            case BannerHeader.Level: chosen = levelHeaderText; break;
+            case BannerHeader.Complete: chosen = completeHeaderText; break;
+            case BannerHeader.Failed: chosen = failedHeaderText; break;
+            case BannerHeader.Draw: chosen = drawHeaderText; break;
+        }
+
+        if (chosen != null)
+        {
+            chosen.gameObject.SetActive(true);
+            if (writeHeaderText) chosen.text = text;
+            if (turnHeaderText != null) turnHeaderText.gameObject.SetActive(false);
+        }
+        else if (turnHeaderText != null)
+        {
+            // Walang hiwalay na text para dito: gamitin ang Turn Header Text
+            turnHeaderText.gameObject.SetActive(true);
+            if (writeHeaderText) turnHeaderText.text = text;
+        }
     }
 
     void ShowWin(int winner)
     {
         player.inputLocked = true;
 
-        int goal = Mathf.Clamp(roundsToWin, 1, gameManager.levels.Length);
+        int goal = Mathf.Clamp(roundsToWin, 1, gameManager.ActiveLevels.Length);
 
         if (winText != null)
             winText.text = "PLAYER " + (winner + 1) + " WINS!";
@@ -529,11 +656,12 @@ public class TwoPlayerManager : MonoBehaviour
             winPanel.SetActive(true);
             winPanel.transform.SetAsLastSibling();
         }
+        EnterPanelMode();
     }
 
     void UpdateHud()
     {
-        int goal = Mathf.Clamp(roundsToWin, 1, gameManager.levels.Length);
+        int goal = Mathf.Clamp(roundsToWin, 1, gameManager.ActiveLevels.Length);
 
         if (scoreText != null)
             scoreText.text = "P1: " + progress[0] + "/" + goal + " | P2: " + progress[1] + "/" + goal;
@@ -578,7 +706,7 @@ public class TwoPlayerManager : MonoBehaviour
     }
 
     // =====================================================
-    //  MGA BUTTON
+    //  MGA BUTTON LODS
     // =====================================================
 
     void OnContinuePressed()

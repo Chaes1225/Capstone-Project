@@ -30,6 +30,20 @@ public class GameManager : MonoBehaviour
     public bool showLevelSelectFirst = true;
     public LevelSelectUI levelSelect;   // I-drag dito ang Canvas na may LevelSelectUI
 
+    [Header("Mga Level ng 2P (optional)")]
+    [Tooltip("Kapag may laman, ito ang gagamitin sa 2P sa halip na ang Levels ng Solo. Iwanang walang laman kung pareho lang ang level design.")]
+    public GameObject[] twoPlayerLevels;
+
+    // Ang mga level na gagamitin ngayon: pang-2P kung may laman at nasa 2P, kung hindi ay pang-Solo
+    public GameObject[] ActiveLevels
+    {
+        get
+        {
+            bool use2P = TwoPlayerManager.Active && twoPlayerLevels != null && twoPlayerLevels.Length > 0;
+            return use2P ? twoPlayerLevels : levels;
+        }
+    }
+
     // para isang beses lang mabilang ang panalo sa bawat level
     private bool levelCompleted = false;
 
@@ -92,6 +106,14 @@ public class GameManager : MonoBehaviour
         {
             if (levels[i] != null) levels[i].SetActive(false);
         }
+
+        if (twoPlayerLevels != null)
+        {
+            for (int i = 0; i < twoPlayerLevels.Length; i++)
+            {
+                if (twoPlayerLevels[i] != null) twoPlayerLevels[i].SetActive(false);
+            }
+        }
     }
 
     public void LoadLevel(int levelIndex)
@@ -99,17 +121,16 @@ public class GameManager : MonoBehaviour
         levelCompleted = false; // bagong level o retry, hindi pa tapos
         if (levelSelect != null) levelSelect.NotifyLevelLoaded();
 
-        for (int i = 0; i < levels.Length; i++)
-        {
-            if (levels[i] != null) levels[i].SetActive(false);
-        }
+        HideAllLevels();
 
-        if (levelIndex < levels.Length && levels[levelIndex] != null)
+        GameObject[] set = ActiveLevels;
+
+        if (levelIndex >= 0 && levelIndex < set.Length && set[levelIndex] != null)
         {
-            levels[levelIndex].SetActive(true);
+            set[levelIndex].SetActive(true);
             lataNatumba = 0;
 
-            LataDetector[] mgaLata = levels[levelIndex].GetComponentsInChildren<LataDetector>();
+            LataDetector[] mgaLata = set[levelIndex].GetComponentsInChildren<LataDetector>();
             totalLataSaLevel = mgaLata.Length;
 
             foreach (LataDetector lata in mgaLata)
