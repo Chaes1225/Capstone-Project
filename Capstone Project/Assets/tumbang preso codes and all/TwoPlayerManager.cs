@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 using TMPro;
 
 // 2 Player Pass-and-Play: Pamano, Round, Turn, Puntos, at Panalo.
-// Ginagamit ang mga level ng Solo mode.
+// Ginagamit ang mga level ng Solo mode. Ang pamano ay may sariling level (GameManager.pamanoLevel).
 public class TwoPlayerManager : MonoBehaviour
 {
     // Aling header ng banner ang ipapakita
@@ -28,6 +28,7 @@ public class TwoPlayerManager : MonoBehaviour
     [Header("Mga Setting")]
     public int roundsToWin = 6;            // Unang makatapos hanggang ganitong level ang panalo (6 = hanggang Level 6)
     public int tsinelasPerPlayer = 3;
+    [Tooltip("Fallback lang ito. Ginagamit lang kapag blangko ang Pamano Level sa GameManager.")]
     public int pamanoLevelIndex = 0;       // Aling level ang gagamitin sa pamano (0 = Level 1)
     public float unitsToMeters = 1f;       // 1 unit sa Unity = ilang metro
     public float outOfCourtDistance = 99f; // Bilang kapag lumabas ang tsinelas sa court
@@ -68,6 +69,8 @@ public class TwoPlayerManager : MonoBehaviour
     [Header("Sukat ng Pamano")]
     public TextMeshProUGUI measureLabel;   // Lalabas malapit sa linya
     public LineRenderer measureLine;       // Optional: kung blangko, gagawa ng kusa
+    public float cameraMoveSeconds = 1.0f; // Bilis ng paglipat ng camera papunta sa tsinelas
+    public float lineDrawSeconds = 0.35f;  // Bilis ng pagguhit ng linya pagkarating ng camera
 
     [Header("Result Panel ng Pamano")]
     public GameObject pamanoResultPanel;
@@ -197,6 +200,10 @@ public class TwoPlayerManager : MonoBehaviour
 
         // Ibalik lang ang mga lata na binago natin sa pamano
         RestoreCans();
+
+        // Itago ang pamano level pag-alis sa 2P
+        if (gameManager != null && gameManager.pamanoLevel != null)
+            gameManager.pamanoLevel.SetActive(false);
     }
 
     // =====================================================
@@ -261,16 +268,27 @@ public class TwoPlayerManager : MonoBehaviour
         }
     }
 
-    // Isang lata lang ang nakatayo at hindi ito gagalaw o magbibigay ng puntos
+    // Isang lata lang ang nakatayo at hindi ito gagalaw o magbibigay ng puntos.
+    // Kung may nakalagay na Pamano Level sa GameManager, iyon ang gagamitin.
+    // Kung wala, hihiram ng level gamit ang levelIdx.
     void PrepareSingleCan(int levelIdx)
     {
-        levelIdx = Mathf.Clamp(levelIdx, 0, gameManager.ActiveLevels.Length - 1);
-
         RestoreCans();
-        gameManager.currentLevelIndex = levelIdx;
-        gameManager.LoadLevel(levelIdx);
 
-        LataDetector[] cans = gameManager.ActiveLevels[levelIdx].GetComponentsInChildren<LataDetector>();
+        GameObject root;
+        if (gameManager.pamanoLevel != null)
+        {
+            root = gameManager.LoadPamanoLevel();
+        }
+        else
+        {
+            levelIdx = Mathf.Clamp(levelIdx, 0, gameManager.ActiveLevels.Length - 1);
+            gameManager.currentLevelIndex = levelIdx;
+            gameManager.LoadLevel(levelIdx);
+            root = gameManager.ActiveLevels[levelIdx];
+        }
+
+        LataDetector[] cans = root.GetComponentsInChildren<LataDetector>();
         singleCan = null;
 
         for (int i = 0; i < cans.Length; i++)
@@ -325,14 +343,12 @@ public class TwoPlayerManager : MonoBehaviour
     {
         Vector3 canPos = singleCan != null ? singleCan.transform.position : tsinelasPos + Vector3.forward;
 
-        // Linya mula tsinelas papunta sa lata
+        // Itago muna ang linya at distance text habang lilipad pa lang ang camera
         if (measureLine == null) measureLine = CreateLine();
-        measureLine.positionCount = 2;
-        measureLine.SetPosition(0, tsinelasPos + Vector3.up * 0.05f);
-        measureLine.SetPosition(1, canPos + Vector3.up * 0.05f);
-        measureLine.enabled = true;
+        measureLine.enabled = false;
+        if (measureLabel != null) measureLabel.gameObject.SetActive(false);
 
-        // Ilipat ang camera sa malapit sa tsinelas
+        // Target na posisyon at tingin ng camera malapit sa tsinelas at lata
         Vector3 mid = (tsinelasPos + canPos) * 0.5f;
         Vector3 dir = tsinelasPos - canPos;
         dir.y = 0f;
@@ -341,14 +357,63 @@ public class TwoPlayerManager : MonoBehaviour
         Vector3 side = Vector3.Cross(Vector3.up, dir);
         float span = Vector3.Distance(tsinelasPos, canPos);
 
-        if (focusCamera != null)
+        Vector3 targetCamPos = mid + side * Mathf.Max(3f, span * 0.9f + 2f) + Vector3.up * (1.5f + span * 0.25f);
+        Quaternion targetCamRot = Quaternion.LookRotation(mid - targetCamPos);
+
+        // 1. SMOOTH CAMERA MOVE mula sa pwesto ng player papunta sa tsinelas
+        Camera activeCam = focusCamera != null ? focusCamera : mainCamera;
+        Vector3 origMainPos = mainCamera != null ? mainCamera.transform.position : Vector3.zero;
+        Quaternion origMainRot = mainCamera != null ? mainCamera.transform.rotation : Quaternion.identity;
+
+        if (activeCam != null)
         {
-            focusCamera.transform.position = mid + side * Mathf.Max(3f, span * 0.9f + 2f) + Vector3.up * (1.5f + span * 0.25f);
-            focusCamera.transform.LookAt(mid);
-            if (mainCamera != null) mainCamera.enabled = false;
-            focusCamera.enabled = true;
+            Vector3 startPos = mainCamera != null ? mainCamera.transform.position : activeCam.transform.position;
+            Quaternion startRot = mainCamera != null ? mainCamera.transform.rotation : activeCam.transform.rotation;
+
+            activeCam.transform.position = startPos;
+            activeCam.transform.rotation = startRot;
+
+            if (focusCamera != null)
+            {
+                if (mainCamera != null) mainCamera.enabled = false;
+                focusCamera.enabled = true;
+            }
+
+            float moveT = 0f;
+            float moveDur = Mathf.Max(0.01f, cameraMoveSeconds);
+            while (moveT < moveDur)
+            {
+                moveT += Time.deltaTime;
+                float smooth = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(moveT / moveDur));
+                activeCam.transform.position = Vector3.Lerp(startPos, targetCamPos, smooth);
+                activeCam.transform.rotation = Quaternion.Slerp(startRot, targetCamRot, smooth);
+                yield return null;
+            }
+
+            activeCam.transform.position = targetCamPos;
+            activeCam.transform.rotation = targetCamRot;
         }
 
+        // 2. PAGKARATING NG CAMERA: Iguhit nang dahan-dahan ang linya mula tsinelas papunta sa lata
+        Vector3 lineStart = tsinelasPos + Vector3.up * 0.05f;
+        Vector3 lineEnd = canPos + Vector3.up * 0.05f;
+        measureLine.positionCount = 2;
+        measureLine.SetPosition(0, lineStart);
+        measureLine.SetPosition(1, lineStart);
+        measureLine.enabled = true;
+
+        float drawT = 0f;
+        float drawDur = Mathf.Max(0.01f, lineDrawSeconds);
+        while (drawT < drawDur)
+        {
+            drawT += Time.deltaTime;
+            float smooth = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(drawT / drawDur));
+            measureLine.SetPosition(1, Vector3.Lerp(lineStart, lineEnd, smooth));
+            yield return null;
+        }
+        measureLine.SetPosition(1, lineEnd);
+
+        // 3. IPAKITA ANG DISTANCE TEXT
         string text = "PLAYER " + (p + 1) + ": " + FormatDistance(meters, outOfCourt);
         if (measureLabel != null)
         {
@@ -361,19 +426,28 @@ public class TwoPlayerManager : MonoBehaviour
         {
             t += Time.deltaTime;
 
-            if (measureLabel != null && focusCamera != null)
+            if (measureLabel != null && activeCam != null)
             {
-                Vector3 screen = focusCamera.WorldToScreenPoint(mid + Vector3.up * 0.6f);
+                Vector3 screen = activeCam.WorldToScreenPoint(mid + Vector3.up * 0.6f);
                 measureLabel.transform.position = screen;
             }
             yield return null;
         }
 
-        // Ibalik ang camera
+        // 4. IBALIK ANG CAMERA AT ITAGO ANG SUKAT
         if (measureLabel != null) measureLabel.gameObject.SetActive(false);
         measureLine.enabled = false;
-        if (focusCamera != null) focusCamera.enabled = false;
-        if (mainCamera != null) mainCamera.enabled = true;
+
+        if (focusCamera != null)
+        {
+            focusCamera.enabled = false;
+            if (mainCamera != null) mainCamera.enabled = true;
+        }
+        else if (mainCamera != null)
+        {
+            mainCamera.transform.position = origMainPos;
+            mainCamera.transform.rotation = origMainRot;
+        }
     }
 
     LineRenderer CreateLine()
@@ -438,6 +512,7 @@ public class TwoPlayerManager : MonoBehaviour
         resultNote = "";
 
         // Itayo ang lata ng level ng player na ito, may bagong random na hangin
+        // (Ang LoadLevel ang nagtatago sa pamano level)
         RestoreCans();
         gameManager.currentLevelIndex = levelIdx;
         gameManager.LoadLevel(levelIdx);

@@ -34,6 +34,10 @@ public class GameManager : MonoBehaviour
     [Tooltip("Kapag may laman, ito ang gagamitin sa 2P sa halip na ang Levels ng Solo. Iwanang walang laman kung pareho lang ang level design.")]
     public GameObject[] twoPlayerLevels;
 
+    [Header("Level ng Pamano (optional)")]
+    [Tooltip("Hiwalay na level para sa pamano. HUWAG ilagay sa Levels o 2P Levels. Kapag blangko, gagamitin ang Pamano Level Index ng TwoPlayerManager.")]
+    public GameObject pamanoLevel;
+
     // Ang mga level na gagamitin ngayon: pang-2P kung may laman at nasa 2P, kung hindi ay pang-Solo
     public GameObject[] ActiveLevels
     {
@@ -114,6 +118,9 @@ public class GameManager : MonoBehaviour
                 if (twoPlayerLevels[i] != null) twoPlayerLevels[i].SetActive(false);
             }
         }
+
+        // Laging nakatago ang pamano level kapag ibang level ang nilo-load
+        if (pamanoLevel != null) pamanoLevel.SetActive(false);
     }
 
     public void LoadLevel(int levelIndex)
@@ -150,6 +157,40 @@ public class GameManager : MonoBehaviour
 
             UpdateAttemptUI();
         }
+    }
+
+    // Ilo-load ang hiwalay na level ng pamano. Ibinabalik ang root nito.
+    public GameObject LoadPamanoLevel()
+    {
+        levelCompleted = false;
+        if (levelSelect != null) levelSelect.NotifyLevelLoaded();
+
+        HideAllLevels();
+
+        pamanoLevel.SetActive(true);
+        lataNatumba = 0;
+
+        LataDetector[] mgaLata = pamanoLevel.GetComponentsInChildren<LataDetector>();
+        totalLataSaLevel = mgaLata.Length;
+
+        foreach (LataDetector lata in mgaLata)
+        {
+            lata.ResetLata();
+        }
+
+        if (playerThrowScript != null)
+        {
+            playerThrowScript.ResetPlayerForNewLevel();
+        }
+
+        if (levelTextUI != null)
+        {
+            levelTextUI.text = "PAMANO";
+        }
+
+        UpdateAttemptUI();
+
+        return pamanoLevel;
     }
 
 
