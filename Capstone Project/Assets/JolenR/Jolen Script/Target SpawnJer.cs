@@ -178,6 +178,24 @@ public class TargetSpawner : MonoBehaviour
         int heavyCount = (currentData != null) ? Mathf.Clamp(currentData.heavyTargetCount, 0, count) : 0;
         float minShooterDistance = (currentData != null) ? currentData.minDistanceFromShooter : 6f;
 
+        // Tells you exactly which settings this level is really using
+        if (currentData == null)
+        {
+            Debug.LogWarning($"TargetSpawner: Level {levelIndex} has NO valid Level Data (the 'Level Data List' is empty, has empty slots, or the assets have a missing script). " +
+                             "Using built-in defaults, so your edits have no effect.");
+        }
+        else
+        {
+            Debug.Log($"TargetSpawner: Level {levelIndex} uses '{currentData.name}' (Level Number {currentData.levelNumber}): " +
+                      $"{count} targets, {heavyCount} heavy, circle radius {circleRadius}, wind {currentData.windStrength}");
+
+            if (currentData.levelNumber != levelIndex)
+            {
+                Debug.LogWarning($"TargetSpawner: no asset has Level Number {levelIndex}, so '{currentData.name}' was used instead. " +
+                                 "Give each Level Data asset its own Level Number (1 to 5).");
+            }
+        }
+
         // ---- Shooter start: middle of the near edge of the area, resting on the floor ----
         GetSpawnBounds(out float sMinX, out float sMaxX, out float sMinZ, out _);
         Vector3 shooterFloor = GetFloorPoint((sMinX + sMaxX) / 2f, sMinZ, out _);

@@ -224,12 +224,6 @@ public class TargetJolen : MonoBehaviour
 
         float speed = rb.velocity.magnitude;
 
-        // Wind pushes moving jolens (Force mode: heavy jolens resist it more)
-        if (speed > 0.3f && JolenWind.Instance != null && JolenWind.Instance.IsActive)
-        {
-            rb.AddForce(JolenWind.Instance.GetWindForce(), ForceMode.Force);
-        }
-
         // Help slow rolling jolens come to rest instead of drifting forever
         if (speed < settleBelowSpeed)
         {

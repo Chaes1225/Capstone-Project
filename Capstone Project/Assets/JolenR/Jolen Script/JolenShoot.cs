@@ -107,6 +107,8 @@ public class Shoot : MonoBehaviour
     [Header("Wind")]
     [Tooltip("OFF = you must read the wind HUD and compensate yourself. ON = the preview shows the drift")]
     [SerializeField] private bool previewIncludesWind = false;
+    [Tooltip("ON = wind only pushes your jolen while it is in the air. OFF = it also pushes it while rolling on the ground")]
+    [SerializeField] private bool windOnlyInAir = false;
 
     [Header("Post-Shot Focus Delay")]
     [SerializeField] private float delayBeforeFocusTarget = 0.8f;
@@ -404,10 +406,11 @@ public class Shoot : MonoBehaviour
 
     private void FixedUpdate()
     {
-        // Wind pushes the moving jolen (Force mode: a Heavy jolen is deflected less)
+        // Wind only pushes the jolen YOU shot (never the target jolens). Force mode: a Heavy jolen is deflected less
         if (!isShot || ballRigidbody == null || ballRigidbody.isKinematic) return;
         if (JolenWind.Instance == null || !JolenWind.Instance.IsActive) return;
         if (ballRigidbody.velocity.sqrMagnitude < 0.09f) return;
+        if (windOnlyInAir && IsGrounded(out _)) return;
 
         ballRigidbody.AddForce(JolenWind.Instance.GetWindForce(), ForceMode.Force);
     }
