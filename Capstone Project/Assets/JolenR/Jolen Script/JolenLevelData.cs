@@ -51,8 +51,6 @@ public class JolenLevelData : ScriptableObject
     public float clusterSpacing = 1.2f;
     [Tooltip("How many of the target jolens are Heavy class")]
     public int heavyTargetCount = 0;
-    [Tooltip("Minimum gap between your starting spot and the edge of the ring")]
-    public float minDistanceFromShooter = 6f;
 
     [Header("Obstacle Rules")]
     public bool showObstacles = false;        // True sa Level 2+
@@ -66,10 +64,14 @@ public class JolenLevelData : ScriptableObject
     [Tooltip("Used when randomize is off. 0 = pushes toward +Z, 90 = toward +X")]
     public float fixedWindAngle = 0f;
 
-    [Header("Penalty Rules")]
-    [Tooltip("Missing (no knock-out in a turn) or going out of bounds makes your jolen heavier")]
-    public bool missAddsWeight = true;
+    [Header("Player Jolens")]
+    [Tooltip("How many jolens you start the round with")]
+    public int startingJolens = 2;
+    [Tooltip("A shot that knocks nothing out of the circle (or leaves the arena) costs you that jolen. Level 1 never loses jolens")]
+    public bool loseJolenOnMiss = true;
 
     [Header("Legacy (no longer used)")]
     public float minDistanceBetweenTargets = 5.5f;
+    public float minDistanceFromShooter = 6f;
+    public bool missAddsWeight = true;
 }

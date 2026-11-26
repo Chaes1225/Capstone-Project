@@ -103,6 +103,10 @@ public class Shoot : MonoBehaviour
     [Tooltip("Scroll down = next jolen. Tick to reverse")]
     [SerializeField] private bool invertScroll = false;
     [SerializeField] private float scrollThreshold = 0.1f;
+    [Tooltip("How many jolens you start a round with (a level can override this)")]
+    [SerializeField] private int startingJolenCount = 2;
+    [Tooltip("After each shot, your next jolen goes back to the start line")]
+    [SerializeField] private bool returnToStartAfterShot = true;
 
     [Header("Wind")]
     [Tooltip("OFF = you must read the wind HUD and compensate yourself. ON = the preview shows the drift")]
@@ -150,7 +154,10 @@ public class Shoot : MonoBehaviour
 
     // Penalty / turn tracking
     private int currentPenaltyLevel = 0;
-    private bool missPenaltyEnabled = true;
+    private bool loseJolenOnMiss = true;
+    private bool isResolvingShot = false;
+    private Vector3 roundStartPosition;
+    private float roundStartFloorY;
     private bool knockedOutThisTurn = false;
     private int turnId = 0;
     private string currentSurfaceType = "Normal";
@@ -191,7 +198,7 @@ public class Shoot : MonoBehaviour
         baseColor = normalColor;
 
         if (inventory == null) inventory = FindFirstObjectByType<JolenInventory>();
-        if (inventory != null) inventory.ResetInventory(JolenWeightClass.Normal, normalColor);
+        if (inventory != null) inventory.ResetInventory(startingJolenCount, JolenWeightClass.Normal, normalColor);
 
         if (powerBarSlider != null)
         {
@@ -292,12 +299,12 @@ public class Shoot : MonoBehaviour
 
         ballRigidbody.transform.position = lockedPosition;
 
-        if (!isCharging)
+        if (!isCharging && !isResolvingShot)
         {
             HandleJolenSwitching();
         }
 
-        if (Input.GetKeyDown(KeyCode.Space))
+        if (Input.GetKeyDown(KeyCode.Space) && !isResolvingShot)
         {
             if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.CurrentStep == 0)
             {
@@ -812,11 +819,9 @@ public class Shoot : MonoBehaviour
                 isShot = false;
                 stopTimer = 0f;
 
-                // No knock-out this turn? Wait for everything to stop rolling, then apply the penalty
-                if (!knockedOutThisTurn && missPenaltyEnabled)
-                {
-                    StartCoroutine(MissPenaltyAfterSettle(turnId));
-                }
+                // Wait for everything to stop rolling, then decide: miss (lose the jolen) or not
+                isResolvingShot = true;
+                StartCoroutine(ResolveShotRoutine(turnId));
 
                 shouldFocusTarget = false;
                 focusTargetTimer = 0f;
@@ -828,7 +833,7 @@ public class Shoot : MonoBehaviour
         }
     }
 
-    private IEnumerator MissPenaltyAfterSettle(int expectedTurn)
+    private IEnumerator ResolveShotRoutine(int expectedTurn)
     {
         float waited = 0f;
         while (waited < 4f && TargetJolen.AnyMoving())
@@ -837,10 +842,53 @@ public class Shoot : MonoBehaviour
             yield return new WaitForSeconds(0.1f);
         }
 
-        // A new shot started, or a jolen was knocked out while we waited
-        if (expectedTurn != turnId || knockedOutThisTurn) yield break;
+        // A new round / respawn took over while we waited
+        if (expectedTurn != turnId) yield break;
 
-        IncreaseWeightPenalty();
+        // No jolen knocked out of the circle = a miss = you lose the jolen you just shot
+        if (!knockedOutThisTurn && loseJolenOnMiss)
+        {
+            LoseCurrentJolen();
+        }
+
+        if (returnToStartAfterShot && inventory != null && !inventory.IsEmpty)
+        {
+            ReturnToStartPoint();
+        }
+
+        isResolvingShot = false;
+    }
+
+    // The jolen you shot is gone. The next one in your inventory is equipped, or the round is lost
+    private void LoseCurrentJolen()
+    {
+        if (inventory == null) return;
+
+        JolenItem next = inventory.RemoveEquipped();
+
+        if (next != null)
+        {
+            EquipItem(next);
+        }
+        else if (JolenGameManager.Instance != null)
+        {
+            JolenGameManager.Instance.OnOutOfJolens();
+        }
+
+        UpdateWeightDisplay();
+    }
+
+    private void ReturnToStartPoint()
+    {
+        PlaceBallAt(roundStartPosition, roundStartFloorY);
+        shouldFocusTarget = true;
+    }
+
+    private void CaptureRoundStart()
+    {
+        Physics.SyncTransforms();
+        roundStartPosition = lockedPosition;
+        roundStartFloorY = (ballCollider != null) ? ballCollider.bounds.min.y : lockedPosition.y;
     }
 
     // Combined launch multiplier: weight class (Heavy needs more power) and penalty level
@@ -906,9 +954,14 @@ public class Shoot : MonoBehaviour
         }
     }
 
-    public void SetMissPenaltyEnabled(bool enabled)
+    public void SetLoseJolenOnMiss(bool enabled)
     {
-        missPenaltyEnabled = enabled;
+        loseJolenOnMiss = enabled;
+    }
+
+    public void SetStartingJolenCount(int count)
+    {
+        startingJolenCount = Mathf.Max(1, count);
     }
 
     public void IncreaseWeightPenalty()
@@ -953,6 +1006,11 @@ public class Shoot : MonoBehaviour
         if (currentPenaltyLevel > 0)
         {
             weightLine += " <color=red>(penalty)</color>";
+        }
+
+        if (inventory != null)
+        {
+            weightLine += $" | Jolens left: {inventory.Count}";
         }
 
         int stored = (inventory != null) ? inventory.StoredCount : 0;
@@ -1219,6 +1277,7 @@ public class Shoot : MonoBehaviour
         isShotFinishedCurving = false;
         stopTimer = 0f;
         shouldFocusTarget = true;
+        isResolvingShot = false;
 
         HideTrajectory();
 
@@ -1235,7 +1294,7 @@ public class Shoot : MonoBehaviour
         knockedOutThisTurn = false;
         currentPenaltyLevel = 0;
 
-        if (inventory != null) inventory.ResetInventory(JolenWeightClass.Normal, normalColor);
+        if (inventory != null) inventory.ResetInventory(startingJolenCount, JolenWeightClass.Normal, normalColor);
 
         SetJolenIdentity(JolenWeightClass.Normal, normalColor);
         ResetSurfaceFriction();
@@ -1246,6 +1305,7 @@ public class Shoot : MonoBehaviour
         currentForce = minForce;
         currentPitch = Mathf.Clamp(defaultPitchAngle, minPitchAngle, maxPitchAngle);
 
+        CaptureRoundStart();
         UpdateWeightDisplay();
     }
 
@@ -1267,20 +1327,23 @@ public class Shoot : MonoBehaviour
         transform.position = pos;
 
         if (boundaryRespawn != null) boundaryRespawn.SetNewSpawnOrigin(pos);
+
+        CaptureRoundStart();
     }
 
     // Out of bounds: return to where the shot was taken. Keeps your jolen type and penalty,
     // but (if the level uses penalties) a shot that left the arena without scoring makes you heavier.
     public void RespawnAfterOutOfBounds(Vector3 respawnPosition)
     {
-        bool applyPenalty = missPenaltyEnabled && isShot && !knockedOutThisTurn;
+        bool isMiss = loseJolenOnMiss && isShot && !knockedOutThisTurn;
 
-        turnId++; // cancels any pending penalty check from this shot
+        turnId++; // cancels any pending shot resolution
         ResetBallMotionAt(respawnPosition);
 
-        if (applyPenalty)
+        // Leaving the arena without scoring costs the jolen you shot
+        if (isMiss)
         {
-            IncreaseWeightPenalty();
+            LoseCurrentJolen();
         }
 
         Cursor.lockState = CursorLockMode.None;

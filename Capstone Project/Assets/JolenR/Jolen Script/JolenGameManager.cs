@@ -291,6 +291,7 @@ public class JolenGameManager : MonoBehaviour
 
         if (gameplayHUDParent != null) gameplayHUDParent.SetActive(true);
         if (jolenInventory != null) jolenInventory.SetUIVisible(true);
+        if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(true);
 
         if (currentLevel == 1)
         {
@@ -322,7 +323,9 @@ public class JolenGameManager : MonoBehaviour
 
         if (playerShoot != null)
         {
-            playerShoot.SetMissPenaltyEnabled(levelData == null || levelData.missAddsWeight);
+            // Level 1 is the tutorial: you never lose jolens there
+            bool loseRule = (levelData == null || levelData.loseJolenOnMiss) && currentLevel > 1;
+            playerShoot.SetLoseJolenOnMiss(loseRule);
             playerShoot.ResetWeightPenaltyCompletely();
             playerShoot.FaceNearestTarget();
             playerShoot.TriggerRoundOverview();
@@ -384,6 +387,7 @@ public class JolenGameManager : MonoBehaviour
 
         if (gameplayHUDParent != null) gameplayHUDParent.SetActive(false);
         if (jolenInventory != null) jolenInventory.SetUIVisible(false);
+        if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(false);
 
         if (playerShoot != null) playerShoot.ResetToOrigin();
         if (JolenWind.Instance != null) JolenWind.Instance.Clear();
@@ -408,6 +412,13 @@ public class JolenGameManager : MonoBehaviour
     {
         currentScore += points;
         UpdateScoreUI();
+    }
+
+    // Called by the shooter when it has no jolens left. Targets still in the circle = you lose the round
+    public void OnOutOfJolens()
+    {
+        if (isTransitioning || activeTargetCount <= 0) return;
+        TriggerGameOver();
     }
 
     // Called by the shooter every time a new shot is launched (resets the chain counter)
@@ -486,6 +497,7 @@ public class JolenGameManager : MonoBehaviour
 
         if (SoundManager.Instance != null) SoundManager.Instance.PlayFailSound();
         if (jolenInventory != null) jolenInventory.SetUIVisible(false);
+        if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -506,6 +518,7 @@ public class JolenGameManager : MonoBehaviour
     {
         if (SoundManager.Instance != null) SoundManager.Instance.PlayWinSound();
         if (jolenInventory != null) jolenInventory.SetUIVisible(false);
+        if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(false);
         if (winLevelPanel != null) winLevelPanel.SetActive(true);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);

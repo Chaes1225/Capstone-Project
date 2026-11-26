@@ -53617,6 +53617,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   forceScale: 1
+  windPrefab: {fileID: 1224466400}
+  windPrefabFollowsCamera: 1
+  windPrefabAnchor: {fileID: 0}
+  windPrefabOffset: {x: 0, y: 2, z: 0}
+  prefabRotationOffset: 0
+  scaleParticlesWithStrength: 1
+  useBuiltInArrow: 1
+  arrowSprite: {fileID: 21300000, guid: f5ce2ac1c016e424a84224e3aa06415f, type: 3}
+  arrowSize: 110
+  arrowCorner: 2
+  screenMargin: {x: 40, y: 40}
+  lightWindColor: {r: 0.6, g: 1, b: 0.6, a: 1}
+  strongWindColor: {r: 1, g: 0.35, b: 0.2, a: 1}
+  strongWindStrength: 5
+  scaleArrowWithStrength: 1
+  showLabel: 1
+  labelFontSize: 26
   windHudRoot: {fileID: 1224466400}
   windArrow: {fileID: 0}
   windText: {fileID: 2059106553}
@@ -55117,6 +55134,10 @@ MonoBehaviour:
   sceneObstacleGroup: {fileID: 1855200778}
   targetOrderUI: {fileID: -760336737925991595, guid: 58bb05914cddeb843bbbec6ea4ecdeea, type: 3}
   targetCircle: {fileID: 728913416}
+  circleCenterMarker: {fileID: 0}
+  shooterLineStart: {fileID: 0}
+  shooterLineEnd: {fileID: 0}
+  randomPointOnLine: 0
   spawnAreaCollider: {fileID: 0}
   mapCenter: {x: -49.2, y: -0.65, z: -69}
   spawnAreaWidth: 41.7
@@ -55136,7 +55157,6 @@ MonoBehaviour:
   targetYOffset: 0
   circleEdgeMargin: 0.6
   circleClearHeight: 1.2
-  circleSampleAttempts: 80
   powerUpClearRadius: 0.8
   powerUpSampleAttempts: 60
   targetColors:
@@ -76637,7 +76657,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!65 &559562312
 BoxCollider:
   m_ObjectHideFlags: 0

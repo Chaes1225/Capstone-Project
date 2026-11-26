@@ -81,6 +81,7 @@ public class JolenInventory : MonoBehaviour
 
     public int Count => items.Count;
     public int StoredCount => Mathf.Max(0, items.Count - 1);
+    public bool IsEmpty => items.Count == 0;
 
     public JolenItem Equipped
     {
@@ -90,20 +91,43 @@ public class JolenInventory : MonoBehaviour
         }
     }
 
-    // New round: only your starting jolen
-    public void ResetInventory(JolenWeightClass startWeight, Color startColor)
+    // New round: you start with a fixed number of jolens
+    public void ResetInventory(int startCount, JolenWeightClass startWeight, Color startColor)
     {
         items.Clear();
-        items.Add(new JolenItem
+
+        for (int i = 0; i < Mathf.Max(1, startCount); i++)
         {
-            sourceIndex = 0,
-            weight = startWeight,
-            color = startColor,
-            isStarter = true
-        });
+            items.Add(new JolenItem
+            {
+                sourceIndex = 0,
+                weight = startWeight,
+                color = startColor,
+                isStarter = true
+            });
+        }
         equippedIndex = 0;
 
         RebuildUI();
+    }
+
+    // The jolen you just shot is lost (a miss). Returns the next jolen to use, or null if none are left
+    public JolenItem RemoveEquipped()
+    {
+        if (equippedIndex < 0 || equippedIndex >= items.Count) return null;
+
+        items.RemoveAt(equippedIndex);
+
+        if (items.Count == 0)
+        {
+            equippedIndex = -1;
+            RebuildUI();
+            return null;
+        }
+
+        equippedIndex = equippedIndex % items.Count;
+        RebuildUI();
+        return Equipped;
     }
 
     // A jolen was knocked out of the circle: store it
