@@ -9,13 +9,21 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 73d9a663f1bfbbd41a5f8b7d2016bcbb, type: 3}
+  m_Script: {fileID: 0}
   m_Name: Tutorial
-  m_EditorClassIdentifier: 
-  levelNumber: 0
-  levelName: Tutorial
+  m_EditorClassIdentifier: Assembly-CSharp::JolenLevelData
+  levelNumber: 1
+  levelName: Level 1
   targetCount: 3
+  circleRadius: 2.5
+  clusterSpacing: 1.2
+  heavyTargetCount: 0
+  minDistanceFromShooter: 6
   showObstacles: 0
   enableMovingObstacles: 0
-  timeLimitSeconds: 50
+  timeLimitSeconds: 15
+  windStrength: 0
+  randomizeWindDirection: 1
+  fixedWindAngle: 0
+  missAddsWeight: 1
   minDistanceBetweenTargets: 5.5

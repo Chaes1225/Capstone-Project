@@ -16,13 +16,18 @@ public class JolenItem
 // The Shoot script scrolls through it with the mouse wheel and equips the selected jolen.
 public class JolenInventory : MonoBehaviour
 {
+    public enum SlotLabelPosition { Center, Bottom, TopLeft, TopRight }
+
     [Header("Hotbar UI")]
     [Tooltip("ON = the script builds its own hotbar at the bottom of the screen. Nothing else to set up")]
     [SerializeField] private bool useBuiltInUI = true;
     [SerializeField] private Vector2 slotSize = new Vector2(70f, 70f);
     [SerializeField] private float slotSpacing = 12f;
     [SerializeField] private float bottomMargin = 30f;
-    [SerializeField] private int labelFontSize = 28;
+    [Tooltip("Number / letter shown on each slot (S = starting jolen, H = heavy)")]
+    [SerializeField] private bool showSlotLabel = true;
+    [SerializeField] private SlotLabelPosition labelPosition = SlotLabelPosition.Bottom;
+    [SerializeField] private int labelFontSize = 24;
 
     [Header("Custom Images (Built-In UI)")]
     [Tooltip("Image behind the whole hotbar (for example your paper panel). Leave empty for no background")]
@@ -34,9 +39,22 @@ public class JolenInventory : MonoBehaviour
     [SerializeField] private Sprite slotSprite;
     [Tooltip("ON = the slot image is tinted with the jolen's color. OFF = the slot image keeps its own colors")]
     [SerializeField] private bool tintSlotSprite = true;
-    [Tooltip("Picture of the jolen drawn inside each slot (tinted with the jolen's color). Leave empty to skip")]
+    [Header("Slot Icon (picture inside each slot)")]
+    [Tooltip("Picture drawn inside every slot. Leave empty for no icon")]
     [SerializeField] private Sprite jolenIconSprite;
+    [Tooltip("Optional different picture for Heavy jolens. Leave empty to use the normal picture")]
+    [SerializeField] private Sprite heavyJolenIconSprite;
+    [Tooltip("ON = the icon is tinted with the jolen's color (best for a white/grey picture). OFF = keeps its own colors")]
+    [SerializeField] private bool tintIcon = true;
+    [Tooltip("Space between the icon and the edge of the slot. Bigger = smaller icon")]
     [SerializeField] private float iconPadding = 8f;
+    [Tooltip("Extra size multiplier on top of the padding")]
+    [SerializeField] private float iconScale = 1f;
+    [Tooltip("Move the icon (X = right, Y = up) in pixels")]
+    [SerializeField] private Vector2 iconOffset = Vector2.zero;
+    [Tooltip("Rotate the icon in degrees")]
+    [SerializeField] private float iconRotation = 0f;
+    [SerializeField] private bool iconPreserveAspect = true;
 
     [Header("Custom UI (only when Use Built-In UI is OFF)")]
     [Tooltip("Parent with a Horizontal Layout Group. One slot is created per jolen")]
@@ -171,7 +189,7 @@ public class JolenInventory : MonoBehaviour
         builtInCanvas.SetActive(uiVisible);
     }
 
-    private GameObject CreateBuiltInSlot(int index, int totalCount)
+    private GameObject CreateBuiltInSlot(int index, int totalCount, JolenItem item)
     {
         GameObject slot = new GameObject("Slot_" + index, typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
         slot.transform.SetParent(builtInPanel, false);
@@ -197,7 +215,11 @@ public class JolenInventory : MonoBehaviour
         }
 
         // Optional jolen picture drawn inside the frame
-        if (jolenIconSprite != null)
+        Sprite iconSprite = (item.weight == JolenWeightClass.Heavy && heavyJolenIconSprite != null)
+            ? heavyJolenIconSprite
+            : jolenIconSprite;
+
+        if (iconSprite != null)
         {
             GameObject iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
             iconObj.transform.SetParent(slot.transform, false);
@@ -205,30 +227,44 @@ public class JolenInventory : MonoBehaviour
             RectTransform iconRt = iconObj.GetComponent<RectTransform>();
             iconRt.anchorMin = Vector2.zero;
             iconRt.anchorMax = Vector2.one;
+            iconRt.pivot = new Vector2(0.5f, 0.5f);
             iconRt.offsetMin = new Vector2(iconPadding, iconPadding);
             iconRt.offsetMax = new Vector2(-iconPadding, -iconPadding);
+            iconRt.anchoredPosition += iconOffset;
+            iconRt.localScale = Vector3.one * iconScale;
+            iconRt.localEulerAngles = new Vector3(0f, 0f, iconRotation);
 
             Image icon = iconObj.GetComponent<Image>();
-            icon.sprite = jolenIconSprite;
-            icon.preserveAspect = true;
+            icon.sprite = iconSprite;
+            icon.preserveAspect = iconPreserveAspect;
             icon.raycastTarget = false;
         }
 
-        GameObject labelObj = new GameObject("Label", typeof(RectTransform));
-        labelObj.transform.SetParent(slot.transform, false);
+        if (showSlotLabel)
+        {
+            GameObject labelObj = new GameObject("Label", typeof(RectTransform));
+            labelObj.transform.SetParent(slot.transform, false);
 
-        RectTransform labelRt = labelObj.GetComponent<RectTransform>();
-        labelRt.anchorMin = Vector2.zero;
-        labelRt.anchorMax = Vector2.one;
-        labelRt.offsetMin = Vector2.zero;
-        labelRt.offsetMax = Vector2.zero;
+            RectTransform labelRt = labelObj.GetComponent<RectTransform>();
+            labelRt.anchorMin = Vector2.zero;
+            labelRt.anchorMax = Vector2.one;
+            labelRt.offsetMin = new Vector2(4f, 2f);
+            labelRt.offsetMax = new Vector2(-4f, -2f);
 
-        TextMeshProUGUI label = labelObj.AddComponent<TextMeshProUGUI>();
-        label.alignment = TextAlignmentOptions.Center;
-        label.fontSize = labelFontSize;
-        label.fontStyle = FontStyles.Bold;
-        label.color = Color.white;
-        label.raycastTarget = false;
+            TextMeshProUGUI label = labelObj.AddComponent<TextMeshProUGUI>();
+            label.fontSize = labelFontSize;
+            label.fontStyle = FontStyles.Bold;
+            label.color = Color.white;
+            label.raycastTarget = false;
+
+            switch (labelPosition)
+            {
+                case SlotLabelPosition.Bottom: label.alignment = TextAlignmentOptions.Bottom; break;
+                case SlotLabelPosition.TopLeft: label.alignment = TextAlignmentOptions.TopLeft; break;
+                case SlotLabelPosition.TopRight: label.alignment = TextAlignmentOptions.TopRight; break;
+                default: label.alignment = TextAlignmentOptions.Center; break;
+            }
+        }
 
         return slot;
     }
@@ -251,7 +287,7 @@ public class JolenInventory : MonoBehaviour
 
             GameObject slotObj = custom
                 ? Instantiate(slotPrefab, slotContainer)
-                : CreateBuiltInSlot(i, items.Count);
+                : CreateBuiltInSlot(i, items.Count, item);
 
             slotObjects.Add(slotObj);
 
@@ -265,7 +301,7 @@ public class JolenInventory : MonoBehaviour
             {
                 // Frame keeps its own look, the jolen picture carries the jolen's color
                 Image icon = iconTransform.GetComponent<Image>();
-                if (icon != null) icon.color = jolenColor;
+                if (icon != null) icon.color = tintIcon ? jolenColor : Color.white;
                 if (img != null) img.color = (slotSprite != null) ? Color.white : new Color(0f, 0f, 0f, 0.45f);
             }
             else if (img != null)
@@ -278,6 +314,14 @@ public class JolenInventory : MonoBehaviour
             {
                 string label = item.isStarter ? "S" : i.ToString();
                 txt.text = (item.weight == JolenWeightClass.Heavy) ? label + "H" : label;
+
+                // Keep the label readable: dark text on light slots, white text on dark slots
+                if (!custom)
+                {
+                    Color slotColor = (img != null) ? img.color : jolenColor;
+                    float brightness = 0.299f * slotColor.r + 0.587f * slotColor.g + 0.114f * slotColor.b;
+                    txt.color = (brightness > 0.65f) ? new Color(0.1f, 0.1f, 0.1f) : Color.white;
+                }
             }
         }
 
