@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -38,9 +39,13 @@ public class TwoPlayerManager : MonoBehaviour
     [Header("Itatago habang 2P (hal. inventory, Quest button, Levels button)")]
     public GameObject[] hideIn2P;
 
-    [Header("Habang may Panel (Banner, Result, Panalo): panel lang ang makikita")]
-    [Tooltip("Mga UI na itatago habang may panel (hal. TutorialPanel, Angle/Power, HUD). Ibabalik pagkatapos. Huwag ilagay ang mismong panel o ang parent nito.")]
-    public GameObject[] hideWhilePanelOpen;
+    [Header("Itatago habang PAMANO (ibabalik pagdating ng Level 1)")]
+    [Tooltip("I-drag dito ang ScoreText, RoundText, TsinelasCountText, at Attempts text para PAMANO lang ang kita.")]
+    public GameObject[] hideInPamano;
+
+    [Header("Habang may Panel: panel lang ang makikita (i-drag dito ang mga Panel)")]
+    [Tooltip("I-drag dito ang TurnBanner, PamanoResultPanel, WinPanel (pwede ring isama ang ModeSelectPanel at LevelSelectionPanel).")]
+    public GameObject[] soloPanels;
     [Tooltip("Mga script na ihihinto habang may panel (hal. TutorialManager). I-drag ang mismong component, hindi ang object.")]
     public Behaviour[] pauseWhilePanelOpen;
 
@@ -69,8 +74,9 @@ public class TwoPlayerManager : MonoBehaviour
     [Header("Sukat ng Pamano")]
     public TextMeshProUGUI measureLabel;   // Lalabas malapit sa linya
     public LineRenderer measureLine;       // Optional: kung blangko, gagawa ng kusa
-    public float cameraMoveSeconds = 1.0f; // Bilis ng paglipat ng camera papunta sa tsinelas
-    public float lineDrawSeconds = 0.35f;  // Bilis ng pagguhit ng linya pagkarating ng camera
+    public float cameraMoveSeconds = 0.8f; // Bilis ng paglapit ng camera sa tsinelas
+    public float lineDrawSeconds = 0.9f;   // Bilis ng pagguhit ng linya (susunod ang camera)
+    public float zoomOutSeconds = 0.6f;    // Bilis ng pag-zoom out bago lumabas ang distance UI
 
     [Header("Result Panel ng Pamano")]
     public GameObject pamanoResultPanel;
@@ -102,19 +108,24 @@ public class TwoPlayerManager : MonoBehaviour
     private bool continuePressed;
     private bool throwSettled;
     private Vector3 settledPos;
+    private bool isPamanoActive = false;
 
     private LataDetector singleCan;       // ang nag-iisang lata sa pamano
     private Rigidbody singleCanRb;
     private bool singleCanWasKinematic;
-    private System.Collections.Generic.List<LataDetector> deactivatedCans = new System.Collections.Generic.List<LataDetector>();
+    private List<LataDetector> deactivatedCans = new List<LataDetector>();
     private int cansInRound;
     private int cansDown;
     private int canFell;
 
     private bool[] hiddenWasActive;
-    private bool[] panelHiddenWasActive;
+    private bool[] pamanoHiddenWasActive;
     private bool[] panelPausedWasEnabled;
     private int panelDepth = 0;   // dami ng panel na nakabukas ngayon
+
+    // Para sa auto-hide ng background UI kapag may active sa soloPanels
+    private Dictionary<GameObject, bool> canvasSavedStates = new Dictionary<GameObject, bool>();
+    private bool isCanvasHidden = false;
 
     void Awake()
     {
@@ -137,6 +148,120 @@ public class TwoPlayerManager : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
+    // Kusang itatago ang lahat ng background UI kapag may nakabukas na panel sa soloPanels
+    void LateUpdate()
+    {
+        GameObject activePanel = GetActiveSoloPanel();
+
+        if (activePanel != null)
+        {
+            if (!isCanvasHidden)
+            {
+                canvasSavedStates.Clear();
+                Canvas rootCanvas = activePanel.GetComponentInParent<Canvas>();
+                if (rootCanvas != null)
+                {
+                    CollectAndHideSiblings(rootCanvas.rootCanvas.transform, activePanel.transform);
+                }
+                isCanvasHidden = true;
+            }
+            else
+            {
+                foreach (var item in canvasSavedStates)
+                {
+                    if (item.Key != null && item.Key.activeSelf && !IsProtectedPanel(item.Key.transform, activePanel.transform))
+                        item.Key.SetActive(false);
+                }
+            }
+        }
+        else if (isCanvasHidden)
+        {
+            foreach (var item in canvasSavedStates)
+            {
+                if (item.Key != null)
+                    item.Key.SetActive(item.Value);
+            }
+            canvasSavedStates.Clear();
+            isCanvasHidden = false;
+
+            // Siguraduhing hindi mabubuksan ulit ang Solo-only UI kapag nasa 2P mode
+            Enforce2PVisibility();
+        }
+    }
+
+    void Enforce2PVisibility()
+    {
+        if (!Active) return;
+
+        if (hideIn2P != null)
+        {
+            for (int i = 0; i < hideIn2P.Length; i++)
+            {
+                if (hideIn2P[i] != null) hideIn2P[i].SetActive(false);
+            }
+        }
+
+        if (hudRoot != null) hudRoot.SetActive(true);
+
+        if (isPamanoActive && hideInPamano != null)
+        {
+            for (int i = 0; i < hideInPamano.Length; i++)
+            {
+                if (hideInPamano[i] != null) hideInPamano[i].SetActive(false);
+            }
+        }
+    }
+
+    GameObject GetActiveSoloPanel()
+    {
+        if (soloPanels == null) return null;
+        for (int i = 0; i < soloPanels.Length; i++)
+        {
+            if (soloPanels[i] != null && soloPanels[i].activeInHierarchy)
+                return soloPanels[i];
+        }
+        return null;
+    }
+
+    bool IsProtectedPanel(Transform t, Transform activeTarget)
+    {
+        if (t == activeTarget || activeTarget.IsChildOf(t)) return true;
+
+        if (soloPanels != null)
+        {
+            for (int i = 0; i < soloPanels.Length; i++)
+            {
+                if (soloPanels[i] != null && (t == soloPanels[i].transform || soloPanels[i].transform.IsChildOf(t)))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    void CollectAndHideSiblings(Transform parent, Transform targetPanel)
+    {
+        for (int i = 0; i < parent.childCount; i++)
+        {
+            Transform child = parent.GetChild(i);
+
+            if (child.GetComponent<EventSystem>() != null) continue;
+            if (child == targetPanel) continue;
+
+            if (targetPanel.IsChildOf(child))
+            {
+                CollectAndHideSiblings(child, targetPanel);
+            }
+            else if (!IsProtectedPanel(child, targetPanel))
+            {
+                GameObject go = child.gameObject;
+                if (!canvasSavedStates.ContainsKey(go))
+                    canvasSavedStates[go] = go.activeSelf;
+
+                go.SetActive(false);
+            }
+        }
+    }
+
     // =====================================================
     //  SIMULA AT TAPOS NG MATCH
     // =====================================================
@@ -145,6 +270,7 @@ public class TwoPlayerManager : MonoBehaviour
     {
         StopAllCoroutines();
         ResetPanelMode();
+        SetPamanoHidden(false);
         Active = true;
 
         progress = new int[2];
@@ -152,13 +278,16 @@ public class TwoPlayerManager : MonoBehaviour
         left = new int[] { tsinelasPerPlayer, tsinelasPerPlayer };
         round = 1;
 
-        // Itago ang mga UI na pang-Solo
+        // Itago ang mga UI na pang-Solo (kunin ang totoong state kahit may nakabukas na panel)
         if (hiddenWasActive == null || hiddenWasActive.Length != hideIn2P.Length)
             hiddenWasActive = new bool[hideIn2P.Length];
         for (int i = 0; i < hideIn2P.Length; i++)
         {
             if (hideIn2P[i] == null) continue;
-            hiddenWasActive[i] = hideIn2P[i].activeSelf;
+            bool realState = (isCanvasHidden && canvasSavedStates.ContainsKey(hideIn2P[i]))
+                ? canvasSavedStates[hideIn2P[i]]
+                : hideIn2P[i].activeSelf;
+            hiddenWasActive[i] = realState;
             hideIn2P[i].SetActive(false);
         }
         if (hudRoot != null) hudRoot.SetActive(true);
@@ -177,6 +306,7 @@ public class TwoPlayerManager : MonoBehaviour
     {
         StopAllCoroutines();
         ResetPanelMode();
+        SetPamanoHidden(false);
         Active = false;
 
         if (focusCamera != null) focusCamera.enabled = false;
@@ -186,9 +316,20 @@ public class TwoPlayerManager : MonoBehaviour
         for (int i = 0; i < hideIn2P.Length; i++)
         {
             if (hideIn2P[i] != null && hiddenWasActive != null && i < hiddenWasActive.Length)
-                hideIn2P[i].SetActive(hiddenWasActive[i]);
+            {
+                if (isCanvasHidden && canvasSavedStates.ContainsKey(hideIn2P[i]))
+                    canvasSavedStates[hideIn2P[i]] = hiddenWasActive[i];
+                else
+                    hideIn2P[i].SetActive(hiddenWasActive[i]);
+            }
         }
-        if (hudRoot != null) hudRoot.SetActive(false);
+        if (hudRoot != null)
+        {
+            if (isCanvasHidden && canvasSavedStates.ContainsKey(hudRoot))
+                canvasSavedStates[hudRoot] = false;
+            else
+                hudRoot.SetActive(false);
+        }
 
         if (player != null)
         {
@@ -236,6 +377,9 @@ public class TwoPlayerManager : MonoBehaviour
 
     IEnumerator PamanoRoutine()
     {
+        // Itago ang Score, Level, at Attempts habang nagpa-Pamano
+        SetPamanoHidden(true);
+
         while (true)
         {
             PrepareSingleCan(pamanoLevelIndex);
@@ -265,6 +409,43 @@ public class TwoPlayerManager : MonoBehaviour
             firstPlayer = dist[0] < dist[1] ? 0 : 1;
             yield return ShowPamanoResult(dist, isOut);
             break;
+        }
+
+        // Ibalik ang Score, Level, at Attempts bago magsimula ang Level 1
+        SetPamanoHidden(false);
+    }
+
+    void SetPamanoHidden(bool hide)
+    {
+        isPamanoActive = hide;
+        if (hideInPamano == null) return;
+
+        if (hide)
+        {
+            pamanoHiddenWasActive = new bool[hideInPamano.Length];
+            for (int i = 0; i < hideInPamano.Length; i++)
+            {
+                if (hideInPamano[i] == null) continue;
+                bool realState = (isCanvasHidden && canvasSavedStates.ContainsKey(hideInPamano[i]))
+                    ? canvasSavedStates[hideInPamano[i]]
+                    : hideInPamano[i].activeSelf;
+                pamanoHiddenWasActive[i] = realState;
+                hideInPamano[i].SetActive(false);
+            }
+        }
+        else if (pamanoHiddenWasActive != null)
+        {
+            for (int i = 0; i < hideInPamano.Length && i < pamanoHiddenWasActive.Length; i++)
+            {
+                if (hideInPamano[i] != null)
+                {
+                    if (isCanvasHidden && canvasSavedStates.ContainsKey(hideInPamano[i]))
+                        canvasSavedStates[hideInPamano[i]] = pamanoHiddenWasActive[i];
+                    else
+                        hideInPamano[i].SetActive(pamanoHiddenWasActive[i]);
+                }
+            }
+            pamanoHiddenWasActive = null;
         }
     }
 
@@ -343,12 +524,12 @@ public class TwoPlayerManager : MonoBehaviour
     {
         Vector3 canPos = singleCan != null ? singleCan.transform.position : tsinelasPos + Vector3.forward;
 
-        // Itago muna ang linya at distance text habang lilipad pa lang ang camera
+        // Itago muna ang linya at distance text habang lumalapit ang camera sa tsinelas
         if (measureLine == null) measureLine = CreateLine();
         measureLine.enabled = false;
         if (measureLabel != null) measureLabel.gameObject.SetActive(false);
 
-        // Target na posisyon at tingin ng camera malapit sa tsinelas at lata
+        // Direksyon at gilid (side) para laging kita nang malinaw ang pagitan ng tsinelas at lata
         Vector3 mid = (tsinelasPos + canPos) * 0.5f;
         Vector3 dir = tsinelasPos - canPos;
         dir.y = 0f;
@@ -357,10 +538,13 @@ public class TwoPlayerManager : MonoBehaviour
         Vector3 side = Vector3.Cross(Vector3.up, dir);
         float span = Vector3.Distance(tsinelasPos, canPos);
 
-        Vector3 targetCamPos = mid + side * Mathf.Max(3f, span * 0.9f + 2f) + Vector3.up * (1.5f + span * 0.25f);
-        Quaternion targetCamRot = Quaternion.LookRotation(mid - targetCamPos);
+        // Close-up offset habang sinusundan ang linya
+        Vector3 closeOffset = side * 1.6f + Vector3.up * 1.0f;
 
-        // 1. SMOOTH CAMERA MOVE mula sa pwesto ng player papunta sa tsinelas
+        Vector3 lineStart = tsinelasPos + Vector3.up * 0.05f;
+        Vector3 lineEnd = canPos + Vector3.up * 0.05f;
+
+        // 1. LAPIT MUNA ANG CAMERA SA TSINELAS
         Camera activeCam = focusCamera != null ? focusCamera : mainCamera;
         Vector3 origMainPos = mainCamera != null ? mainCamera.transform.position : Vector3.zero;
         Quaternion origMainRot = mainCamera != null ? mainCamera.transform.rotation : Quaternion.identity;
@@ -369,6 +553,9 @@ public class TwoPlayerManager : MonoBehaviour
         {
             Vector3 startPos = mainCamera != null ? mainCamera.transform.position : activeCam.transform.position;
             Quaternion startRot = mainCamera != null ? mainCamera.transform.rotation : activeCam.transform.rotation;
+
+            Vector3 tsinelasCamPos = lineStart + closeOffset;
+            Quaternion tsinelasCamRot = Quaternion.LookRotation(lineStart - tsinelasCamPos);
 
             activeCam.transform.position = startPos;
             activeCam.transform.rotation = startRot;
@@ -385,18 +572,16 @@ public class TwoPlayerManager : MonoBehaviour
             {
                 moveT += Time.deltaTime;
                 float smooth = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(moveT / moveDur));
-                activeCam.transform.position = Vector3.Lerp(startPos, targetCamPos, smooth);
-                activeCam.transform.rotation = Quaternion.Slerp(startRot, targetCamRot, smooth);
+                activeCam.transform.position = Vector3.Lerp(startPos, tsinelasCamPos, smooth);
+                activeCam.transform.rotation = Quaternion.Slerp(startRot, tsinelasCamRot, smooth);
                 yield return null;
             }
 
-            activeCam.transform.position = targetCamPos;
-            activeCam.transform.rotation = targetCamRot;
+            activeCam.transform.position = tsinelasCamPos;
+            activeCam.transform.rotation = tsinelasCamRot;
         }
 
-        // 2. PAGKARATING NG CAMERA: Iguhit nang dahan-dahan ang linya mula tsinelas papunta sa lata
-        Vector3 lineStart = tsinelasPos + Vector3.up * 0.05f;
-        Vector3 lineEnd = canPos + Vector3.up * 0.05f;
+        // 2. SUSUNOD ANG CAMERA HABANG GUMUGUHIT ANG LINYA MULA TSINELAS PAPUNTA SA LATA
         measureLine.positionCount = 2;
         measureLine.SetPosition(0, lineStart);
         measureLine.SetPosition(1, lineStart);
@@ -408,12 +593,45 @@ public class TwoPlayerManager : MonoBehaviour
         {
             drawT += Time.deltaTime;
             float smooth = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(drawT / drawDur));
-            measureLine.SetPosition(1, Vector3.Lerp(lineStart, lineEnd, smooth));
+            Vector3 currentTip = Vector3.Lerp(lineStart, lineEnd, smooth);
+
+            measureLine.SetPosition(1, currentTip);
+
+            if (activeCam != null)
+            {
+                Vector3 followPos = currentTip + closeOffset;
+                activeCam.transform.position = followPos;
+                activeCam.transform.rotation = Quaternion.LookRotation(currentTip - followPos);
+            }
             yield return null;
         }
         measureLine.SetPosition(1, lineEnd);
 
-        // 3. IPAKITA ANG DISTANCE TEXT
+        // 3. PAGDATING SA LATA: MAG-ZOOM OUT PARA KITA PAREHO ANG TSINELAS AT LATA
+        if (activeCam != null)
+        {
+            Vector3 zoomStartPos = activeCam.transform.position;
+            Quaternion zoomStartRot = activeCam.transform.rotation;
+
+            Vector3 zoomOutPos = mid + side * Mathf.Max(3.2f, span * 0.95f + 2.2f) + Vector3.up * (1.6f + span * 0.3f);
+            Quaternion zoomOutRot = Quaternion.LookRotation(mid - zoomOutPos);
+
+            float zoomT = 0f;
+            float zoomDur = Mathf.Max(0.01f, zoomOutSeconds);
+            while (zoomT < zoomDur)
+            {
+                zoomT += Time.deltaTime;
+                float smooth = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(zoomT / zoomDur));
+                activeCam.transform.position = Vector3.Lerp(zoomStartPos, zoomOutPos, smooth);
+                activeCam.transform.rotation = Quaternion.Slerp(zoomStartRot, zoomOutRot, smooth);
+                yield return null;
+            }
+
+            activeCam.transform.position = zoomOutPos;
+            activeCam.transform.rotation = zoomOutRot;
+        }
+
+        // 4. PAGKATAPOS MAG-ZOOM OUT: SAKA LALABAS ANG DISTANCE UI
         string text = "PLAYER " + (p + 1) + ": " + FormatDistance(meters, outOfCourt);
         if (measureLabel != null)
         {
@@ -434,7 +652,7 @@ public class TwoPlayerManager : MonoBehaviour
             yield return null;
         }
 
-        // 4. IBALIK ANG CAMERA AT ITAGO ANG SUKAT
+        // 5. IBALIK ANG CAMERA SA PLAYER
         if (measureLabel != null) measureLabel.gameObject.SetActive(false);
         measureLine.enabled = false;
 
@@ -618,22 +836,11 @@ public class TwoPlayerManager : MonoBehaviour
         ExitPanelMode();
     }
 
-    // Itinatago ang ibang UI at hinihinto ang tutorial habang may panel
+    // Hinihinto ang tutorial habang may panel
     void EnterPanelMode()
     {
         panelDepth++;
         if (panelDepth > 1) return;
-
-        if (hideWhilePanelOpen != null)
-        {
-            panelHiddenWasActive = new bool[hideWhilePanelOpen.Length];
-            for (int i = 0; i < hideWhilePanelOpen.Length; i++)
-            {
-                if (hideWhilePanelOpen[i] == null) continue;
-                panelHiddenWasActive[i] = hideWhilePanelOpen[i].activeSelf;
-                hideWhilePanelOpen[i].SetActive(false);
-            }
-        }
 
         if (pauseWhilePanelOpen != null)
         {
@@ -665,14 +872,6 @@ public class TwoPlayerManager : MonoBehaviour
 
     void RestorePanelMode()
     {
-        if (hideWhilePanelOpen != null && panelHiddenWasActive != null)
-        {
-            for (int i = 0; i < hideWhilePanelOpen.Length && i < panelHiddenWasActive.Length; i++)
-            {
-                if (hideWhilePanelOpen[i] != null) hideWhilePanelOpen[i].SetActive(panelHiddenWasActive[i]);
-            }
-        }
-
         if (pauseWhilePanelOpen != null && panelPausedWasEnabled != null)
         {
             for (int i = 0; i < pauseWhilePanelOpen.Length && i < panelPausedWasEnabled.Length; i++)
