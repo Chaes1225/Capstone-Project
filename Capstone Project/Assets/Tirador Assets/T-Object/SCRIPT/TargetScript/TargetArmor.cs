@@ -27,7 +27,16 @@ public class TargetArmor : MonoBehaviour
     [Tooltip("Shows what the target needs (for example '150 J') above it. It always faces the player.")]
     [SerializeField] private bool showRequirementLabel = true;
     [SerializeField] private float labelHeightAboveTarget = 0.6f;
+    [Tooltip("Text size. Lower it if the label looks too big.")]
     [SerializeField] private float labelFontSize = 4f;
+    [Tooltip("Multiplies the label's final size in the world. 1 = normal, 0.5 = half. This ignores how big the target itself is scaled.")]
+    [SerializeField] private float labelScale = 1f;
+    [Tooltip("Makes the label bigger the farther the player is, so it stays readable. Turn off to keep one fixed size.")]
+    [SerializeField] private bool labelGrowsWithDistance = true;
+    [Tooltip("The most the label can grow with distance (1 = never grows).")]
+    [SerializeField] private float labelMaxDistanceScale = 2f;
+    [Tooltip("Text before the number in Energy mode. 'Needs ' gives 'Needs 324 J'. Leave empty for just '324 J'.")]
+    [SerializeField] private string labelPrefix = "Needs ";
     [SerializeField] private Color labelColor = new Color(1f, 0.92f, 0.6f, 1f);
 
     [Header("Look")]
@@ -51,6 +60,7 @@ public class TargetArmor : MonoBehaviour
 
     public float MinimumBulletMass => minimumBulletMass;
     public float RequiredEnergy => requiredEnergy;
+    public bool UsesEnergy => useEnergy;
 
     /// <summary>True if this shot (rock mass and launch energy in joules) is strong enough to break the target.</summary>
     public bool CanBreak(float bulletMass, float launchEnergy)
@@ -73,7 +83,14 @@ public class TargetArmor : MonoBehaviour
         if (cam == null) return;
         labelTransform.rotation = cam.transform.rotation;
         float distance = Vector3.Distance(cam.transform.position, labelTransform.position);
-        labelTransform.localScale = Vector3.one * Mathf.Clamp(distance / 10f, 1f, 4f);
+        float s = labelScale;
+        if (labelGrowsWithDistance) s *= Mathf.Clamp(distance / 10f, 1f, Mathf.Max(1f, labelMaxDistanceScale));
+
+        // The label is a child of the target, so cancel the target's own scale. Then its size is the same on every target.
+        Vector3 parentScale = transform.lossyScale;
+        labelTransform.localScale = new Vector3(s / Mathf.Max(0.0001f, Mathf.Abs(parentScale.x)),
+                                                s / Mathf.Max(0.0001f, Mathf.Abs(parentScale.y)),
+                                                s / Mathf.Max(0.0001f, Mathf.Abs(parentScale.z)));
     }
 
     private void BuildRequirementLabel()
@@ -95,7 +112,7 @@ public class TargetArmor : MonoBehaviour
         go.transform.position = new Vector3(bounds.center.x, bounds.max.y + labelHeightAboveTarget, bounds.center.z);
 
         TextMeshPro tmp = go.AddComponent<TextMeshPro>();
-        tmp.text = useEnergy ? requiredEnergy.ToString("0") + " J" : minimumBulletMass.ToString("0.0") + " kg+";
+        tmp.text = useEnergy ? labelPrefix + requiredEnergy.ToString("0") + " J" : minimumBulletMass.ToString("0.0") + " kg+";
         tmp.fontSize = labelFontSize;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
@@ -103,7 +120,7 @@ public class TargetArmor : MonoBehaviour
         tmp.color = labelColor;
         tmp.outlineWidth = 0.25f;
         tmp.outlineColor = Color.black;
-        TMP_FontAsset chalk = TiradorFont.Resolve(null);
+        TMP_FontAsset chalk = LessonUI.FindChalkFont();
         if (chalk != null) tmp.font = chalk;
 
         labelTransform = go.transform;
@@ -170,7 +187,7 @@ public class FloatingWorldText : MonoBehaviour
         go.transform.position = position;
 
         TextMeshPro tmp = go.AddComponent<TextMeshPro>();
-        TMP_FontAsset chalk = TiradorFont.Resolve(null);
+        TMP_FontAsset chalk = LessonUI.FindChalkFont();
         if (chalk != null) tmp.font = chalk;
         tmp.text = text;
         tmp.fontSize = 5f;

@@ -154854,7 +154854,7 @@ MonoBehaviour:
   playerController: {fileID: 1047901429}
   spawnOnAwake: 0
   characterVisualPrefabs:
-  - {fileID: 2116855158}
+  - {fileID: 483214190198706225, guid: b563232b137b14543b11206e3b08028c, type: 3}
   - {fileID: 1737579071}
   - {fileID: 113796937}
 --- !u!4 &1253559776

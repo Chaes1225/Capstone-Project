@@ -20,6 +20,7 @@ using UnityEngine.UI;
 ///   - the shooting spot (a painted circle where the player starts) and a distance sign next to every target
 ///   - the lesson texts: predict question, explain line, and the Physics Report sentences (editable in the Game Manager)
 ///   - a Level Select button for the new level (the last button is copied) and the numbering of all level buttons
+/// (Its helpers are shared with ToughTargetsLevelBuilder, the Level 3 tool, so the spawn points, shooting spot and signs look the same in both levels.)
 /// Run it again to rebuild the level (spawn points you moved by hand go back to their default place; it never adds a second level).
 /// Everything can be undone with Ctrl+Z.
 /// </summary>
@@ -27,14 +28,14 @@ public static class EnergyLevelBuilder
 {
     // Positions are in meters, in the same frame as Level3Builder:
     //   x = forward (away from the player start), z = sideways, h = height above the floor.
-    private struct Pt
+    internal struct Pt
     {
         public string name; public float x, z, h;
         public Pt(string n, float x, float z, float h) { name = n; this.x = x; this.z = z; this.h = h; }
     }
 
     // Station A: three targets in a line, getting farther
-    private static readonly Pt[] StationA =
+    internal static readonly Pt[] StationA =
     {
         new Pt("A_Near_8m",  12f, -1f, 0f),
         new Pt("A_Mid_13m",  17f, -1f, 0f),
@@ -42,22 +43,22 @@ public static class EnergyLevelBuilder
     };
 
     // Station B: three targets at about the same distance (about 11 m)
-    private static readonly Pt[] StationB =
+    internal static readonly Pt[] StationB =
     {
         new Pt("B_Left",    15f,  4f,  0f),
         new Pt("B_Center",  15f,  0.4f, 0f),
         new Pt("B_Right",   15f, -4f,  0f),
     };
 
-    private const float PlayerStartX = 3.88f;
-    private const float PlayerStartZ = 0.39f;
-    private const float MinShotDistance = 5f;
-    private const float StationBLockedPullPercent = 70f;
+    internal const float PlayerStartX = 3.88f;
+    internal const float PlayerStartZ = 0.39f;
+    internal const float MinShotDistance = 5f;
+    internal const float StationBLockedPullPercent = 70f;
 
-    private const string LevelName = "Level_2(Power_and_Weight)";
-    private const string LayoutName = "Level_2_Energy_Layout";
-    private const string GeneratedPrefix = "Generated_";
-    private const string MaterialFolder = "Assets/Tirador Assets/Level2 Materials";
+    internal const string LevelName = "Level_2(Power_and_Weight)";
+    internal const string LayoutName = "Level_2_Energy_Layout";
+    internal const string GeneratedPrefix = "Generated_";
+    internal const string MaterialFolder = "Assets/Tirador Assets/Level2 Materials";
 
     [MenuItem("Tools/Tirador/Build Energy Level (Level 2)")]
     public static void Build()
@@ -180,7 +181,7 @@ public static class EnergyLevelBuilder
     }
 
     // ---------------------------------------------------------------- spawn points
-    private static List<Transform> BuildPoints(Pt[] data, string containerName, Transform zone, Vector3 origin, StringBuilder report, Transform spot)
+    internal static List<Transform> BuildPoints(Pt[] data, string containerName, Transform zone, Vector3 origin, StringBuilder report, Transform spot)
     {
         GameObject container = new GameObject(containerName);
         Undo.RegisterCreatedObjectUndo(container, "Build Energy Level");
@@ -223,7 +224,7 @@ public static class EnergyLevelBuilder
     }
 
     // ---------------------------------------------------------------- rocks
-    private static void FindRocks(GameManagerTirador gm, out GameObject light, out GameObject medium, out GameObject heavy)
+    internal static void FindRocks(GameManagerTirador gm, out GameObject light, out GameObject medium, out GameObject heavy)
     {
         light = medium = heavy = null;
         if (gm.ammoPrefabs == null) return;
@@ -251,7 +252,7 @@ public static class EnergyLevelBuilder
     }
 
     // ---------------------------------------------------------------- game manager
-    private static int ConfigureGameManager(GameManagerTirador gm, Transform layout, Transform[] zones,
+    internal static int ConfigureGameManager(GameManagerTirador gm, Transform layout, Transform[] zones,
         List<Transform> pointsA, List<Transform> pointsB, Transform spot, GameObject staticPrefab,
         GameObject light, GameObject medium, GameObject heavy)
     {
@@ -385,7 +386,7 @@ public static class EnergyLevelBuilder
     }
 
     // ---------------------------------------------------------------- level select buttons
-    private static string SetupLevelButtons(UIManagerTirador ui, GameManagerTirador gm, int levelIndex)
+    internal static string SetupLevelButtons(UIManagerTirador ui, GameManagerTirador gm, int levelIndex)
     {
         SerializedObject so = new SerializedObject(ui);
         SerializedProperty arr = so.FindProperty("levelPlayButtons");
@@ -462,7 +463,7 @@ public static class EnergyLevelBuilder
     }
 
     // Each button plays its own level number, and its label shows the same number.
-    private static void RenumberButtons(List<Button> buttons)
+    internal static void RenumberButtons(List<Button> buttons)
     {
         for (int i = 0; i < buttons.Count; i++)
         {
@@ -503,43 +504,43 @@ public static class EnergyLevelBuilder
     }
 
     // ---------------------------------------------------------------- helpers
-    private static void SetInt(SerializedProperty parent, string name, int value)
+    internal static void SetInt(SerializedProperty parent, string name, int value)
     {
         SerializedProperty p = parent.FindPropertyRelative(name);
         if (p != null && p.propertyType == SerializedPropertyType.Integer) p.intValue = value;
     }
 
-    private static void SetFloat(SerializedProperty parent, string name, float value)
+    internal static void SetFloat(SerializedProperty parent, string name, float value)
     {
         SerializedProperty p = parent.FindPropertyRelative(name);
         if (p != null && p.propertyType == SerializedPropertyType.Float) p.floatValue = value;
     }
 
-    private static void SetBool(SerializedProperty parent, string name, bool value)
+    internal static void SetBool(SerializedProperty parent, string name, bool value)
     {
         SerializedProperty p = parent.FindPropertyRelative(name);
         if (p != null) p.boolValue = value;
     }
 
-    private static void SetEnum(SerializedProperty parent, string name, int value)
+    internal static void SetEnum(SerializedProperty parent, string name, int value)
     {
         SerializedProperty p = parent.FindPropertyRelative(name);
         if (p != null) p.enumValueIndex = value;
     }
 
-    private static void SetString(SerializedProperty parent, string name, string value)
+    internal static void SetString(SerializedProperty parent, string name, string value)
     {
         SerializedProperty p = parent.FindPropertyRelative(name);
         if (p != null) p.stringValue = value;
     }
 
-    private static void SetObj(SerializedProperty parent, string name, Object value)
+    internal static void SetObj(SerializedProperty parent, string name, Object value)
     {
         SerializedProperty p = parent.FindPropertyRelative(name);
         if (p != null) p.objectReferenceValue = value;
     }
 
-    private static void SetStringArray(SerializedProperty parent, string name, string[] values)
+    internal static void SetStringArray(SerializedProperty parent, string name, string[] values)
     {
         SerializedProperty arr = parent.FindPropertyRelative(name);
         if (arr == null || !arr.isArray) return;
@@ -548,7 +549,7 @@ public static class EnergyLevelBuilder
     }
 
     // ---------------------------------------------------------------- shooting spot and signs
-    private static Transform BuildShootingSpot(Transform layout, Vector3 origin)
+    internal static Transform BuildShootingSpot(Transform layout, Vector3 origin)
     {
         GameObject container = new GameObject(GeneratedPrefix + "ShootingSpot");
         Undo.RegisterCreatedObjectUndo(container, "Build Energy Level");
@@ -575,7 +576,7 @@ public static class EnergyLevelBuilder
         return disc.transform;
     }
 
-    private static Material GetSpotMaterial()
+    internal static Material GetSpotMaterial()
     {
         string path = MaterialFolder + "/ShootingSpot.mat";
         Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -598,7 +599,7 @@ public static class EnergyLevelBuilder
     }
 
     // 3D text in the world (a sign). yaw 90 = readable by a player who looks toward +x.
-    private static TextMeshPro MakeWorldText(string text, Transform parent, Vector3 position, float yaw, float fontSize, Color color)
+    internal static TextMeshPro MakeWorldText(string text, Transform parent, Vector3 position, float yaw, float fontSize, Color color)
     {
         GameObject go = new GameObject("Sign_" + text);
         Undo.RegisterCreatedObjectUndo(go, "Build Energy Level");
@@ -620,7 +621,7 @@ public static class EnergyLevelBuilder
         return tmp;
     }
 
-    private static TMP_FontAsset FindChalkFontAsset()
+    internal static TMP_FontAsset FindChalkFontAsset()
     {
         string[] guids = AssetDatabase.FindAssets("Chalk t:TMP_FontAsset");
         for (int i = 0; i < guids.Length; i++)
@@ -631,7 +632,7 @@ public static class EnergyLevelBuilder
         return null;
     }
 
-    private static void SetArrayObjects(SerializedProperty parent, string name, List<Object> values)
+    internal static void SetArrayObjects(SerializedProperty parent, string name, List<Object> values)
     {
         SerializedProperty arr = parent.FindPropertyRelative(name);
         if (arr == null || !arr.isArray) return;
@@ -639,7 +640,7 @@ public static class EnergyLevelBuilder
         for (int i = 0; i < values.Count; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
     }
 
-    private static void SetActiveWithUndo(GameObject go, bool active)
+    internal static void SetActiveWithUndo(GameObject go, bool active)
     {
         if (go.activeSelf == active) return;
         Undo.RecordObject(go, "Build Energy Level");
@@ -647,7 +648,7 @@ public static class EnergyLevelBuilder
     }
 
     // Finds an object by path in the open scene, including objects that are switched off.
-    private static Transform FindInScene(string path)
+    internal static Transform FindInScene(string path)
     {
         string[] parts = path.Split('/');
         GameObject[] roots = SceneManager.GetActiveScene().GetRootGameObjects();
@@ -662,7 +663,7 @@ public static class EnergyLevelBuilder
         return null;
     }
 
-    private static GameObject FindPrefab(string prefabName, string preferredFolderPart)
+    internal static GameObject FindPrefab(string prefabName, string preferredFolderPart)
     {
         string[] guids = AssetDatabase.FindAssets(prefabName + " t:Prefab");
         GameObject fallback = null;

@@ -168,8 +168,8 @@ public static class ToughTargetsLevelBuilder
         if (levelIndex < 0)
         {
             EditorUtility.DisplayDialog("Tough Targets",
-                "The layout was built, but the Game Manager entry could not be found. It looks for a level whose Layout Parent is '" + OldLayoutName +
-                "' or whose name is '" + LevelName + "'. Check the Game Manager's Levels list.", "OK");
+                "The layout was built, but the Game Manager entry could not be found. Build Level 2 first (Tools > Tirador), then run this again. " +
+                "It looks for a level named '" + LevelName + "', one whose Layout Parent is '" + OldLayoutName + "' or 'Level_3_Layout', or the slot after Level 2.", "OK");
             return;
         }
 
@@ -249,12 +249,36 @@ public static class ToughTargetsLevelBuilder
             SerializedProperty n = levels.GetArrayElementAtIndex(i).FindPropertyRelative("levelName");
             if (n != null && n.stringValue == LevelName) index = i;
         }
-        for (int i = 0; i < levels.arraySize && index < 0 && oldLayout != null; i++)
+        // The old windy level: its layout may still be called Level_2_Layout, or you may have renamed it to Level_3_Layout
+        string[] oldNames = { OldLayoutName, "Level_3_Layout" };
+        for (int k = 0; k < oldNames.Length && index < 0; k++)
         {
-            SerializedProperty lp = levels.GetArrayElementAtIndex(i).FindPropertyRelative("layoutParent");
-            if (lp != null && lp.objectReferenceValue == oldLayout.gameObject) index = i;
+            Transform candidate = EnergyLevelBuilder.FindInScene(oldNames[k]);
+            if (candidate == null) continue;
+            for (int i = 0; i < levels.arraySize && index < 0; i++)
+            {
+                SerializedProperty lp = levels.GetArrayElementAtIndex(i).FindPropertyRelative("layoutParent");
+                if (lp != null && lp.objectReferenceValue == candidate.gameObject) index = i;
+            }
         }
-        if (index < 0) return -1;
+
+        // Still not found: Level 3 is the slot right after the Level 2 entry made by the Level 2 tool
+        if (index < 0)
+        {
+            int level2 = -1;
+            for (int i = 0; i < levels.arraySize && level2 < 0; i++)
+            {
+                SerializedProperty n = levels.GetArrayElementAtIndex(i).FindPropertyRelative("levelName");
+                if (n != null && n.stringValue == EnergyLevelBuilder.LevelName) level2 = i;
+            }
+            if (level2 < 0) return -1;      // build Level 2 first
+
+            index = level2 + 1;
+            if (index >= levels.arraySize)
+                levels.InsertArrayElementAtIndex(levels.arraySize - 1);   // a copy of the last level; every field is overwritten below
+            index = Mathf.Min(index, levels.arraySize - 1);
+            Debug.Log("[ToughTargetsLevelBuilder] No old Level 3 entry was found, so Game Manager > Levels > Element " + index + " was used for Level 3.");
+        }
 
         SerializedProperty level = levels.GetArrayElementAtIndex(index);
 

@@ -55,6 +55,16 @@ public class AmmoHUDManager : MonoBehaviour
     private CanvasGroup energyGroup;
     private RectTransform storedFill, motionFill;
     private TextMeshProUGUI storedLabel, motionLabel, infoLabel;
+    private RectTransform goalMarker;
+    private Image goalMarkerImage;
+    private float goalEnergy;      // energy the aimed armored target needs (0 = none)
+
+    [Header("Energy Goal (armored targets)")]
+    [Tooltip("The marker on the stored-energy bar that shows what the target you aim at needs.")]
+    [SerializeField] private Color goalMarkerColor = new Color(1f, 1f, 1f, 1f);
+    [Tooltip("The marker turns this color when your pull is enough.")]
+    [SerializeField] private Color goalReachedColor = new Color(0.3f, 1f, 0.4f, 1f);
+    [SerializeField] private float goalMarkerWidth = 5f;
     private float storedShown, storedTarget, motionShown, motionTarget, energyMax = 1f;
     private float showUntil;       // time (unscaled) until which the panel stays visible after a shot
     private bool pulling;
@@ -72,12 +82,13 @@ public class AmmoHUDManager : MonoBehaviour
     // ================= ENERGY PANEL =================
 
     /// <summary>Called every frame while pulling: shows the stored (potential) energy.</summary>
-    public void ShowPull(float energy, float maxEnergy, float mass, float speed)
+    public void ShowPull(float energy, float maxEnergy, float mass, float speed, float goal = 0f)
     {
         if (!showEnergyPanel) return;
         BuildEnergyPanel();
         if (energyRoot == null) return;
 
+        goalEnergy = goal;
         pulling = true;
         energyMax = Mathf.Max(0.01f, maxEnergy);
         storedTarget = energy;
@@ -96,6 +107,7 @@ public class AmmoHUDManager : MonoBehaviour
         if (energyRoot == null) return;
 
         pulling = false;
+        goalEnergy = 0f;
         energyMax = Mathf.Max(0.01f, maxEnergy);
         storedShown = energy;      // start from what was stored...
         storedTarget = 0f;         // ...and drain it
@@ -126,7 +138,22 @@ public class AmmoHUDManager : MonoBehaviour
 
         SetFill(storedFill, storedShown / energyMax);
         SetFill(motionFill, motionShown / energyMax);
-        storedLabel.text = "STORED ENERGY   " + Mathf.RoundToInt(storedShown) + " J";
+        bool hasGoal = pulling && goalEnergy > 0f;
+        if (goalMarker != null)
+        {
+            goalMarker.gameObject.SetActive(hasGoal);
+            if (hasGoal)
+            {
+                float f = Mathf.Clamp01(goalEnergy / energyMax);
+                goalMarker.anchorMin = new Vector2(f, 0f);
+                goalMarker.anchorMax = new Vector2(f, 1f);
+                goalMarkerImage.color = storedShown >= goalEnergy ? goalReachedColor : goalMarkerColor;
+            }
+        }
+        if (hasGoal)
+            storedLabel.text = "YOUR PULL " + Mathf.RoundToInt(storedShown) + " J   /   NEEDS " + Mathf.RoundToInt(goalEnergy) + " J" + (storedShown >= goalEnergy ? "  OK!" : "");
+        else
+            storedLabel.text = "STORED ENERGY   " + Mathf.RoundToInt(storedShown) + " J";
         motionLabel.text = "MOTION ENERGY   " + Mathf.RoundToInt(motionShown) + " J";
 
         if (!pulling)
@@ -171,6 +198,19 @@ public class AmmoHUDManager : MonoBehaviour
         // three rows, top to bottom: stored bar, motion bar, rock info
         CreateEnergyRow(energyRoot.transform, 0.64f, 1f, storedEnergyColor, out storedFill, out storedLabel);
         CreateEnergyRow(energyRoot.transform, 0.32f, 0.64f, motionEnergyColor, out motionFill, out motionLabel);
+
+        // The goal marker: a thin line on the stored bar at the energy the aimed target needs
+        GameObject markerGO = new GameObject("GoalMarker", typeof(RectTransform));
+        markerGO.transform.SetParent(storedFill.parent, false);
+        goalMarker = markerGO.GetComponent<RectTransform>();
+        goalMarker.pivot = new Vector2(0.5f, 0.5f);
+        goalMarker.sizeDelta = new Vector2(goalMarkerWidth, 0f);
+        goalMarker.anchoredPosition = Vector2.zero;
+        goalMarkerImage = markerGO.AddComponent<Image>();
+        goalMarkerImage.color = goalMarkerColor;
+        goalMarkerImage.raycastTarget = false;
+        goalMarker.SetSiblingIndex(storedFill.GetSiblingIndex() + 1);   // above the fill, under the text
+        markerGO.SetActive(false);
 
         infoLabel = CreateEnergyText("InfoLabel", energyRoot.transform);
         RectTransform ir = infoLabel.rectTransform;

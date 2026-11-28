@@ -185,6 +185,53 @@ public class TutorialManagerTirador : MonoBehaviour
         HideAllPanels();
     }
 
+    // ------------------------------------------------------------------ pause (Esc is the strongest panel)
+    public static TutorialManagerTirador Instance { get; private set; }
+    private void OnEnable() { Instance = this; }
+    private void OnDestroy() { if (Instance == this) Instance = null; }
+
+    private bool suspended;
+    private readonly List<GameObject> suspendedUI = new List<GameObject>();
+
+    /// <summary>
+    /// Hides every tutorial panel (step text, dots, skip button, spotlight, STEP COMPLETE banner) while the pause menu
+    /// or settings is open, and brings them back on resume. Only the pause menu is left on screen.
+    /// </summary>
+    public void SetSuspended(bool value)
+    {
+        if (suspended == value) return;
+        suspended = value;
+
+        if (suspended)
+        {
+            HideTutorialUIForPause();
+        }
+        else
+        {
+            for (int i = 0; i < suspendedUI.Count; i++)
+                if (suspendedUI[i] != null) suspendedUI[i].SetActive(true);
+            suspendedUI.Clear();
+        }
+    }
+
+    private void HideTutorialUIForPause()
+    {
+        HideForPause(movementPanel); HideForPause(pickupPanel); HideForPause(shootingPanel);
+        HideForPause(destroyTargetsPanel); HideForPause(completionPanel); HideForPause(tipPanel);
+        if (steps != null)
+            for (int i = 0; i < steps.Length; i++)
+                if (steps[i] != null) HideForPause(steps[i].panel);
+        HideForPause(controlsRoot); HideForPause(spotRoot);
+        HideForPause(doneBanner); HideForPause(doneBannerObject);
+    }
+
+    private void HideForPause(GameObject go)
+    {
+        if (go == null || !go.activeSelf || suspendedUI.Contains(go)) return;
+        go.SetActive(false);
+        suspendedUI.Add(go);
+    }
+
     public void HideAllPanels()
     {
         if (movementPanel != null) movementPanel.SetActive(false);
@@ -216,6 +263,8 @@ public class TutorialManagerTirador : MonoBehaviour
     {
         if (activeTutorialRoutine != null) { StopCoroutine(activeTutorialRoutine); activeTutorialRoutine = null; }
         isTutorialRunning = false;
+        suspended = false;
+        suspendedUI.Clear();
         HideAllPanels();
         HideSpotlight();
         HideControls();
@@ -578,6 +627,7 @@ public class TutorialManagerTirador : MonoBehaviour
     // ------------------------------------------------------------------ step feedback
     private void TickControls()
     {
+        if (suspended) return;   // Enter and Tab do nothing while the pause menu is open
         if (Input.GetKeyDown(continueKey)) nextRequested = true;
         if (Input.GetKeyDown(skipKey)) skipStepRequested = true;
     }
@@ -642,6 +692,7 @@ public class TutorialManagerTirador : MonoBehaviour
     // Preview: keep the built-in banner visible and update it live while you edit the values
     private void LateUpdate()
     {
+        if (suspended) { HideTutorialUIForPause(); return; }   // the tutorial may try to show something while paused
         if (!previewDoneBanner || bannerInCue || doneBanner == null || doneBannerObject != null || !showControls) return;
         RectTransform banner = (RectTransform)doneBanner.transform;
         ApplyBannerLayout(banner);
