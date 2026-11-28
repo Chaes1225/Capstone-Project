@@ -6,28 +6,25 @@ public class JolenWind : MonoBehaviour
 {
     public static JolenWind Instance { get; private set; }
 
-    [Header("Built-In Wind Arrow HUD")]
+    [Header("Built-In Wind Arrow HUD (Top Center)")]
     [SerializeField] private bool useBuiltInUI = true;
-    [SerializeField] private Vector2 hudAnchoredPosition = new Vector2(0f, -115f);
-    [SerializeField] private Vector2 arrowSize = new Vector2(96f, 48f);
-    [Tooltip("Optional custom arrow sprite drawn pointing RIGHT at 0 degrees. Leave empty to auto-generate one.")]
+    [Tooltip("Assign your TextMeshPro Font Asset here to change the wind text font")]
+    [SerializeField] private TMP_FontAsset windLabelFont;
+    [SerializeField] private float windLabelFontSize = 26f;
+    [SerializeField] private Vector2 hudAnchoredPosition = new Vector2(0f, -16f);
+    [SerializeField] private Vector2 arrowSize = new Vector2(145f, 68f);
+    [SerializeField] private bool showDarkBackdrop = true;
+    [SerializeField] private Color backdropColor = new Color(0.05f, 0.07f, 0.12f, 0.68f);
+    [Tooltip("Optional custom arrow sprite drawn pointing RIGHT at 0 degrees. Leave empty to auto-generate a high-contrast outlined arrow.")]
     [SerializeField] private Sprite customArrowSprite;
     [SerializeField] private float spriteAngleOffset = 0f;
 
-    [Header("3D World Wind Arrow (Optional / Anchor)")]
-    [Tooltip("Optional 3D arrow in the scene that rotates to point where the wind comes from")]
-    [SerializeField] private Transform worldWindArrow;
-    [Tooltip("If no World Wind Arrow is assigned, auto-creates a 3D arrow at the SetWindAnchor position")]
-    [SerializeField] private bool createWorldArrowAtAnchor = true;
-    [SerializeField] private float worldArrowHeightOffset = 0.25f;
-    [SerializeField] private float worldArrowScale = 1.0f;
-
     [Header("Wind Colors & Motion")]
-    [SerializeField] private Color calmColor = new Color(0.8f, 0.8f, 0.8f, 0.45f);
-    [SerializeField] private Color lightWindColor = new Color(0.35f, 0.85f, 1f, 1f);
-    [SerializeField] private Color strongWindColor = new Color(1f, 0.45f, 0.2f, 1f);
+    [SerializeField] private Color calmColor = new Color(0.85f, 0.85f, 0.85f, 0.7f);
+    [SerializeField] private Color lightWindColor = new Color(0.15f, 0.92f, 1f, 1f);
+    [SerializeField] private Color strongWindColor = new Color(1f, 0.35f, 0.1f, 1f);
     [SerializeField] private float strongWindReference = 3.0f;
-    [SerializeField] private float swayAmplitude = 6f;
+    [SerializeField] private float swayAmplitude = 5f;
     [SerializeField] private float swaySpeed = 4f;
 
     [Header("Optional Custom UI References")]
@@ -40,19 +37,13 @@ public class JolenWind : MonoBehaviour
     private bool isActive = false;
     private bool uiVisible = true;
 
-    private bool hasWindAnchor = false;
-    private Vector3 windAnchorPosition = Vector3.zero;
-    private float windAnchorRadiusOffset = 0f;
-    private Transform windAnchorTransform;
-
     private GameObject builtInCanvas;
+    private RectTransform builtInContainerRect;
     private RectTransform builtInArrowRect;
     private Image builtInArrowImage;
     private TextMeshProUGUI builtInLabel;
     private Texture2D generatedTexture;
     private Sprite generatedSprite;
-    private Material generatedWorldArrowMat;
-    private bool spawnedWorldArrowInternally = false;
 
     public bool IsActive => isActive && currentStrength > 0.001f;
     public float CurrentStrength => currentStrength;
@@ -91,8 +82,6 @@ public class JolenWind : MonoBehaviour
         if (builtInCanvas != null) Destroy(builtInCanvas);
         if (generatedSprite != null) Destroy(generatedSprite);
         if (generatedTexture != null) Destroy(generatedTexture);
-        if (generatedWorldArrowMat != null) Destroy(generatedWorldArrowMat);
-        if (spawnedWorldArrowInternally && worldWindArrow != null) Destroy(worldWindArrow.gameObject);
     }
 
     private void LateUpdate()
@@ -108,7 +97,7 @@ public class JolenWind : MonoBehaviour
     }
 
     // ---------------------------------------------------------------
-    //  LEVEL & ANCHOR SETUP (called by TargetSpawner / GameManager)
+    //  LEVEL & ANCHOR SETUP (kept compatible with TargetSpawnJer)
     // ---------------------------------------------------------------
     public void SetupForLevel(JolenLevelData levelData)
     {
@@ -125,38 +114,10 @@ public class JolenWind : MonoBehaviour
         SetWindVector(blowDirection, strength);
     }
 
-    public void SetWindAnchor(Vector3 anchorWorldPosition)
-    {
-        windAnchorTransform = null;
-        windAnchorPosition = anchorWorldPosition;
-        windAnchorRadiusOffset = 0f;
-        hasWindAnchor = true;
-
-        EnsureWorldArrowIfNeeded();
-        UpdateWorldArrowTransform();
-    }
-
-    public void SetWindAnchor(Vector3 anchorWorldPosition, float radiusOffset)
-    {
-        windAnchorTransform = null;
-        windAnchorPosition = anchorWorldPosition;
-        windAnchorRadiusOffset = Mathf.Max(0f, radiusOffset);
-        hasWindAnchor = true;
-
-        EnsureWorldArrowIfNeeded();
-        UpdateWorldArrowTransform();
-    }
-
-    public void SetWindAnchor(Transform anchor)
-    {
-        windAnchorTransform = anchor;
-        windAnchorPosition = (anchor != null) ? anchor.position : Vector3.zero;
-        windAnchorRadiusOffset = 0f;
-        hasWindAnchor = (anchor != null);
-
-        EnsureWorldArrowIfNeeded();
-        UpdateWorldArrowTransform();
-    }
+    // No-op anchor methods so TargetSpawnJer compiles cleanly without spawning an arrow under the circle
+    public void SetWindAnchor(Vector3 anchorWorldPosition) { }
+    public void SetWindAnchor(Vector3 anchorWorldPosition, float radiusOffset) { }
+    public void SetWindAnchor(Transform anchor) { }
 
     // ---------------------------------------------------------------
     //  WIND CONFIGURATION
@@ -247,10 +208,6 @@ public class JolenWind : MonoBehaviour
         {
             customWindLabel.gameObject.SetActive(visible);
         }
-        if (worldWindArrow != null)
-        {
-            worldWindArrow.gameObject.SetActive(visible && IsActive);
-        }
     }
 
     // ---------------------------------------------------------------
@@ -263,6 +220,11 @@ public class JolenWind : MonoBehaviour
 
         string statusText = GetWindOriginDescription();
 
+        if (builtInContainerRect != null)
+        {
+            builtInContainerRect.anchoredPosition = hudAnchoredPosition;
+        }
+
         if (builtInArrowImage != null)
         {
             builtInArrowImage.gameObject.SetActive(IsActive);
@@ -271,6 +233,11 @@ public class JolenWind : MonoBehaviour
 
         if (builtInLabel != null)
         {
+            if (windLabelFont != null)
+            {
+                builtInLabel.font = windLabelFont;
+            }
+            builtInLabel.fontSize = windLabelFontSize;
             builtInLabel.text = statusText;
             builtInLabel.color = IsActive ? Color.white : calmColor;
         }
@@ -286,17 +253,11 @@ public class JolenWind : MonoBehaviour
 
         if (customWindLabel != null)
         {
+            if (windLabelFont != null)
+            {
+                customWindLabel.font = windLabelFont;
+            }
             customWindLabel.text = statusText;
-        }
-
-        if (generatedWorldArrowMat != null)
-        {
-            generatedWorldArrowMat.color = activeColor;
-        }
-
-        if (worldWindArrow != null)
-        {
-            worldWindArrow.gameObject.SetActive(uiVisible && IsActive);
         }
 
         UpdateArrowOrientation();
@@ -305,8 +266,6 @@ public class JolenWind : MonoBehaviour
     private void UpdateArrowOrientation()
     {
         if (!IsActive) return;
-
-        UpdateWorldArrowTransform();
 
         Vector3 sourceDir = WindSourceDirection;
         float screenAngle = 0f;
@@ -344,62 +303,6 @@ public class JolenWind : MonoBehaviour
         }
     }
 
-    private void UpdateWorldArrowTransform()
-    {
-        if (worldWindArrow == null) return;
-
-        Vector3 sourceDir = IsActive ? WindSourceDirection : Vector3.forward;
-
-        if (hasWindAnchor)
-        {
-            Vector3 basePos = (windAnchorTransform != null) ? windAnchorTransform.position : windAnchorPosition;
-            Vector3 offsetPos = basePos + (sourceDir * windAnchorRadiusOffset) + (Vector3.up * worldArrowHeightOffset);
-            worldWindArrow.position = offsetPos;
-        }
-
-        if (sourceDir.sqrMagnitude > 0.001f)
-        {
-            worldWindArrow.rotation = Quaternion.LookRotation(sourceDir, Vector3.up);
-        }
-    }
-
-    private void EnsureWorldArrowIfNeeded()
-    {
-        if (worldWindArrow != null || !createWorldArrowAtAnchor) return;
-
-        GameObject root = new GameObject("WorldWindSourceArrow");
-        root.transform.SetParent(transform, false);
-        root.transform.localScale = Vector3.one * worldArrowScale;
-
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-        if (shader == null) shader = Shader.Find("Standard");
-        generatedWorldArrowMat = new Material(shader);
-        generatedWorldArrowMat.color = lightWindColor;
-
-        // Shaft oriented along +Z
-        GameObject shaft = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        shaft.name = "ArrowShaft";
-        shaft.transform.SetParent(root.transform, false);
-        shaft.transform.localPosition = new Vector3(0f, 0f, -0.25f);
-        shaft.transform.localScale = new Vector3(0.16f, 0.06f, 0.7f);
-        if (shaft.TryGetComponent<Collider>(out var shaftCol)) Destroy(shaftCol);
-        if (shaft.TryGetComponent<Renderer>(out var shaftRend)) shaftRend.sharedMaterial = generatedWorldArrowMat;
-
-        // Arrowhead tip pointing toward +Z (where wind comes from)
-        GameObject head = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        head.name = "ArrowHead";
-        head.transform.SetParent(root.transform, false);
-        head.transform.localPosition = new Vector3(0f, 0f, 0.22f);
-        head.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
-        head.transform.localScale = new Vector3(0.36f, 0.06f, 0.36f);
-        if (head.TryGetComponent<Collider>(out var headCol)) Destroy(headCol);
-        if (head.TryGetComponent<Renderer>(out var headRend)) headRend.sharedMaterial = generatedWorldArrowMat;
-
-        worldWindArrow = root.transform;
-        spawnedWorldArrowInternally = true;
-        worldWindArrow.gameObject.SetActive(uiVisible && IsActive);
-    }
-
     private string GetWindOriginDescription()
     {
         if (!IsActive) return "Wind: Calm";
@@ -428,23 +331,40 @@ public class JolenWind : MonoBehaviour
 
         Canvas canvas = builtInCanvas.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 21;
+        canvas.sortingOrder = 25;
 
         CanvasScaler scaler = builtInCanvas.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
 
+        Vector2 effectiveArrowSize = new Vector2(
+            Mathf.Max(130f, arrowSize.x),
+            Mathf.Max(60f, arrowSize.y)
+        );
+
+        float containerWidth = Mathf.Max(310f, effectiveArrowSize.x + 120f);
+        float containerHeight = effectiveArrowSize.y + 54f;
+
         GameObject container = new GameObject("WindIndicator", typeof(RectTransform));
         container.transform.SetParent(builtInCanvas.transform, false);
 
-        RectTransform containerRt = container.GetComponent<RectTransform>();
-        containerRt.anchorMin = new Vector2(0.5f, 1f);
-        containerRt.anchorMax = new Vector2(0.5f, 1f);
-        containerRt.pivot = new Vector2(0.5f, 1f);
-        containerRt.anchoredPosition = hudAnchoredPosition;
-        containerRt.sizeDelta = new Vector2(280f, 95f);
+        // Anchored directly to Top-Center of the screen
+        builtInContainerRect = container.GetComponent<RectTransform>();
+        builtInContainerRect.anchorMin = new Vector2(0.5f, 1f);
+        builtInContainerRect.anchorMax = new Vector2(0.5f, 1f);
+        builtInContainerRect.pivot = new Vector2(0.5f, 1f);
+        builtInContainerRect.anchoredPosition = hudAnchoredPosition;
+        builtInContainerRect.sizeDelta = new Vector2(containerWidth, containerHeight);
 
+        if (showDarkBackdrop)
+        {
+            Image bg = container.AddComponent<Image>();
+            bg.color = backdropColor;
+            bg.raycastTarget = false;
+        }
+
+        // Bold outlined text label at top of container
         GameObject labelObj = new GameObject("WindLabel", typeof(RectTransform));
         labelObj.transform.SetParent(container.transform, false);
 
@@ -452,16 +372,23 @@ public class JolenWind : MonoBehaviour
         labelRt.anchorMin = new Vector2(0.5f, 1f);
         labelRt.anchorMax = new Vector2(0.5f, 1f);
         labelRt.pivot = new Vector2(0.5f, 1f);
-        labelRt.anchoredPosition = Vector2.zero;
-        labelRt.sizeDelta = new Vector2(280f, 34f);
+        labelRt.anchoredPosition = new Vector2(0f, -6f);
+        labelRt.sizeDelta = new Vector2(containerWidth - 16f, 36f);
 
         builtInLabel = labelObj.AddComponent<TextMeshProUGUI>();
-        builtInLabel.fontSize = 22;
+        if (windLabelFont != null)
+        {
+            builtInLabel.font = windLabelFont;
+        }
+        builtInLabel.fontSize = windLabelFontSize;
         builtInLabel.fontStyle = FontStyles.Bold;
         builtInLabel.alignment = TextAlignmentOptions.Center;
         builtInLabel.color = Color.white;
+        builtInLabel.outlineWidth = 0.25f;
+        builtInLabel.outlineColor = Color.black;
         builtInLabel.raycastTarget = false;
 
+        // Large high-contrast arrow below the text
         GameObject arrowObj = new GameObject("WindSourceArrow", typeof(RectTransform), typeof(Image));
         arrowObj.transform.SetParent(container.transform, false);
 
@@ -469,27 +396,37 @@ public class JolenWind : MonoBehaviour
         builtInArrowRect.anchorMin = new Vector2(0.5f, 1f);
         builtInArrowRect.anchorMax = new Vector2(0.5f, 1f);
         builtInArrowRect.pivot = new Vector2(0.5f, 0.5f);
-        builtInArrowRect.anchoredPosition = new Vector2(0f, -60f);
-        builtInArrowRect.sizeDelta = arrowSize;
+        builtInArrowRect.anchoredPosition = new Vector2(0f, -(42f + effectiveArrowSize.y * 0.5f));
+        builtInArrowRect.sizeDelta = effectiveArrowSize;
 
         builtInArrowImage = arrowObj.GetComponent<Image>();
         builtInArrowImage.sprite = (customArrowSprite != null) ? customArrowSprite : CreateArrowSprite();
         builtInArrowImage.preserveAspect = true;
         builtInArrowImage.raycastTarget = false;
 
+        Outline arrowOutline = arrowObj.AddComponent<Outline>();
+        arrowOutline.effectColor = new Color(0f, 0f, 0f, 0.95f);
+        arrowOutline.effectDistance = new Vector2(3f, -3f);
+
+        Shadow arrowShadow = arrowObj.AddComponent<Shadow>();
+        arrowShadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
+        arrowShadow.effectDistance = new Vector2(0f, -5f);
+
         builtInCanvas.SetActive(uiVisible);
     }
 
+    // Generates a crisp 256x128 right-pointing arrow with a thick black border baked into the texture
     private Sprite CreateArrowSprite()
     {
         if (generatedSprite != null) return generatedSprite;
 
-        int width = 128;
-        int height = 64;
+        int width = 256;
+        int height = 128;
         generatedTexture = new Texture2D(width, height, TextureFormat.RGBA32, false);
         generatedTexture.filterMode = FilterMode.Bilinear;
 
         Color clear = new Color(0f, 0f, 0f, 0f);
+        Color border = new Color(0.04f, 0.04f, 0.06f, 1f);
         Color fill = Color.white;
 
         for (int y = 0; y < height; y++)
@@ -497,17 +434,39 @@ public class JolenWind : MonoBehaviour
             for (int x = 0; x < width; x++)
             {
                 float dy = Mathf.Abs(y - (height * 0.5f));
-                bool inShaft = (x >= 10 && x <= 78 && dy <= 10f);
-                bool inHead = false;
 
-                if (x > 74 && x <= 118)
+                // Outer black silhouette
+                bool inOuterShaft = (x >= 12 && x <= 158 && dy <= 24f);
+                bool inOuterHead = false;
+                if (x > 144 && x <= 244)
                 {
-                    float progress = (x - 74f) / 44f;
-                    float halfHeadHeight = Mathf.Lerp(26f, 0f, progress);
-                    inHead = dy <= halfHeadHeight;
+                    float progress = (x - 144f) / 100f;
+                    float halfHeadHeight = Mathf.Lerp(58f, 0f, progress);
+                    inOuterHead = dy <= halfHeadHeight;
                 }
 
-                generatedTexture.SetPixel(x, y, (inShaft || inHead) ? fill : clear);
+                // Inner white fill (tinted by Image.color at runtime)
+                bool inInnerShaft = (x >= 18 && x <= 156 && dy <= 18f);
+                bool inInnerHead = false;
+                if (x > 150 && x <= 234)
+                {
+                    float progress = (x - 150f) / 84f;
+                    float halfHeadHeight = Mathf.Lerp(48f, 0f, progress);
+                    inInnerHead = dy <= halfHeadHeight;
+                }
+
+                if (inInnerShaft || inInnerHead)
+                {
+                    generatedTexture.SetPixel(x, y, fill);
+                }
+                else if (inOuterShaft || inOuterHead)
+                {
+                    generatedTexture.SetPixel(x, y, border);
+                }
+                else
+                {
+                    generatedTexture.SetPixel(x, y, clear);
+                }
             }
         }
 
