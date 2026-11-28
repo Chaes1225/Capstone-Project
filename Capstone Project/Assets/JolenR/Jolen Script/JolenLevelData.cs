@@ -14,6 +14,14 @@ public enum JolenWindSide
     Right
 }
 
+public enum JolenFrictionMode
+{
+    Random,
+    Normal,
+    HighFriction,
+    LowFriction
+}
+
 public static class JolenWeightSettings
 {
     public const float HeavyMassMultiplier = 2.5f;     // more momentum, harder knockback, resists being pushed
@@ -64,6 +72,10 @@ public class JolenLevelData : ScriptableObject
     public bool enableMovingObstacles = false; // True lang sa Level 3-5!
     [Tooltip("Only used when 'Use Time Limit' is ticked on the GameManager. By default there is no time limit")]
     public float timeLimitSeconds = 15f;
+
+    [Header("Ground Friction")]
+    [Tooltip("Random = picks High or Low Friction at random. Normal / HighFriction / LowFriction = locks that surface for this level")]
+    public JolenFrictionMode groundFrictionMode = JolenFrictionMode.Random;
 
     [Header("Wind")]
     [Tooltip("0 = no wind. Around 1 is light, 3 is strong")]

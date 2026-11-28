@@ -77,6 +77,18 @@ public class JolenGameManager : MonoBehaviour
     private bool isTransitioning = false;
     private bool isPaused = false;
 
+    public bool IsRoundEnding => isTransitioning || activeTargetCount <= 0;
+
+    private bool IsTutorialLevel(JolenLevelData data)
+    {
+        if (currentLevel == 1) return true;
+        if (data != null && !string.IsNullOrEmpty(data.levelName) && data.levelName.ToLower().Contains("tutorial"))
+        {
+            return true;
+        }
+        return false;
+    }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -131,7 +143,7 @@ public class JolenGameManager : MonoBehaviour
                                (winLevelPanel != null && winLevelPanel.activeInHierarchy) ||
                                (gameOverPanel != null && gameOverPanel.activeInHierarchy);
 
-            bool isTutorialActive = (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialCompleted == false && currentLevel == 1);
+            bool isTutorialActive = (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive);
 
             if (!isMainUIOpen && !isTransitioning && !isTutorialActive)
             {
@@ -186,7 +198,6 @@ public class JolenGameManager : MonoBehaviour
 
             if (timePowerUpPrefab != null)
             {
-                // Random spot inside the fence, above the ground, not overlapping anything
                 if (!TryGetPowerUpSpawnPosition(out Vector3 spawnPos)) continue;
 
                 activePowerUpInstance = Instantiate(timePowerUpPrefab, spawnPos, Quaternion.identity);
@@ -223,7 +234,7 @@ public class JolenGameManager : MonoBehaviour
 
     public void PauseGame()
     {
-        if (currentLevel == 1 && JolenTutorialManager.Instance != null && !JolenTutorialManager.Instance.IsTutorialCompleted) return;
+        if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive) return;
 
         isPaused = true;
         Time.timeScale = 0f;
@@ -295,12 +306,18 @@ public class JolenGameManager : MonoBehaviour
         if (jolenInventory != null) jolenInventory.SetUIVisible(true);
         if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(true);
 
-        if (currentLevel == 1)
+        if (playerShoot != null) playerShoot.ResetToOrigin();
+
+        if (targetSpawner != null) targetSpawner.SetupLevel(levelNumber);
+
+        JolenLevelData levelData = (targetSpawner != null) ? targetSpawner.GetCurrentLevelData(levelNumber) : null;
+        bool isTutorial = IsTutorialLevel(levelData);
+
+        if (isTutorial)
         {
             isTimerRunning = false;
             if (timerText != null) timerText.gameObject.SetActive(false);
 
-            // Awtomatikong binubuksan ang Tutorial Manager sa Level 1
             if (JolenTutorialManager.Instance != null)
             {
                 JolenTutorialManager.Instance.OpenTutorialPanel();
@@ -308,26 +325,30 @@ public class JolenGameManager : MonoBehaviour
         }
         else
         {
-            // No time limit: the round is only lost when you run out of jolens
+            if (JolenTutorialManager.Instance != null)
+            {
+                JolenTutorialManager.Instance.CloseTutorialPanel();
+            }
+
             isTimerRunning = useTimeLimit;
             if (timerText != null) timerText.gameObject.SetActive(useTimeLimit);
             if (useTimeLimit) powerUpSpawnRoutine = StartCoroutine(PowerUpSpawnLoop());
         }
 
-        if (playerShoot != null) playerShoot.ResetToOrigin();
+        if (JolenGroundFriction.Instance != null)
+        {
+            JolenGroundFriction.Instance.SetUIVisible(true);
+            JolenGroundFriction.Instance.SetupForLevel(levelData);
+        }
 
-        if (targetSpawner != null) targetSpawner.SetupLevel(levelNumber);
-
-        JolenLevelData levelData = (targetSpawner != null) ? targetSpawner.GetCurrentLevelData(levelNumber) : null;
-        levelTimeLimit = (levelData != null && currentLevel > 1) ? levelData.timeLimitSeconds : 15f;
-        if (currentLevel == 1) levelTimeLimit = 999999f;
+        levelTimeLimit = (levelData != null && !isTutorial) ? levelData.timeLimitSeconds : 15f;
+        if (isTutorial) levelTimeLimit = 999999f;
 
         currentCountdownTimer = levelTimeLimit;
 
         if (playerShoot != null)
         {
-            // Level 1 is the tutorial: you never lose jolens there
-            bool loseRule = (levelData == null || levelData.loseJolenOnMiss) && currentLevel > 1;
+            bool loseRule = (levelData == null || levelData.loseJolenOnMiss) && !isTutorial;
             playerShoot.SetLoseJolenOnMiss(loseRule);
             playerShoot.ResetWeightPenaltyCompletely();
             playerShoot.FaceNearestTarget();
@@ -391,6 +412,8 @@ public class JolenGameManager : MonoBehaviour
         if (gameplayHUDParent != null) gameplayHUDParent.SetActive(false);
         if (jolenInventory != null) jolenInventory.SetUIVisible(false);
         if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(false);
+        if (JolenGroundFriction.Instance != null) JolenGroundFriction.Instance.SetUIVisible(false);
+        if (JolenTutorialManager.Instance != null) JolenTutorialManager.Instance.CloseTutorialPanel();
 
         if (playerShoot != null) playerShoot.ResetToOrigin();
         if (JolenWind.Instance != null) JolenWind.Instance.Clear();
@@ -417,20 +440,17 @@ public class JolenGameManager : MonoBehaviour
         UpdateScoreUI();
     }
 
-    // Called by the shooter when it has no jolens left. Targets still in the circle = you lose the round
     public void OnOutOfJolens()
     {
         if (isTransitioning || activeTargetCount <= 0) return;
         TriggerGameOver();
     }
 
-    // Called by the shooter every time a new shot is launched (resets the chain counter)
     public void OnShotFired()
     {
         knocksThisShot = 0;
     }
 
-    // Called by a target jolen once it has been knocked out of the circle
     public void OnTargetKnockedOut(TargetJolen jolen, Vector3 position)
     {
         if (jolen == null) return;
@@ -440,20 +460,18 @@ public class JolenGameManager : MonoBehaviour
 
         int points = knockOutPoints;
 
-        // Chain: every extra jolen knocked out by the same shot is worth more
         if (knocksThisShot > 1) points += chainBonusPoints * (knocksThisShot - 1);
 
         if (jolen.WeightClass == JolenWeightClass.Heavy) points += heavyKnockOutBonus;
 
-        // Using a jolen you knocked out earlier to clear the rest
         if (playerShoot != null && playerShoot.IsUsingKnockedOutJolen) points += reuseJolenBonus;
 
         currentScore += points;
 
-        // Notification para sa Tutorial Manager kapag nasa Level 1
-        if (currentLevel == 1 && JolenTutorialManager.Instance != null)
+        JolenLevelData currentData = (targetSpawner != null) ? targetSpawner.GetCurrentLevelData(currentLevel) : null;
+        if (IsTutorialLevel(currentData) && JolenTutorialManager.Instance != null)
         {
-            JolenTutorialManager.Instance.NotifyTargetHitInTutorial();
+            JolenTutorialManager.Instance.NotifyTargetHitInTutorial(activeTargetCount <= 0);
         }
 
         if (SoundManager.Instance != null)
@@ -470,7 +488,6 @@ public class JolenGameManager : MonoBehaviour
 
         if (playerShoot != null)
         {
-            // Store the jolen in the inventory, then clear any penalty
             playerShoot.CollectJolen(jolen.targetIndex, jolen.WeightClass, jolen.BaseColor);
             playerShoot.NotifyKnockOut();
         }
@@ -491,7 +508,9 @@ public class JolenGameManager : MonoBehaviour
 
     private void TriggerGameOver()
     {
-        if (currentLevel == 1) return;
+        JolenLevelData currentData = (targetSpawner != null) ? targetSpawner.GetCurrentLevelData(currentLevel) : null;
+        if (IsTutorialLevel(currentData)) return;
+
         isTransitioning = true;
         isTimerRunning = false;
         Time.timeScale = 0f;
@@ -501,6 +520,8 @@ public class JolenGameManager : MonoBehaviour
         if (SoundManager.Instance != null) SoundManager.Instance.PlayFailSound();
         if (jolenInventory != null) jolenInventory.SetUIVisible(false);
         if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(false);
+        if (JolenGroundFriction.Instance != null) JolenGroundFriction.Instance.SetUIVisible(false);
+        if (JolenTutorialManager.Instance != null) JolenTutorialManager.Instance.CloseTutorialPanel();
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -522,6 +543,8 @@ public class JolenGameManager : MonoBehaviour
         if (SoundManager.Instance != null) SoundManager.Instance.PlayWinSound();
         if (jolenInventory != null) jolenInventory.SetUIVisible(false);
         if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(false);
+        if (JolenGroundFriction.Instance != null) JolenGroundFriction.Instance.SetUIVisible(false);
+        if (JolenTutorialManager.Instance != null) JolenTutorialManager.Instance.CloseTutorialPanel();
         if (winLevelPanel != null) winLevelPanel.SetActive(true);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
@@ -540,11 +563,20 @@ public class JolenGameManager : MonoBehaviour
 
         UpdateLevelButtonsState();
         if (nextLevelButton != null) nextLevelButton.interactable = (currentLevel < maxLevels);
-        if (winTitleText != null) winTitleText.text = (currentLevel >= maxLevels) ? "CONGRATULATIONS!\nALL LEVELS COMPLETED!" : $"LEVEL {currentLevel} CLEARED!";
+
+        JolenLevelData currentData = (targetSpawner != null) ? targetSpawner.GetCurrentLevelData(currentLevel) : null;
+        bool isTutorial = IsTutorialLevel(currentData);
+
+        if (winTitleText != null)
+        {
+            if (isTutorial) winTitleText.text = "TUTORIAL CLEARED!";
+            else winTitleText.text = (currentLevel >= maxLevels) ? "CONGRATULATIONS!\nALL LEVELS COMPLETED!" : $"LEVEL {currentLevel} CLEARED!";
+        }
+
         if (roundScoreSummaryText != null) roundScoreSummaryText.text = $"Total Score: {currentScore}";
         if (clearTimeText != null)
         {
-            if (currentLevel == 1)
+            if (isTutorial)
             {
                 clearTimeText.text = "Tutorial Completed!";
             }

@@ -36153,7 +36153,6 @@ RectTransform:
   - {fileID: 1571424979}
   - {fileID: 1652082896}
   - {fileID: 1860282432}
-  - {fileID: 2022721076}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -55121,11 +55120,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   targetPrefab: {fileID: 5704904574923290412, guid: 668c29c53551ad74ba44684bb8af08bd, type: 3}
   levelDataList:
+  - {fileID: 11400000, guid: 06f6ef1e802e45b4a831467deb4ca188, type: 2}
   - {fileID: 11400000, guid: 63c6b7a5500c5e34ea4480f6feea3047, type: 2}
   - {fileID: 11400000, guid: 06a5a4ad1f750894fb2abbf43bfd41e5, type: 2}
   - {fileID: 11400000, guid: 0aceeea19fdd8c0498394d352c6f9503, type: 2}
   - {fileID: 11400000, guid: b08b723e71e5c5b408b53916619c2aae, type: 2}
-  - {fileID: 11400000, guid: 4a86020678229904f93755cd5957f7bf, type: 2}
   - {fileID: 11400000, guid: 4a86020678229904f93755cd5957f7bf, type: 2}
   sceneObstacleGroup: {fileID: 1855200778}
   targetOrderUI: {fileID: -760336737925991595, guid: 58bb05914cddeb843bbbec6ea4ecdeea, type: 3}
@@ -62454,14 +62453,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b354ea889c8d22842af6258a7b8dd596, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  tutorialCanvas: {fileID: 1058766248}
-  tutorialInstructionText: {fileID: 1463941890}
-  tutorialSteps:
-  - Press and hold the Space bar to charge your shooting power.
-  - Use A/D or Mouse to adjust your aim and curve.
-  - Release the Space bar to launch the jolen.
-  - Hold the Left Shift key to view the targets from above.
-  - Knock down the targets according to the sequence.
+  enableTutorialLevel: 1
+  allowSkipTutorial: 1
+  skipKey: 9
+  stepAdvanceDelay: 0.45
+  tutorialFont: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
+  cardAnchoredPosition: {x: 0, y: -24}
+  cardSize: {x: 720, y: 195}
+  cardBackgroundColor: {r: 0.93, g: 0.85, b: 0.72, a: 0.96}
+  cardBorderColor: {r: 0.16, g: 0.11, b: 0.07, a: 1}
+  titleTextColor: {r: 0.18, g: 0.11, b: 0.05, a: 1}
+  bodyTextColor: {r: 0.15, g: 0.12, b: 0.09, a: 1}
+  highlightColor: {r: 1, g: 0.82, b: 0.18, a: 1}
+  highlightFillColor: {r: 1, g: 0.82, b: 0.18, a: 0.15}
+  highlightPadding: {x: 24, y: 18}
+  pulseSpeed: 4.5
+  pulseScaleAmount: 0.07
+  shootHighlightUI: {fileID: 0}
+  aimHighlightUI: {fileID: 0}
+  curveHighlightUI: {fileID: 0}
+  releaseHighlightUI: {fileID: 0}
+  overviewHighlightUI: {fileID: 0}
+  inventoryHighlightUI: {fileID: 0}
+  objectiveHighlightUI: {fileID: 0}
+  playerJolenTransform: {fileID: 0}
+  arenaCenterTransform: {fileID: 0}
 --- !u!4 &461395558
 Transform:
   m_ObjectHideFlags: 0
@@ -76753,7 +76769,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3429da5b134e9834aaad1089acb4eb42, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  randomizeOnStart: 1
+  randomizeIfNoLevelData: 1
   highFrictionChance: 0.5
   randomizeOnInterval: 0
   changeIntervalSeconds: 20
@@ -76765,6 +76781,8 @@ MonoBehaviour:
   preserveFloorTagWithChildTrigger: 1
   triggerHeight: 0.5
   useBuiltInUI: 1
+  startHiddenUntilGameplay: 1
+  hideWhenMenuOrPaused: 1
   frictionLabelFont: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
   fontSize: 30
   hudAnchoredPosition: {x: -24, y: -24}
@@ -142412,7 +142430,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1058766249
 RectTransform:
   m_ObjectHideFlags: 0
@@ -175330,31 +175348,28 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   useBuiltInUI: 1
-  slotSize: {x: 70, y: 70}
+  uiFont: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
+  boxAnchoredPosition: {x: 0, y: 22}
+  slotSize: {x: 64, y: 64}
   slotSpacing: 12
-  bottomMargin: 30
-  showSlotLabel: 1
-  labelPosition: 1
-  labelFontSize: 28
-  panelBackgroundSprite: {fileID: 21300000, guid: 448b8c32436a6d845b299e7c329f7d1c, type: 3}
-  panelBackgroundColor: {r: 0.8470589, g: 0.7411765, b: 0.6156863, a: 1}
-  panelPadding: 16
-  slotSprite: {fileID: 0}
-  tintSlotSprite: 1
-  jolenIconSprite: {fileID: 21300000, guid: 8d73c212596d0f34caa2bf834c2e11b8, type: 3}
-  heavyJolenIconSprite: {fileID: 21300000, guid: 51192f76cc18af94c9b91a220800bcd9, type: 3}
-  tintIcon: 1
-  iconPadding: 8
-  iconScale: 1
-  iconOffset: {x: 0, y: 0}
-  iconRotation: 0
-  iconPreserveAspect: 1
-  slotContainer: {fileID: 2022721076}
-  slotPrefab: {fileID: 5704904574923290412, guid: 668c29c53551ad74ba44684bb8af08bd, type: 3}
-  selectedInfoText: {fileID: 1310703475}
-  selectedScale: 1.3
-  selectedAlpha: 1
-  unselectedAlpha: 0.55
+  boxPadding: {x: 16, y: 12}
+  boxBackgroundColor: {r: 0.84, g: 0.73, b: 0.57, a: 0.94}
+  boxBorderColor: {r: 0.12, g: 0.09, b: 0.06, a: 1}
+  selectedSlotScale: 1.12
+  unselectedSlotScale: 0.9
+  selectedCardColor: {r: 0.2, g: 0.16, b: 0.12, a: 0.34}
+  unselectedCardColor: {r: 0.2, g: 0.16, b: 0.12, a: 0.14}
+  starterLightSprite: {fileID: 0}
+  starterHeavySprite: {fileID: 0}
+  collectedLightSprite: {fileID: 0}
+  collectedHeavySprite: {fileID: 0}
+  selectionTextPosition: {x: 28, y: 28}
+  selectionTextFontSize: 24
+  textVisibleDuration: 1.8
+  textFadeDuration: 0.5
+  customSlotContainer: {fileID: 0}
+  customSlotPrefab: {fileID: 0}
+  customSelectedText: {fileID: 0}
 --- !u!1 &1303571192
 GameObject:
   m_ObjectHideFlags: 0
@@ -176497,7 +176512,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1310703475
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -176545,8 +176560,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 25
-  m_fontSizeBase: 25
+  m_fontSize: 30
+  m_fontSizeBase: 30
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -176581,7 +176596,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 0, y: -41.45468, z: 0, w: -66.74905}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -176611,8 +176626,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -771, y: -440}
-  m_SizeDelta: {x: 295.3145, y: 78.7742}
+  m_AnchoredPosition: {x: -737.57007, y: -440}
+  m_SizeDelta: {x: 338.1744, y: 78.7742}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1311387606
 GameObject:
@@ -249847,6 +249862,7 @@ RectTransform:
   - {fileID: 1058766249}
   - {fileID: 2059106555}
   - {fileID: 1310703477}
+  - {fileID: 2022721076}
   m_Father: {fileID: 263567491}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -269271,17 +269287,17 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2022721075}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 263567491}
+  m_Father: {fileID: 1860282432}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 7.5, y: -443}
-  m_SizeDelta: {x: -1214.9995, y: -929.9998}
+  m_SizeDelta: {x: 605.0005, y: 50.000183}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2022721077
 MonoBehaviour:

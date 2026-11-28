@@ -7,16 +7,10 @@ public class JolenGroundFriction : MonoBehaviour
 {
     public static JolenGroundFriction Instance { get; private set; }
 
-    public enum GroundFrictionMode
-    {
-        HighFriction,
-        LowFriction
-    }
-
-    [Header("Randomization Settings")]
-    [SerializeField] private bool randomizeOnStart = true;
+    [Header("Fallback Randomization Settings")]
+    [SerializeField] private bool randomizeIfNoLevelData = true;
     [Range(0f, 1f)]
-    [Tooltip("Chance (0 to 1) of picking High Friction when randomized. 0.5 = 50/50 split")]
+    [Tooltip("Chance (0 to 1) of picking High Friction when Random is chosen. 0.5 = 50/50 split")]
     [SerializeField] private float highFrictionChance = 0.5f;
     [SerializeField] private bool randomizeOnInterval = false;
     [SerializeField] private float changeIntervalSeconds = 12f;
@@ -52,18 +46,21 @@ public class JolenGroundFriction : MonoBehaviour
     private MeshRenderer groundRenderer;
     private Material groundMaterialInstance;
     private BoxCollider childFrictionTrigger;
-    private GroundFrictionMode currentMode = GroundFrictionMode.HighFriction;
-    private Color targetGroundColor;
+    private JolenFrictionMode currentMode = JolenFrictionMode.Normal;
+    private Color defaultNormalColor = Color.white;
+    private Color targetGroundColor = Color.white;
     private float intervalTimer = 0f;
     private bool uiVisible = false;
     private bool hasStartedGameplay = false;
+    private bool hasLevelOverride = false;
 
     private GameObject builtInCanvas;
     private RectTransform builtInBadgeRect;
     private TextMeshProUGUI builtInText;
 
-    public GroundFrictionMode CurrentMode => currentMode;
-    public bool IsHighFriction => currentMode == GroundFrictionMode.HighFriction;
+    public JolenFrictionMode CurrentMode => currentMode;
+    public bool IsHighFriction => currentMode == JolenFrictionMode.HighFriction;
+    public bool IsLowFriction => currentMode == JolenFrictionMode.LowFriction;
 
     private void Awake()
     {
@@ -80,7 +77,8 @@ public class JolenGroundFriction : MonoBehaviour
         if (groundRenderer != null)
         {
             groundMaterialInstance = groundRenderer.material;
-            targetGroundColor = groundMaterialInstance.color;
+            defaultNormalColor = groundMaterialInstance.color;
+            targetGroundColor = defaultNormalColor;
         }
 
         if (preserveFloorTagWithChildTrigger)
@@ -98,13 +96,16 @@ public class JolenGroundFriction : MonoBehaviour
 
     private void Start()
     {
-        if (randomizeOnStart)
+        if (!hasLevelOverride)
         {
-            RandomizeFriction();
-        }
-        else
-        {
-            ApplyFrictionMode(currentMode, true);
+            if (randomizeIfNoLevelData)
+            {
+                RandomizeFriction();
+            }
+            else
+            {
+                ApplyFrictionMode(JolenFrictionMode.Normal, true);
+            }
         }
 
         ApplyEffectiveUIVisibility();
@@ -112,7 +113,6 @@ public class JolenGroundFriction : MonoBehaviour
 
     private void Update()
     {
-        // Detect when gameplay begins (Time.timeScale becomes > 0 after leaving Level Select)
         if (!hasStartedGameplay && Time.timeScale > 0f)
         {
             hasStartedGameplay = true;
@@ -169,31 +169,71 @@ public class JolenGroundFriction : MonoBehaviour
         if (groundMaterialInstance != null) Destroy(groundMaterialInstance);
     }
 
+    public void SetupForLevel(JolenLevelData levelData)
+    {
+        hasLevelOverride = true;
+        intervalTimer = 0f;
+
+        if (levelData == null || levelData.groundFrictionMode == JolenFrictionMode.Random)
+        {
+            RandomizeFriction();
+            return;
+        }
+
+        ApplyFrictionMode(levelData.groundFrictionMode, false);
+    }
+
     public void RandomizeFriction()
     {
         intervalTimer = 0f;
-        GroundFrictionMode chosen = (Random.value < highFrictionChance)
-            ? GroundFrictionMode.HighFriction
-            : GroundFrictionMode.LowFriction;
+        JolenFrictionMode chosen = (Random.value < highFrictionChance)
+            ? JolenFrictionMode.HighFriction
+            : JolenFrictionMode.LowFriction;
 
         ApplyFrictionMode(chosen, false);
     }
 
+    public void SetNormalFriction()
+    {
+        ApplyFrictionMode(JolenFrictionMode.Normal, false);
+    }
+
     public void SetHighFriction()
     {
-        ApplyFrictionMode(GroundFrictionMode.HighFriction, false);
+        ApplyFrictionMode(JolenFrictionMode.HighFriction, false);
     }
 
     public void SetLowFriction()
     {
-        ApplyFrictionMode(GroundFrictionMode.LowFriction, false);
+        ApplyFrictionMode(JolenFrictionMode.LowFriction, false);
     }
 
-    public void ApplyFrictionMode(GroundFrictionMode mode, bool instantColor)
+    public void ApplyFrictionMode(JolenFrictionMode mode, bool instantColor)
     {
+        if (mode == JolenFrictionMode.Random)
+        {
+            RandomizeFriction();
+            return;
+        }
+
         currentMode = mode;
-        string activeTag = (mode == GroundFrictionMode.HighFriction) ? highFrictionTag : lowFrictionTag;
-        targetGroundColor = (mode == GroundFrictionMode.HighFriction) ? highFrictionColor : lowFrictionColor;
+
+        string activeTag = "Untagged";
+        if (mode == JolenFrictionMode.HighFriction)
+        {
+            activeTag = highFrictionTag;
+            targetGroundColor = highFrictionColor;
+        }
+        else if (mode == JolenFrictionMode.LowFriction)
+        {
+            activeTag = lowFrictionTag;
+            targetGroundColor = lowFrictionColor;
+        }
+        else
+        {
+            activeTag = preserveFloorTagWithChildTrigger ? "Untagged" : "Floor";
+            targetGroundColor = defaultNormalColor;
+        }
 
         if (instantColor && groundMaterialInstance != null)
         {
@@ -209,6 +249,7 @@ public class JolenGroundFriction : MonoBehaviour
             EnsureChildFrictionTrigger();
             if (childFrictionTrigger != null)
             {
+                childFrictionTrigger.enabled = (mode != JolenFrictionMode.Normal);
                 TryAssignTag(childFrictionTrigger.gameObject, activeTag);
             }
         }
@@ -244,9 +285,19 @@ public class JolenGroundFriction : MonoBehaviour
 
     private void UpdateFrictionText()
     {
-        string formatted = (currentMode == GroundFrictionMode.HighFriction)
-            ? "Ground: <color=#FF9E44>HIGH FRICTION</color>"
-            : "Ground: <color=#4CE8FF>LOW FRICTION</color>";
+        string formatted;
+        if (currentMode == JolenFrictionMode.HighFriction)
+        {
+            formatted = "Ground: <color=#FF9E44>HIGH FRICTION</color>";
+        }
+        else if (currentMode == JolenFrictionMode.LowFriction)
+        {
+            formatted = "Ground: <color=#4CE8FF>LOW FRICTION</color>";
+        }
+        else
+        {
+            formatted = "Ground: <color=#9EFF8A>NORMAL</color>";
+        }
 
         if (builtInBadgeRect != null)
         {
@@ -336,7 +387,6 @@ public class JolenGroundFriction : MonoBehaviour
         GameObject badgeObj = new GameObject("GroundFrictionBadge", typeof(RectTransform));
         badgeObj.transform.SetParent(builtInCanvas.transform, false);
 
-        // Anchored to the Upper-Left corner of the screen
         builtInBadgeRect = badgeObj.GetComponent<RectTransform>();
         builtInBadgeRect.anchorMin = new Vector2(0f, 1f);
         builtInBadgeRect.anchorMax = new Vector2(0f, 1f);
