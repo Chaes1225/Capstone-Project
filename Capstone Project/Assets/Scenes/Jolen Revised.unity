@@ -53617,12 +53617,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   forceScale: 1
+  windRightAxis: {x: 1, y: 0, z: 0}
   windPrefab: {fileID: 1224466400}
   windPrefabFollowsCamera: 1
   windPrefabAnchor: {fileID: 0}
   windPrefabOffset: {x: 0, y: 2, z: 0}
-  prefabRotationOffset: 0
+  worldPrefabRotationOffset: 0
   scaleParticlesWithStrength: 1
+  arrowPictureFacing: 0
+  screenArrowRotationOffset: 0
   useBuiltInArrow: 1
   arrowSprite: {fileID: 21300000, guid: f5ce2ac1c016e424a84224e3aa06415f, type: 3}
   arrowSize: 110
@@ -171586,6 +171589,7 @@ MonoBehaviour:
   roundScoreSummaryText: {fileID: 0}
   clearTimeText: {fileID: 94762770}
   nextLevelButton: {fileID: 1873832611}
+  useTimeLimit: 0
   timePowerUpPrefab: {fileID: 948643815884645221, guid: a413a8f073db4eb49a388a329ea2b121, type: 3}
   powerUpHoverHeight: 1
   levelButtons:

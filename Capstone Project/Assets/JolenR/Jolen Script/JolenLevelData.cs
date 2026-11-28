@@ -7,6 +7,13 @@ public enum JolenWeightClass
 }
 
 // Shared tuning for the two weight classes (used by the shooter AND the target jolens)
+public enum JolenWindSide
+{
+    Random,   // each round the wind blows left or right at random
+    Left,
+    Right
+}
+
 public static class JolenWeightSettings
 {
     public const float HeavyMassMultiplier = 2.5f;     // more momentum, harder knockback, resists being pushed
@@ -55,23 +62,27 @@ public class JolenLevelData : ScriptableObject
     [Header("Obstacle Rules")]
     public bool showObstacles = false;        // True sa Level 2+
     public bool enableMovingObstacles = false; // True lang sa Level 3-5!
+    [Tooltip("Only used when 'Use Time Limit' is ticked on the GameManager. By default there is no time limit")]
     public float timeLimitSeconds = 15f;
 
     [Header("Wind")]
     [Tooltip("0 = no wind. Around 1 is light, 3 is strong")]
     public float windStrength = 0f;
-    public bool randomizeWindDirection = true;
-    [Tooltip("Used when randomize is off. 0 = pushes toward +Z, 90 = toward +X")]
-    public float fixedWindAngle = 0f;
+    [Tooltip("The wind only blows to the left or to the right of the field")]
+    public JolenWindSide windSide = JolenWindSide.Random;
 
     [Header("Player Jolens")]
     [Tooltip("How many jolens you start the round with")]
     public int startingJolens = 2;
+    [Tooltip("How many of the starting jolens are Heavy. The rest are Light. With 2 jolens and 1 heavy you get one light and one heavy")]
+    public int startingHeavyJolens = 1;
     [Tooltip("A shot that knocks nothing out of the circle (or leaves the arena) costs you that jolen. Level 1 never loses jolens")]
     public bool loseJolenOnMiss = true;
 
     [Header("Legacy (no longer used)")]
     public float minDistanceBetweenTargets = 5.5f;
+    public bool randomizeWindDirection = true;
+    public float fixedWindAngle = 0f;
     public float minDistanceFromShooter = 6f;
     public bool missAddsWeight = true;
 }

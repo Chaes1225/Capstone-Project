@@ -41,6 +41,8 @@ public class JolenGameManager : MonoBehaviour
     [SerializeField] private Button nextLevelButton;
 
     [Header("Countdown Timer Settings")]
+    [Tooltip("OFF = no time limit: you only lose when you run out of jolens. ON = the old countdown (time-bonus power-ups come back too)")]
+    [SerializeField] private bool useTimeLimit = false;
     private float levelTimeLimit = 15f;
     private float currentCountdownTimer = 15f;
     private bool isTimerRunning = false;
@@ -306,9 +308,10 @@ public class JolenGameManager : MonoBehaviour
         }
         else
         {
-            isTimerRunning = true;
-            if (timerText != null) timerText.gameObject.SetActive(true);
-            powerUpSpawnRoutine = StartCoroutine(PowerUpSpawnLoop());
+            // No time limit: the round is only lost when you run out of jolens
+            isTimerRunning = useTimeLimit;
+            if (timerText != null) timerText.gameObject.SetActive(useTimeLimit);
+            if (useTimeLimit) powerUpSpawnRoutine = StartCoroutine(PowerUpSpawnLoop());
         }
 
         if (playerShoot != null) playerShoot.ResetToOrigin();
@@ -541,8 +544,20 @@ public class JolenGameManager : MonoBehaviour
         if (roundScoreSummaryText != null) roundScoreSummaryText.text = $"Total Score: {currentScore}";
         if (clearTimeText != null)
         {
-            float timeUsed = levelTimeLimit - currentCountdownTimer;
-            clearTimeText.text = (currentLevel == 1) ? "Tutorial Completed!" : $"Time Used: {timeUsed:F1}s";
+            if (currentLevel == 1)
+            {
+                clearTimeText.text = "Tutorial Completed!";
+            }
+            else if (useTimeLimit)
+            {
+                float timeUsed = levelTimeLimit - currentCountdownTimer;
+                clearTimeText.text = $"Time Used: {timeUsed:F1}s";
+            }
+            else
+            {
+                int jolensLeft = (playerShoot != null) ? playerShoot.JolensLeft : 0;
+                clearTimeText.text = $"Jolens Left: {jolensLeft}";
+            }
         }
 
         Cursor.lockState = CursorLockMode.None;
@@ -573,7 +588,7 @@ public class JolenGameManager : MonoBehaviour
 
     private void UpdateTimerUI()
     {
-        if (timerText != null && currentLevel > 1)
+        if (timerText != null && currentLevel > 1 && useTimeLimit)
         {
             int seconds = Mathf.CeilToInt(currentCountdownTimer);
             if (seconds <= 5)

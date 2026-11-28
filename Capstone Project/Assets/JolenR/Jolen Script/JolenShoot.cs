@@ -105,6 +105,8 @@ public class Shoot : MonoBehaviour
     [SerializeField] private float scrollThreshold = 0.1f;
     [Tooltip("How many jolens you start a round with (a level can override this)")]
     [SerializeField] private int startingJolenCount = 2;
+    [Tooltip("How many of the starting jolens are Heavy (the rest are Light). A level can override this")]
+    [SerializeField] private int startingHeavyCount = 1;
     [Tooltip("After each shot, your next jolen goes back to the start line")]
     [SerializeField] private bool returnToStartAfterShot = true;
 
@@ -178,6 +180,8 @@ public class Shoot : MonoBehaviour
     private Image powerFillImage;
     private Color currentPowerColor = Color.green;
 
+    public int JolensLeft => (inventory != null) ? inventory.Count : 0;
+
     public bool IsUsingKnockedOutJolen
     {
         get
@@ -198,7 +202,11 @@ public class Shoot : MonoBehaviour
         baseColor = normalColor;
 
         if (inventory == null) inventory = FindFirstObjectByType<JolenInventory>();
-        if (inventory != null) inventory.ResetInventory(startingJolenCount, JolenWeightClass.Normal, normalColor);
+        if (inventory != null)
+        {
+            inventory.ResetInventory(startingJolenCount, startingHeavyCount, normalColor);
+            if (inventory.Equipped != null) weightClass = inventory.Equipped.weight;
+        }
 
         if (powerBarSlider != null)
         {
@@ -964,6 +972,11 @@ public class Shoot : MonoBehaviour
         startingJolenCount = Mathf.Max(1, count);
     }
 
+    public void SetStartingHeavyCount(int count)
+    {
+        startingHeavyCount = Mathf.Max(0, count);
+    }
+
     public void IncreaseWeightPenalty()
     {
         if (currentPenaltyLevel < maxPenaltyLevel)
@@ -1000,7 +1013,7 @@ public class Shoot : MonoBehaviour
 
         string classLabel = (weightClass == JolenWeightClass.Heavy)
             ? "<color=#FF8844>HEAVY</color>"
-            : "<color=green>NORMAL</color>";
+            : "<color=green>LIGHT</color>";
 
         string weightLine = $"Jolen: {classLabel} | Weight: {massMultiplier:0.#}x";
         if (currentPenaltyLevel > 0)
@@ -1294,9 +1307,10 @@ public class Shoot : MonoBehaviour
         knockedOutThisTurn = false;
         currentPenaltyLevel = 0;
 
-        if (inventory != null) inventory.ResetInventory(startingJolenCount, JolenWeightClass.Normal, normalColor);
+        if (inventory != null) inventory.ResetInventory(startingJolenCount, startingHeavyCount, normalColor);
 
-        SetJolenIdentity(JolenWeightClass.Normal, normalColor);
+        JolenItem firstJolen = (inventory != null) ? inventory.Equipped : null;
+        SetJolenIdentity(firstJolen != null ? firstJolen.weight : JolenWeightClass.Normal, normalColor);
         ResetSurfaceFriction();
         ResetBallMotionAt(targetPos);
 

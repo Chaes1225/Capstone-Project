@@ -172,7 +172,7 @@ public class TargetSpawner : MonoBehaviour
         {
             if (currentData != null)
             {
-                JolenWind.Instance.SetupForLevel(currentData.windStrength, currentData.randomizeWindDirection, currentData.fixedWindAngle);
+                JolenWind.Instance.SetupForLevel(currentData.windStrength, currentData.windSide);
             }
             else
             {
@@ -185,6 +185,7 @@ public class TargetSpawner : MonoBehaviour
         float spacing = (currentData != null) ? currentData.clusterSpacing : 1.2f;
         int heavyCount = (currentData != null) ? Mathf.Clamp(currentData.heavyTargetCount, 0, count) : 0;
         int startingJolens = (currentData != null) ? Mathf.Max(1, currentData.startingJolens) : 2;
+        int startingHeavy = (currentData != null) ? Mathf.Max(0, currentData.startingHeavyJolens) : 1;
 
         // Tells you exactly which settings this level is really using
         if (currentData == null)
@@ -195,7 +196,7 @@ public class TargetSpawner : MonoBehaviour
         else
         {
             Debug.Log($"TargetSpawner: Level {levelIndex} uses '{currentData.name}' (Level Number {currentData.levelNumber}): " +
-                      $"{count} targets, {heavyCount} heavy, circle radius {circleRadius}, {startingJolens} starting jolens, wind {currentData.windStrength}");
+                      $"{count} targets, {heavyCount} heavy, circle radius {circleRadius}, {startingJolens} starting jolens ({startingHeavy} heavy), wind {currentData.windStrength}");
 
             if (currentData.levelNumber != levelIndex)
             {
@@ -210,6 +211,7 @@ public class TargetSpawner : MonoBehaviour
         if (playerShooter != null)
         {
             playerShooter.SetStartingJolenCount(startingJolens);
+            playerShooter.SetStartingHeavyCount(startingHeavy);
             playerShooter.ResetToFloorPoint(shooterFloor);
         }
 

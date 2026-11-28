@@ -6,77 +6,62 @@ public class JolenWind : MonoBehaviour
 {
     public static JolenWind Instance { get; private set; }
 
-    public enum ArrowCorner { Center, TopLeft, TopCenter, TopRight, BottomLeft, BottomRight }
+    [Header("Built-In Wind Arrow HUD")]
+    [SerializeField] private bool useBuiltInUI = true;
+    [SerializeField] private Vector2 hudAnchoredPosition = new Vector2(0f, -115f);
+    [SerializeField] private Vector2 arrowSize = new Vector2(96f, 48f);
+    [Tooltip("Optional custom arrow sprite drawn pointing RIGHT at 0 degrees. Leave empty to auto-generate one.")]
+    [SerializeField] private Sprite customArrowSprite;
+    [SerializeField] private float spriteAngleOffset = 0f;
 
-    [Header("Wind Force")]
-    [Tooltip("Multiplies the level's wind strength into a real push on your shot jolen")]
-    [SerializeField] private float forceScale = 1f;
+    [Header("3D World Wind Arrow (Optional / Anchor)")]
+    [Tooltip("Optional 3D arrow in the scene that rotates to point where the wind comes from")]
+    [SerializeField] private Transform worldWindArrow;
+    [Tooltip("If no World Wind Arrow is assigned, auto-creates a 3D arrow at the SetWindAnchor position")]
+    [SerializeField] private bool createWorldArrowAtAnchor = true;
+    [SerializeField] private float worldArrowHeightOffset = 0.25f;
+    [SerializeField] private float worldArrowScale = 1.0f;
 
-    [Header("Your Wind Prefab")]
-    [Tooltip("Your own wind prefab. A particle / 3D prefab is placed in the world and turned to face the wind. A UI prefab (has a RectTransform) is shown on screen and rotated like an arrow")]
-    [SerializeField] private GameObject windPrefab;
-    [Tooltip("World prefab only: ON = it stays around the camera so you always see it")]
-    [SerializeField] private bool windPrefabFollowsCamera = true;
-    [Tooltip("World prefab only: used when it does not follow the camera. Empty = the center of the circle")]
-    [SerializeField] private Transform windPrefabAnchor;
-    [Tooltip("World prefab only: offset from the camera / anchor")]
-    [SerializeField] private Vector3 windPrefabOffset = new Vector3(0f, 2f, 0f);
-    [Tooltip("Fixes a prefab that faces the wrong way. Rotates it around the vertical axis (degrees). UI prefabs: rotates the arrow")]
-    [SerializeField] private float prefabRotationOffset = 0f;
-    [Tooltip("World prefab only: stronger wind = more particles")]
-    [SerializeField] private bool scaleParticlesWithStrength = true;
+    [Header("Wind Colors & Motion")]
+    [SerializeField] private Color calmColor = new Color(0.8f, 0.8f, 0.8f, 0.45f);
+    [SerializeField] private Color lightWindColor = new Color(0.35f, 0.85f, 1f, 1f);
+    [SerializeField] private Color strongWindColor = new Color(1f, 0.45f, 0.2f, 1f);
+    [SerializeField] private float strongWindReference = 3.0f;
+    [SerializeField] private float swayAmplitude = 6f;
+    [SerializeField] private float swaySpeed = 4f;
 
-    [Header("Screen Arrow (flat arrow on the HUD)")]
-    [Tooltip("ON = draws an arrow on the screen that points the way the wind pushes, as seen from your camera")]
-    [SerializeField] private bool useBuiltInArrow = true;
-    [Tooltip("Optional. Your own arrow picture that points UP. Leave empty to use the generated arrow")]
-    [SerializeField] private Sprite arrowSprite;
-    [SerializeField] private float arrowSize = 110f;
-    [SerializeField] private ArrowCorner arrowCorner = ArrowCorner.Center;
-    [Tooltip("Distance from the screen edge (X = sideways, Y = from top/bottom)")]
-    [SerializeField] private Vector2 screenMargin = new Vector2(40f, 40f);
-    [SerializeField] private Color lightWindColor = new Color(0.6f, 1f, 0.6f);
-    [SerializeField] private Color strongWindColor = new Color(1f, 0.35f, 0.2f);
-    [Tooltip("Wind strength that counts as the strongest (full red, biggest arrow)")]
-    [SerializeField] private float strongWindStrength = 5f;
-    [Tooltip("ON = stronger wind draws a bigger arrow")]
-    [SerializeField] private bool scaleArrowWithStrength = true;
-    [SerializeField] private bool showLabel = true;
-    [SerializeField] private int labelFontSize = 26;
+    [Header("Optional Custom UI References")]
+    [SerializeField] private RectTransform customArrowRect;
+    [SerializeField] private TextMeshProUGUI customWindLabel;
+    [SerializeField] private Camera referenceCamera;
 
-    [Header("Custom Wind HUD (optional, use instead of the built-in screen arrow)")]
-    [Tooltip("Parent object of your own wind HUD. Hidden when there is no wind")]
-    [SerializeField] private GameObject windHudRoot;
-    [Tooltip("Your own arrow image that points up by default. It rotates to show where the wind pushes relative to your view")]
-    [SerializeField] private RectTransform windArrow;
-    [SerializeField] private TextMeshProUGUI windText;
-    [SerializeField] private Camera viewCamera;
-
-    private Vector3 windDirection = Vector3.forward;
-    private float windStrength = 0f;
+    private Vector3 windBlowDirection = Vector3.zero;
+    private float currentStrength = 0f;
+    private bool isActive = false;
     private bool uiVisible = true;
 
-    // World wind prefab
-    private GameObject windInstance;
-    private ParticleSystem[] windSystems;
-    private float[] windBaseRates;
-    private Vector3 windAnchorPoint;
-    private bool hasWindAnchorPoint = false;
+    private bool hasWindAnchor = false;
+    private Vector3 windAnchorPosition = Vector3.zero;
+    private float windAnchorRadiusOffset = 0f;
+    private Transform windAnchorTransform;
 
-    // Screen HUD
     private GameObject builtInCanvas;
-    private RectTransform hudRoot;
+    private RectTransform builtInArrowRect;
     private Image builtInArrowImage;
-    private RectTransform uiPrefabArrow;
     private TextMeshProUGUI builtInLabel;
     private Texture2D generatedTexture;
     private Sprite generatedSprite;
+    private Material generatedWorldArrowMat;
+    private bool spawnedWorldArrowInternally = false;
 
-    public bool IsActive => windStrength > 0.01f;
-    public float Strength => windStrength;
-    public Vector3 Direction => windDirection;
+    public bool IsActive => isActive && currentStrength > 0.001f;
+    public float CurrentStrength => currentStrength;
 
-    private bool PrefabIsUI => windPrefab != null && windPrefab.GetComponent<RectTransform>() != null;
+    // Direction the wind pushes the jolen
+    public Vector3 WindBlowDirection => IsActive ? windBlowDirection : Vector3.zero;
+
+    // Direction where the wind is coming FROM (opposite of blow direction)
+    public Vector3 WindSourceDirection => IsActive ? -windBlowDirection : Vector3.zero;
 
     private void Awake()
     {
@@ -85,361 +70,455 @@ public class JolenWind : MonoBehaviour
             Destroy(gameObject);
             return;
         }
+
         Instance = this;
 
-        EnsureWorldPrefab();
-        EnsureHud();
-        ApplyVisibility();
+        if (referenceCamera == null)
+        {
+            referenceCamera = Camera.main;
+        }
+
+        if (useBuiltInUI)
+        {
+            EnsureBuiltInUI();
+        }
+
+        RefreshVisuals();
     }
 
     private void OnDestroy()
     {
-        if (Instance == this) Instance = null;
-
-        if (windInstance != null) Destroy(windInstance);
         if (builtInCanvas != null) Destroy(builtInCanvas);
         if (generatedSprite != null) Destroy(generatedSprite);
         if (generatedTexture != null) Destroy(generatedTexture);
-    }
-
-    public void SetupForLevel(float strength, bool randomDirection, float fixedAngleDegrees)
-    {
-        windStrength = Mathf.Max(0f, strength);
-
-        float angle = randomDirection ? Random.Range(0f, 360f) : fixedAngleDegrees;
-        windDirection = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
-
-        ApplyParticleIntensity();
-        ApplyVisibility();
-        UpdateHud();
-        UpdateWorldPrefab();
-    }
-
-    public void Clear()
-    {
-        windStrength = 0f;
-        ApplyVisibility();
-    }
-
-    // The spawner tells the wind where the center of the circle is
-    public void SetWindAnchor(Vector3 floorPoint)
-    {
-        windAnchorPoint = floorPoint;
-        hasWindAnchorPoint = true;
-
-        ApplyVisibility();
-        UpdateWorldPrefab();
-    }
-
-    // The GameManager hides the wind visuals in menus and on the win / game over screens
-    public void SetUIVisible(bool visible)
-    {
-        uiVisible = visible;
-        ApplyVisibility();
-    }
-
-    // Horizontal push applied to the jolen you shoot (as a Force, so Heavy jolens resist it more)
-    public Vector3 GetWindForce()
-    {
-        return IsActive ? windDirection * (windStrength * forceScale) : Vector3.zero;
+        if (generatedWorldArrowMat != null) Destroy(generatedWorldArrowMat);
+        if (spawnedWorldArrowInternally && worldWindArrow != null) Destroy(worldWindArrow.gameObject);
     }
 
     private void LateUpdate()
     {
-        if (!IsActive || !uiVisible) return;
+        if (!uiVisible) return;
 
-        UpdateWorldPrefab();
-        UpdateHud();
-    }
-
-    private void ApplyVisibility()
-    {
-        bool show = uiVisible && IsActive;
-
-        if (builtInCanvas != null) builtInCanvas.SetActive(show);
-        if (windHudRoot != null) windHudRoot.SetActive(IsActive);
-
-        if (windInstance != null)
+        if (referenceCamera == null)
         {
-            bool hasPosition = windPrefabFollowsCamera || windPrefabAnchor != null || hasWindAnchorPoint;
-            windInstance.SetActive(show && hasPosition);
+            referenceCamera = Camera.main;
         }
+
+        UpdateArrowOrientation();
     }
 
     // ---------------------------------------------------------------
-    //  YOUR WIND PREFAB (particles / 3D): placed in the world, facing the wind
+    //  LEVEL & ANCHOR SETUP (called by TargetSpawner / GameManager)
     // ---------------------------------------------------------------
-    private void EnsureWorldPrefab()
+    public void SetupForLevel(JolenLevelData levelData)
     {
-        if (windPrefab == null || PrefabIsUI || windInstance != null) return;
-
-        windInstance = Instantiate(windPrefab);
-        windInstance.name = "WindEffect";
-
-        windSystems = windInstance.GetComponentsInChildren<ParticleSystem>(true);
-        windBaseRates = new float[windSystems.Length];
-        for (int i = 0; i < windSystems.Length; i++)
-        {
-            windBaseRates[i] = windSystems[i].emission.rateOverTimeMultiplier;
-        }
-
-        windInstance.SetActive(false);
+        SetWind(levelData);
     }
 
-    private void ApplyParticleIntensity()
+    public void SetupForLevel(float strength, JolenWindSide side)
     {
-        if (windSystems == null || !scaleParticlesWithStrength) return;
-
-        float strength01 = Mathf.Clamp01(windStrength / Mathf.Max(0.01f, strongWindStrength));
-        float factor = Mathf.Lerp(0.5f, 1.5f, strength01);
-
-        for (int i = 0; i < windSystems.Length; i++)
-        {
-            if (windSystems[i] == null) continue;
-
-            ParticleSystem.EmissionModule emission = windSystems[i].emission;
-            emission.rateOverTimeMultiplier = windBaseRates[i] * factor;
-        }
+        SetWind(strength, side);
     }
 
-    private void UpdateWorldPrefab()
+    public void SetupForLevel(float strength, Vector3 blowDirection)
     {
-        if (windInstance == null || !windInstance.activeSelf) return;
+        SetWindVector(blowDirection, strength);
+    }
 
-        Vector3 basePoint;
+    public void SetWindAnchor(Vector3 anchorWorldPosition)
+    {
+        windAnchorTransform = null;
+        windAnchorPosition = anchorWorldPosition;
+        windAnchorRadiusOffset = 0f;
+        hasWindAnchor = true;
 
-        if (windPrefabFollowsCamera)
+        EnsureWorldArrowIfNeeded();
+        UpdateWorldArrowTransform();
+    }
+
+    public void SetWindAnchor(Vector3 anchorWorldPosition, float radiusOffset)
+    {
+        windAnchorTransform = null;
+        windAnchorPosition = anchorWorldPosition;
+        windAnchorRadiusOffset = Mathf.Max(0f, radiusOffset);
+        hasWindAnchor = true;
+
+        EnsureWorldArrowIfNeeded();
+        UpdateWorldArrowTransform();
+    }
+
+    public void SetWindAnchor(Transform anchor)
+    {
+        windAnchorTransform = anchor;
+        windAnchorPosition = (anchor != null) ? anchor.position : Vector3.zero;
+        windAnchorRadiusOffset = 0f;
+        hasWindAnchor = (anchor != null);
+
+        EnsureWorldArrowIfNeeded();
+        UpdateWorldArrowTransform();
+    }
+
+    // ---------------------------------------------------------------
+    //  WIND CONFIGURATION
+    // ---------------------------------------------------------------
+    public void SetWind(JolenLevelData levelData)
+    {
+        if (levelData == null)
         {
-            Camera cam = (viewCamera != null) ? viewCamera : Camera.main;
-            basePoint = (cam != null) ? cam.transform.position : transform.position;
+            Clear();
+            return;
+        }
+
+        SetWind(levelData.windStrength, levelData.windSide);
+    }
+
+    public void SetupWind(JolenLevelData levelData) => SetWind(levelData);
+    public void SetupWind(float strength, JolenWindSide side) => SetWind(strength, side);
+
+    public void SetWind(float strength, JolenWindSide side)
+    {
+        currentStrength = Mathf.Max(0f, strength);
+
+        if (currentStrength <= 0.001f)
+        {
+            windBlowDirection = Vector3.zero;
+            isActive = false;
+            RefreshVisuals();
+            return;
+        }
+
+        JolenWindSide resolvedSide = side;
+        if (resolvedSide == JolenWindSide.Random)
+        {
+            resolvedSide = (Random.value < 0.5f) ? JolenWindSide.Left : JolenWindSide.Right;
+        }
+
+        // JolenWindSide defines where the wind blows; source is the opposite side
+        windBlowDirection = (resolvedSide == JolenWindSide.Left) ? Vector3.left : Vector3.right;
+        isActive = true;
+
+        RefreshVisuals();
+    }
+
+    public void SetWindVector(Vector3 blowDirection, float strength)
+    {
+        currentStrength = Mathf.Max(0f, strength);
+        blowDirection.y = 0f;
+
+        if (currentStrength <= 0.001f || blowDirection.sqrMagnitude < 0.0001f)
+        {
+            windBlowDirection = Vector3.zero;
+            isActive = false;
         }
         else
         {
-            basePoint = (windPrefabAnchor != null) ? windPrefabAnchor.position : windAnchorPoint;
+            windBlowDirection = blowDirection.normalized;
+            isActive = true;
         }
 
-        // The prefab's forward (+Z) points the way the wind blows
-        Quaternion rotation = Quaternion.LookRotation(windDirection, Vector3.up) * Quaternion.Euler(0f, prefabRotationOffset, 0f);
-        windInstance.transform.SetPositionAndRotation(basePoint + windPrefabOffset, rotation);
+        RefreshVisuals();
+    }
+
+    public Vector3 GetWindForce()
+    {
+        return IsActive ? windBlowDirection * currentStrength : Vector3.zero;
+    }
+
+    public void Clear()
+    {
+        currentStrength = 0f;
+        windBlowDirection = Vector3.zero;
+        isActive = false;
+        RefreshVisuals();
+    }
+
+    public void SetUIVisible(bool visible)
+    {
+        uiVisible = visible;
+        if (builtInCanvas != null)
+        {
+            builtInCanvas.SetActive(visible);
+        }
+        if (customArrowRect != null)
+        {
+            customArrowRect.gameObject.SetActive(visible && IsActive);
+        }
+        if (customWindLabel != null)
+        {
+            customWindLabel.gameObject.SetActive(visible);
+        }
+        if (worldWindArrow != null)
+        {
+            worldWindArrow.gameObject.SetActive(visible && IsActive);
+        }
     }
 
     // ---------------------------------------------------------------
-    //  SCREEN HUD
+    //  VISUALS & ORIENTATION (points toward where wind comes from)
     // ---------------------------------------------------------------
-    private RectTransform ActiveArrow
+    private void RefreshVisuals()
     {
-        get
-        {
-            if (windArrow != null) return windArrow;
-            if (uiPrefabArrow != null) return uiPrefabArrow;
-            return (builtInArrowImage != null) ? builtInArrowImage.rectTransform : null;
-        }
-    }
+        float t = Mathf.Clamp01(currentStrength / Mathf.Max(0.1f, strongWindReference));
+        Color activeColor = IsActive ? Color.Lerp(lightWindColor, strongWindColor, t) : calmColor;
 
-    // Angle between where the camera looks and where the wind blows (positive = wind pushes to the right)
-    private float GetWindAngleFromCamera(Camera cam)
-    {
-        Vector3 forward = cam.transform.forward;
-        forward.y = 0f;
+        string statusText = GetWindOriginDescription();
 
-        // Looking (almost) straight down, e.g. the map overview: use the top of the screen as "forward"
-        if (forward.sqrMagnitude < 0.04f)
-        {
-            forward = cam.transform.up;
-            forward.y = 0f;
-        }
-
-        if (forward.sqrMagnitude < 0.0001f) return 0f;
-
-        return Vector3.SignedAngle(forward.normalized, windDirection, Vector3.up);
-    }
-
-    private void UpdateHud()
-    {
-        string strengthLabel = windStrength < 1.5f ? "Light" : (windStrength < 3.5f ? "Moderate" : "Strong");
-        string text = IsActive ? $"Wind: {strengthLabel} ({windStrength:F1})" : "Wind: Calm";
-
-        if (windText != null) windText.text = text;
-        if (builtInLabel != null) builtInLabel.text = text;
-
-        RectTransform arrow = ActiveArrow;
-        if (arrow == null) return;
-
-        float strength01 = Mathf.Clamp01(windStrength / Mathf.Max(0.01f, strongWindStrength));
-
-        Camera cam = (viewCamera != null) ? viewCamera : Camera.main;
-        if (cam != null)
-        {
-            float angle = GetWindAngleFromCamera(cam);
-            arrow.localEulerAngles = new Vector3(0f, 0f, -angle + prefabRotationOffset);
-        }
-
-        // Built-in arrow only: color and size follow the strength
         if (builtInArrowImage != null)
         {
-            builtInArrowImage.color = Color.Lerp(lightWindColor, strongWindColor, strength01);
+            builtInArrowImage.gameObject.SetActive(IsActive);
+            builtInArrowImage.color = activeColor;
+        }
 
-            float scale = scaleArrowWithStrength ? Mathf.Lerp(0.7f, 1.2f, strength01) : 1f;
-            arrow.localScale = Vector3.one * scale;
+        if (builtInLabel != null)
+        {
+            builtInLabel.text = statusText;
+            builtInLabel.color = IsActive ? Color.white : calmColor;
+        }
+
+        if (customArrowRect != null)
+        {
+            customArrowRect.gameObject.SetActive(uiVisible && IsActive);
+            if (customArrowRect.TryGetComponent<Image>(out var img))
+            {
+                img.color = activeColor;
+            }
+        }
+
+        if (customWindLabel != null)
+        {
+            customWindLabel.text = statusText;
+        }
+
+        if (generatedWorldArrowMat != null)
+        {
+            generatedWorldArrowMat.color = activeColor;
+        }
+
+        if (worldWindArrow != null)
+        {
+            worldWindArrow.gameObject.SetActive(uiVisible && IsActive);
+        }
+
+        UpdateArrowOrientation();
+    }
+
+    private void UpdateArrowOrientation()
+    {
+        if (!IsActive) return;
+
+        UpdateWorldArrowTransform();
+
+        Vector3 sourceDir = WindSourceDirection;
+        float screenAngle = 0f;
+
+        if (referenceCamera != null)
+        {
+            Vector3 camRight = referenceCamera.transform.right;
+            camRight.y = 0f;
+            camRight.Normalize();
+
+            Vector3 camForward = referenceCamera.transform.forward;
+            camForward.y = 0f;
+            camForward.Normalize();
+
+            float x = Vector3.Dot(sourceDir, camRight);
+            float y = Vector3.Dot(sourceDir, camForward);
+            screenAngle = Mathf.Atan2(y, x) * Mathf.Rad2Deg;
+        }
+        else
+        {
+            screenAngle = Mathf.Atan2(sourceDir.z, sourceDir.x) * Mathf.Rad2Deg;
+        }
+
+        float sway = Mathf.Sin(Time.time * swaySpeed) * swayAmplitude;
+        Quaternion uiRotation = Quaternion.Euler(0f, 0f, screenAngle + spriteAngleOffset + sway);
+
+        if (builtInArrowRect != null)
+        {
+            builtInArrowRect.localRotation = uiRotation;
+        }
+
+        if (customArrowRect != null)
+        {
+            customArrowRect.localRotation = uiRotation;
         }
     }
 
-    private void EnsureHud()
+    private void UpdateWorldArrowTransform()
+    {
+        if (worldWindArrow == null) return;
+
+        Vector3 sourceDir = IsActive ? WindSourceDirection : Vector3.forward;
+
+        if (hasWindAnchor)
+        {
+            Vector3 basePos = (windAnchorTransform != null) ? windAnchorTransform.position : windAnchorPosition;
+            Vector3 offsetPos = basePos + (sourceDir * windAnchorRadiusOffset) + (Vector3.up * worldArrowHeightOffset);
+            worldWindArrow.position = offsetPos;
+        }
+
+        if (sourceDir.sqrMagnitude > 0.001f)
+        {
+            worldWindArrow.rotation = Quaternion.LookRotation(sourceDir, Vector3.up);
+        }
+    }
+
+    private void EnsureWorldArrowIfNeeded()
+    {
+        if (worldWindArrow != null || !createWorldArrowAtAnchor) return;
+
+        GameObject root = new GameObject("WorldWindSourceArrow");
+        root.transform.SetParent(transform, false);
+        root.transform.localScale = Vector3.one * worldArrowScale;
+
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        generatedWorldArrowMat = new Material(shader);
+        generatedWorldArrowMat.color = lightWindColor;
+
+        // Shaft oriented along +Z
+        GameObject shaft = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        shaft.name = "ArrowShaft";
+        shaft.transform.SetParent(root.transform, false);
+        shaft.transform.localPosition = new Vector3(0f, 0f, -0.25f);
+        shaft.transform.localScale = new Vector3(0.16f, 0.06f, 0.7f);
+        if (shaft.TryGetComponent<Collider>(out var shaftCol)) Destroy(shaftCol);
+        if (shaft.TryGetComponent<Renderer>(out var shaftRend)) shaftRend.sharedMaterial = generatedWorldArrowMat;
+
+        // Arrowhead tip pointing toward +Z (where wind comes from)
+        GameObject head = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        head.name = "ArrowHead";
+        head.transform.SetParent(root.transform, false);
+        head.transform.localPosition = new Vector3(0f, 0f, 0.22f);
+        head.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+        head.transform.localScale = new Vector3(0.36f, 0.06f, 0.36f);
+        if (head.TryGetComponent<Collider>(out var headCol)) Destroy(headCol);
+        if (head.TryGetComponent<Renderer>(out var headRend)) headRend.sharedMaterial = generatedWorldArrowMat;
+
+        worldWindArrow = root.transform;
+        spawnedWorldArrowInternally = true;
+        worldWindArrow.gameObject.SetActive(uiVisible && IsActive);
+    }
+
+    private string GetWindOriginDescription()
+    {
+        if (!IsActive) return "Wind: Calm";
+
+        Vector3 sourceDir = WindSourceDirection;
+        string originSide;
+
+        if (Mathf.Abs(sourceDir.x) >= Mathf.Abs(sourceDir.z))
+        {
+            originSide = (sourceDir.x < 0f) ? "Left" : "Right";
+        }
+        else
+        {
+            originSide = (sourceDir.z > 0f) ? "Front" : "Back";
+        }
+
+        return $"Wind from {originSide} ({currentStrength:0.0})";
+    }
+
+    private void EnsureBuiltInUI()
     {
         if (builtInCanvas != null) return;
-        if (windArrow != null) return; // you use your own HUD
-
-        bool wantUiPrefab = PrefabIsUI;
-        if (!useBuiltInArrow && !wantUiPrefab) return;
 
         builtInCanvas = new GameObject("JolenWindCanvas");
         builtInCanvas.transform.SetParent(transform, false);
 
         Canvas canvas = builtInCanvas.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 15;
+        canvas.sortingOrder = 21;
 
         CanvasScaler scaler = builtInCanvas.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
 
-        float labelHeight = showLabel ? labelFontSize * 1.6f : 0f;
+        GameObject container = new GameObject("WindIndicator", typeof(RectTransform));
+        container.transform.SetParent(builtInCanvas.transform, false);
 
-        GameObject rootObj = new GameObject("WindHud", typeof(RectTransform));
-        rootObj.transform.SetParent(builtInCanvas.transform, false);
+        RectTransform containerRt = container.GetComponent<RectTransform>();
+        containerRt.anchorMin = new Vector2(0.5f, 1f);
+        containerRt.anchorMax = new Vector2(0.5f, 1f);
+        containerRt.pivot = new Vector2(0.5f, 1f);
+        containerRt.anchoredPosition = hudAnchoredPosition;
+        containerRt.sizeDelta = new Vector2(280f, 95f);
 
-        hudRoot = rootObj.GetComponent<RectTransform>();
-        Vector2 anchor;
-        Vector2 position;
+        GameObject labelObj = new GameObject("WindLabel", typeof(RectTransform));
+        labelObj.transform.SetParent(container.transform, false);
 
-        switch (arrowCorner)
-        {
-            case ArrowCorner.TopLeft:
-                anchor = new Vector2(0f, 1f);
-                position = new Vector2(screenMargin.x, -screenMargin.y);
-                break;
-            case ArrowCorner.TopCenter:
-                anchor = new Vector2(0.5f, 1f);
-                position = new Vector2(0f, -screenMargin.y);
-                break;
-            case ArrowCorner.TopRight:
-                anchor = new Vector2(1f, 1f);
-                position = new Vector2(-screenMargin.x, -screenMargin.y);
-                break;
-            case ArrowCorner.BottomLeft:
-                anchor = new Vector2(0f, 0f);
-                position = new Vector2(screenMargin.x, screenMargin.y);
-                break;
-            case ArrowCorner.BottomRight:
-                anchor = new Vector2(1f, 0f);
-                position = new Vector2(-screenMargin.x, screenMargin.y);
-                break;
-            default: // Center of the screen
-                anchor = new Vector2(0.5f, 0.5f);
-                position = Vector2.zero;
-                break;
-        }
+        RectTransform labelRt = labelObj.GetComponent<RectTransform>();
+        labelRt.anchorMin = new Vector2(0.5f, 1f);
+        labelRt.anchorMax = new Vector2(0.5f, 1f);
+        labelRt.pivot = new Vector2(0.5f, 1f);
+        labelRt.anchoredPosition = Vector2.zero;
+        labelRt.sizeDelta = new Vector2(280f, 34f);
 
-        hudRoot.anchorMin = anchor;
-        hudRoot.anchorMax = anchor;
-        hudRoot.pivot = anchor;
-        hudRoot.anchoredPosition = position;
-        hudRoot.sizeDelta = new Vector2(Mathf.Max(arrowSize * 1.3f, 260f), arrowSize * 1.25f + labelHeight);
+        builtInLabel = labelObj.AddComponent<TextMeshProUGUI>();
+        builtInLabel.fontSize = 22;
+        builtInLabel.fontStyle = FontStyles.Bold;
+        builtInLabel.alignment = TextAlignmentOptions.Center;
+        builtInLabel.color = Color.white;
+        builtInLabel.raycastTarget = false;
 
-        if (wantUiPrefab)
-        {
-            // Your own UI prefab acts as the arrow: it is rotated to face the wind
-            GameObject instance = Instantiate(windPrefab, hudRoot);
-            instance.name = "WindPrefabArrow";
+        GameObject arrowObj = new GameObject("WindSourceArrow", typeof(RectTransform), typeof(Image));
+        arrowObj.transform.SetParent(container.transform, false);
 
-            uiPrefabArrow = instance.GetComponent<RectTransform>();
-            uiPrefabArrow.anchorMin = new Vector2(0.5f, 1f);
-            uiPrefabArrow.anchorMax = new Vector2(0.5f, 1f);
-            uiPrefabArrow.pivot = new Vector2(0.5f, 0.5f);
-            uiPrefabArrow.anchoredPosition = new Vector2(0f, -arrowSize * 0.65f);
-        }
-        else
-        {
-            GameObject arrowObj = new GameObject("Arrow", typeof(RectTransform), typeof(Image));
-            arrowObj.transform.SetParent(hudRoot, false);
+        builtInArrowRect = arrowObj.GetComponent<RectTransform>();
+        builtInArrowRect.anchorMin = new Vector2(0.5f, 1f);
+        builtInArrowRect.anchorMax = new Vector2(0.5f, 1f);
+        builtInArrowRect.pivot = new Vector2(0.5f, 0.5f);
+        builtInArrowRect.anchoredPosition = new Vector2(0f, -60f);
+        builtInArrowRect.sizeDelta = arrowSize;
 
-            RectTransform arrowRt = arrowObj.GetComponent<RectTransform>();
-            arrowRt.anchorMin = new Vector2(0.5f, 1f);
-            arrowRt.anchorMax = new Vector2(0.5f, 1f);
-            arrowRt.pivot = new Vector2(0.5f, 0.5f);
-            arrowRt.sizeDelta = new Vector2(arrowSize, arrowSize);
-            arrowRt.anchoredPosition = new Vector2(0f, -arrowSize * 0.65f);
+        builtInArrowImage = arrowObj.GetComponent<Image>();
+        builtInArrowImage.sprite = (customArrowSprite != null) ? customArrowSprite : CreateArrowSprite();
+        builtInArrowImage.preserveAspect = true;
+        builtInArrowImage.raycastTarget = false;
 
-            builtInArrowImage = arrowObj.GetComponent<Image>();
-            builtInArrowImage.sprite = (arrowSprite != null) ? arrowSprite : GetGeneratedArrowSprite();
-            builtInArrowImage.preserveAspect = true;
-            builtInArrowImage.raycastTarget = false;
-
-            Outline outline = arrowObj.AddComponent<Outline>();
-            outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            outline.effectDistance = new Vector2(3f, -3f);
-        }
-
-        // The text under the arrow
-        if (showLabel && windText == null)
-        {
-            GameObject labelObj = new GameObject("Label", typeof(RectTransform));
-            labelObj.transform.SetParent(hudRoot, false);
-
-            RectTransform labelRt = labelObj.GetComponent<RectTransform>();
-            labelRt.anchorMin = new Vector2(0f, 0f);
-            labelRt.anchorMax = new Vector2(1f, 0f);
-            labelRt.pivot = new Vector2(0.5f, 0f);
-            labelRt.sizeDelta = new Vector2(0f, labelHeight);
-            labelRt.anchoredPosition = Vector2.zero;
-
-            builtInLabel = labelObj.AddComponent<TextMeshProUGUI>();
-            builtInLabel.alignment = TextAlignmentOptions.Center;
-            builtInLabel.fontSize = labelFontSize;
-            builtInLabel.fontStyle = FontStyles.Bold;
-            builtInLabel.color = Color.white;
-            builtInLabel.outlineWidth = 0.25f;
-            builtInLabel.outlineColor = new Color32(0, 0, 0, 255);
-            builtInLabel.raycastTarget = false;
-        }
+        builtInCanvas.SetActive(uiVisible);
     }
 
-    // A simple white arrow that points up, drawn in code so you don't need any picture
-    private Sprite GetGeneratedArrowSprite()
+    private Sprite CreateArrowSprite()
     {
         if (generatedSprite != null) return generatedSprite;
 
-        const int size = 128;
-        generatedTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        int width = 128;
+        int height = 64;
+        generatedTexture = new Texture2D(width, height, TextureFormat.RGBA32, false);
         generatedTexture.filterMode = FilterMode.Bilinear;
-        generatedTexture.wrapMode = TextureWrapMode.Clamp;
 
-        Color clear = new Color(1f, 1f, 1f, 0f);
-        Color[] pixels = new Color[size * size];
+        Color clear = new Color(0f, 0f, 0f, 0f);
+        Color fill = Color.white;
 
-        for (int y = 0; y < size; y++)
+        for (int y = 0; y < height; y++)
         {
-            for (int x = 0; x < size; x++)
+            for (int x = 0; x < width; x++)
             {
-                bool inShaft = x >= 50 && x <= 78 && y >= 8 && y <= 74;
-
+                float dy = Mathf.Abs(y - (height * 0.5f));
+                bool inShaft = (x >= 10 && x <= 78 && dy <= 10f);
                 bool inHead = false;
-                if (y >= 70 && y <= 122)
+
+                if (x > 74 && x <= 118)
                 {
-                    float t = (y - 70f) / (122f - 70f);
-                    float halfWidth = Mathf.Lerp(46f, 0f, t);
-                    inHead = Mathf.Abs(x - 63.5f) <= halfWidth;
+                    float progress = (x - 74f) / 44f;
+                    float halfHeadHeight = Mathf.Lerp(26f, 0f, progress);
+                    inHead = dy <= halfHeadHeight;
                 }
 
-                pixels[y * size + x] = (inShaft || inHead) ? Color.white : clear;
+                generatedTexture.SetPixel(x, y, (inShaft || inHead) ? fill : clear);
             }
         }
 
-        generatedTexture.SetPixels(pixels);
         generatedTexture.Apply();
+        generatedSprite = Sprite.Create(
+            generatedTexture,
+            new Rect(0f, 0f, width, height),
+            new Vector2(0.5f, 0.5f),
+            100f
+        );
 
-        generatedSprite = Sprite.Create(generatedTexture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
         return generatedSprite;
     }
 }

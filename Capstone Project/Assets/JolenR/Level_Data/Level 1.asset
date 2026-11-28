@@ -14,16 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JolenLevelData
   levelNumber: 1
   levelName: Level 1
-  targetCount: 3
+  targetCount: 2
   circleRadius: 2.5
   clusterSpacing: 1.2
   heavyTargetCount: 2
-  minDistanceFromShooter: 6
   showObstacles: 0
   enableMovingObstacles: 0
   timeLimitSeconds: 40
-  windStrength: 30
+  windStrength: 0.6
+  windSide: 0
+  startingJolens: 2
+  startingHeavyJolens: 1
+  loseJolenOnMiss: 1
+  minDistanceBetweenTargets: 5.5
   randomizeWindDirection: 1
   fixedWindAngle: 0
+  minDistanceFromShooter: 6
   missAddsWeight: 1
-  minDistanceBetweenTargets: 5.5

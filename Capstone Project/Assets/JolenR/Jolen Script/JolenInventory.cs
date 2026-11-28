@@ -91,17 +91,23 @@ public class JolenInventory : MonoBehaviour
         }
     }
 
-    // New round: you start with a fixed number of jolens
-    public void ResetInventory(int startCount, JolenWeightClass startWeight, Color startColor)
+    // New round: you start with a fixed number of jolens. The LAST heavyCount of them are Heavy,
+    // the others are Light, so you always begin with a Light jolen when you have both kinds
+    public void ResetInventory(int startCount, int heavyCount, Color startColor)
     {
         items.Clear();
 
-        for (int i = 0; i < Mathf.Max(1, startCount); i++)
+        int total = Mathf.Max(1, startCount);
+        int heavy = Mathf.Clamp(heavyCount, 0, total);
+
+        for (int i = 0; i < total; i++)
         {
+            bool isHeavy = i >= total - heavy;
+
             items.Add(new JolenItem
             {
                 sourceIndex = 0,
-                weight = startWeight,
+                weight = isHeavy ? JolenWeightClass.Heavy : JolenWeightClass.Normal,
                 color = startColor,
                 isStarter = true
             });
@@ -408,7 +414,7 @@ public class JolenInventory : MonoBehaviour
             }
             else
             {
-                string type = (item.weight == JolenWeightClass.Heavy) ? "Heavy" : "Normal";
+                string type = (item.weight == JolenWeightClass.Heavy) ? "Heavy" : "Light";
                 string source = item.isStarter ? "starting jolen" : $"knocked-out jolen #{item.sourceIndex}";
                 selectedInfoText.text = $"Selected: {type} {source} ({equippedIndex + 1}/{items.Count})";
             }
