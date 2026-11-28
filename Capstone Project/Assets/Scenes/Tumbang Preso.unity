@@ -83637,7 +83637,7 @@ MonoBehaviour:
   measureLabel: {fileID: 1005418453}
   measureLine: {fileID: 0}
   cameraMoveSeconds: 1
-  lineDrawSeconds: 2
+  lineDrawSeconds: 1
   zoomOutSeconds: 0.6
   pamanoResultPanel: {fileID: 1740543528}
   p1DistanceText: {fileID: 949781120}
