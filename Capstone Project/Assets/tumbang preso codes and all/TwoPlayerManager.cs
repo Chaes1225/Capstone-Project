@@ -36,6 +36,10 @@ public class TwoPlayerManager : MonoBehaviour
     public float measureSeconds = 3.5f;    // Gaano katagal ipapakita ang sukat
     public string gameHubSceneName = "PLAZA HUB";
 
+    [Header("Pamano Lata Glow Effect")]
+    public bool enablePamanoCanGlow = true;
+    public Color pamanoGlowColor = new Color(1f, 0.82f, 0.15f, 1f);
+
     [Header("Itatago habang 2P (hal. inventory, Quest button, Levels button)")]
     public GameObject[] hideIn2P;
 
@@ -58,8 +62,17 @@ public class TwoPlayerManager : MonoBehaviour
     [Header("Turn Banner (PASS THE CONTROLS)")]
     public GameObject turnBanner;
     public TextMeshProUGUI turnHeaderText;    // HIWALAY NA MALAKING TITLE (hal. PAMANO)
-    public TextMeshProUGUI turnBannerText;    // SUBTITLE (hal. PLAYER 1'S TURN - PASS THE CONTROLS)
+    public TextMeshProUGUI turnBannerText;    // SUBTITLE (hal. PLAYER 1'S TURN)
     public Button turnContinueButton;      // Dapat may text na CONTINUE
+
+    [Header("Pamano Mechanics & Pass Controls (sa loob ng TurnBanner)")]
+    [Tooltip("Bagong Text (TMP) para sa gagawin sa Pamano. Kusang itatago kapag hindi Pamano.")]
+    public TextMeshProUGUI pamanoRuleText;
+    [Tooltip("Bagong Text (TMP) sa ibaba (taas ng CONTINUE button) para sa PASS THE CONTROLS.")]
+    public TextMeshProUGUI passControlsText;
+    [TextArea(2, 4)]
+    public string pamanoInstruction = "THROW YOUR SLIPPER CLOSEST TO THE CAN!\nWHOEVER LANDS CLOSEST GOES FIRST.";
+    public string passControlsMessage = "PASS THE CONTROLS";
 
     [Header("Header ng Banner: hiwalay na text para sa bawat sitwasyon (optional)")]
     [Tooltip("Kung blangko ang isa, ang Turn Header Text ang gagamitin para sa sitwasyong iyon.")]
@@ -71,9 +84,13 @@ public class TwoPlayerManager : MonoBehaviour
     [Tooltip("I-uncheck kung gusto mong ikaw ang magta-type ng text sa bawat header. Ang script na lang ang magpapakita o magtatago.")]
     public bool writeHeaderText = true;
 
-    [Header("Sukat ng Pamano")]
+    [Header("Sukat ng Pamano & Line Glow")]
     public TextMeshProUGUI measureLabel;   // Lalabas malapit sa linya
     public LineRenderer measureLine;       // Optional: kung blangko, gagawa ng kusa
+    public bool enableMeasureLineGlow = true;
+    public Color measureLineGlowColor = new Color(1f, 0.85f, 0.15f, 1f);
+    public float measureLineGlowIntensity = 3.2f;
+    public float measureLineWidth = 0.06f;
     public float cameraMoveSeconds = 0.8f; // Bilis ng paglapit ng camera sa tsinelas
     public float lineDrawSeconds = 0.9f;   // Bilis ng pagguhit ng linya (susunod ang camera)
     public float zoomOutSeconds = 0.6f;    // Bilis ng pag-zoom out bago lumabas ang distance UI
@@ -84,8 +101,10 @@ public class TwoPlayerManager : MonoBehaviour
     public TextMeshProUGUI p2DistanceText;
     public GameObject p1Highlight;         // Frame/kulay na lalabas sa pinakamalapit
     public GameObject p2Highlight;
+    public float highlightPulseSpeed = 1.15f;   // Bilis ng tibok (beats per second)
+    public float highlightPulseAmount = 0.10f;  // Lakas ng paglaki sa bawat tibok
     public TextMeshProUGUI gapText;
-    public TextMeshProUGUI firstPlayerText; // PLAYER X ANG UNA!
+    public TextMeshProUGUI firstPlayerText; // PLAYER X GOES FIRST!
     public Button pamanoContinueButton;
 
     [Header("Panalo")]
@@ -118,6 +137,23 @@ public class TwoPlayerManager : MonoBehaviour
     private int cansDown;
     private int canFell;
 
+    // Pamano lata glow state
+    private Transform glowingPamanoCan;
+    private Light pamanoCanGlowLight;
+    private List<Material> pamanoCanMaterials = new List<Material>();
+    private List<Color> pamanoCanOriginalEmissions = new List<Color>();
+
+    // Pamano measure line glow & player capsule hide state
+    private LineRenderer measureGlowLine;
+    private List<Renderer> hiddenPlayerRenderers = new List<Renderer>();
+
+    // Pamano winner box heartbeat pulse state
+    private Vector3 p1HighlightOrigScale = Vector3.one;
+    private Vector3 p2HighlightOrigScale = Vector3.one;
+    private Color p1HighlightOrigColor = Color.white;
+    private Color p2HighlightOrigColor = Color.white;
+    private bool highlightDefaultsCached = false;
+
     private bool[] hiddenWasActive;
     private bool[] pamanoHiddenWasActive;
     private bool[] panelPausedWasEnabled;
@@ -132,6 +168,8 @@ public class TwoPlayerManager : MonoBehaviour
         Instance = this;
         Active = false;
 
+        CacheHighlightDefaults();
+
         if (turnContinueButton != null) turnContinueButton.onClick.AddListener(OnContinuePressed);
         if (pamanoContinueButton != null) pamanoContinueButton.onClick.AddListener(OnContinuePressed);
         if (rematchButton != null) rematchButton.onClick.AddListener(StartMatch);
@@ -144,13 +182,59 @@ public class TwoPlayerManager : MonoBehaviour
 
     void OnDestroy()
     {
+        SetPlayerCapsuleHidden(false);
+        SetPamanoCanGlow(null, false);
         Active = false;
         if (Instance == this) Instance = null;
+    }
+
+    void CacheHighlightDefaults()
+    {
+        if (highlightDefaultsCached) return;
+
+        if (p1Highlight != null)
+        {
+            p1HighlightOrigScale = p1Highlight.transform.localScale;
+            Graphic g1 = p1Highlight.GetComponent<Graphic>();
+            if (g1 != null) p1HighlightOrigColor = g1.color;
+        }
+
+        if (p2Highlight != null)
+        {
+            p2HighlightOrigScale = p2Highlight.transform.localScale;
+            Graphic g2 = p2Highlight.GetComponent<Graphic>();
+            if (g2 != null) p2HighlightOrigColor = g2.color;
+        }
+
+        highlightDefaultsCached = true;
+    }
+
+    void ResetHighlightBoxes()
+    {
+        if (!highlightDefaultsCached) return;
+
+        if (p1Highlight != null)
+        {
+            p1Highlight.transform.localScale = p1HighlightOrigScale;
+            Graphic g1 = p1Highlight.GetComponent<Graphic>();
+            if (g1 != null) g1.color = p1HighlightOrigColor;
+        }
+
+        if (p2Highlight != null)
+        {
+            p2Highlight.transform.localScale = p2HighlightOrigScale;
+            Graphic g2 = p2Highlight.GetComponent<Graphic>();
+            if (g2 != null) g2.color = p2HighlightOrigColor;
+        }
     }
 
     // Kusang itatago ang lahat ng background UI kapag may nakabukas na panel sa soloPanels
     void LateUpdate()
     {
+        UpdatePamanoCanGlowEffect();
+        UpdateMeasureLineGlowEffect();
+        UpdatePamanoHighlightPulse();
+
         GameObject activePanel = GetActiveSoloPanel();
 
         if (activePanel != null)
@@ -186,6 +270,33 @@ public class TwoPlayerManager : MonoBehaviour
 
             // Siguraduhing hindi mabubuksan ulit ang Solo-only UI kapag nasa 2P mode
             Enforce2PVisibility();
+        }
+    }
+
+    void UpdatePamanoHighlightPulse()
+    {
+        if (pamanoResultPanel == null || !pamanoResultPanel.activeInHierarchy) return;
+
+        GameObject winnerBox = firstPlayer == 0 ? p1Highlight : p2Highlight;
+        if (winnerBox == null || !winnerBox.activeInHierarchy) return;
+
+        Vector3 baseScale = firstPlayer == 0 ? p1HighlightOrigScale : p2HighlightOrigScale;
+        Color baseColor = firstPlayer == 0 ? p1HighlightOrigColor : p2HighlightOrigColor;
+
+        // Lub-dub heartbeat rhythm (parang tumitibok)
+        float cycle = (Time.unscaledTime * Mathf.Max(0.1f, highlightPulseSpeed)) % 1f;
+        float beat1 = Mathf.Exp(-Mathf.Pow((cycle - 0.15f) / 0.07f, 2f));
+        float beat2 = 0.65f * Mathf.Exp(-Mathf.Pow((cycle - 0.34f) / 0.08f, 2f));
+        float pulse = Mathf.Clamp01(beat1 + beat2);
+
+        winnerBox.transform.localScale = baseScale * (1f + pulse * highlightPulseAmount);
+
+        Graphic g = winnerBox.GetComponent<Graphic>();
+        if (g != null)
+        {
+            Color flashColor = Color.Lerp(baseColor, Color.white, pulse * 0.25f);
+            flashColor.a = baseColor.a;
+            g.color = flashColor;
         }
     }
 
@@ -269,6 +380,7 @@ public class TwoPlayerManager : MonoBehaviour
     public void StartMatch()
     {
         StopAllCoroutines();
+        SetPlayerCapsuleHidden(false);
         ResetPanelMode();
         SetPamanoHidden(false);
         Active = true;
@@ -305,6 +417,7 @@ public class TwoPlayerManager : MonoBehaviour
     public void StopMatch()
     {
         StopAllCoroutines();
+        SetPlayerCapsuleHidden(false);
         ResetPanelMode();
         SetPamanoHidden(false);
         Active = false;
@@ -339,7 +452,7 @@ public class TwoPlayerManager : MonoBehaviour
             player.ApplyTsinelasStats();
         }
 
-        // Ibalik lang ang mga lata na binago natin sa pamano
+        // Ibalik lang ang mga lata na binago natin sa pamano at tanggalin ang glow
         RestoreCans();
 
         // Itago ang pamano level pag-alis sa 2P
@@ -389,7 +502,8 @@ public class TwoPlayerManager : MonoBehaviour
 
             for (int p = 0; p < 2; p++)
             {
-                yield return ShowTurnBanner(BannerHeader.Pamano, "PAMANO", "PLAYER " + (p + 1) + "'S TURN \u2014 PASS THE CONTROLS");
+                // Walang dash: "PLAYER 1'S TURN" sa gitna, mechanics sa ilalim, at "PASS THE CONTROLS" sa baba
+                yield return ShowTurnBanner(BannerHeader.Pamano, "PAMANO", "PLAYER " + (p + 1) + "'S TURN", true);
                 yield return WaitForThrow();
 
                 // ISANG numero lang ang gagamitin sa lahat (linya, label, result panel)
@@ -402,7 +516,7 @@ public class TwoPlayerManager : MonoBehaviour
             // Tabla: ulitin ang pamano
             if (Mathf.Abs(dist[0] - dist[1]) < 0.005f)
             {
-                yield return ShowMessage(BannerHeader.Draw, "DRAW!", "ULIT ANG PAMANO");
+                yield return ShowMessage(BannerHeader.Draw, "DRAW!", "REPEAT PAMANO");
                 continue;
             }
 
@@ -492,7 +606,118 @@ public class TwoPlayerManager : MonoBehaviour
             }
         }
 
-        if (singleCan == null) Debug.LogWarning("TwoPlayerManager: walang LataDetector na nahanap sa level para sa pamano.");
+        if (singleCan != null)
+        {
+            if (enablePamanoCanGlow)
+                SetPamanoCanGlow(singleCan.transform, true);
+        }
+        else
+        {
+            Debug.LogWarning("TwoPlayerManager: walang LataDetector na nahanap sa level para sa pamano.");
+        }
+    }
+
+    // =====================================================
+    //  GLOW EFFECT NG LATA SA PAMANO (PARANG SOLO TUTORIAL)
+    // =====================================================
+
+    void SetPamanoCanGlow(Transform lata, bool enable)
+    {
+        if (!enable || lata == null)
+        {
+            for (int i = 0; i < pamanoCanMaterials.Count; i++)
+            {
+                if (pamanoCanMaterials[i] != null && pamanoCanMaterials[i].HasProperty("_EmissionColor"))
+                    pamanoCanMaterials[i].SetColor("_EmissionColor", pamanoCanOriginalEmissions[i]);
+            }
+            pamanoCanMaterials.Clear();
+            pamanoCanOriginalEmissions.Clear();
+
+            if (pamanoCanGlowLight != null)
+            {
+                Destroy(pamanoCanGlowLight.gameObject);
+                pamanoCanGlowLight = null;
+            }
+            glowingPamanoCan = null;
+            return;
+        }
+
+        // Linisin muna kung may naunang glow
+        SetPamanoCanGlow(null, false);
+
+        glowingPamanoCan = lata;
+        pamanoCanMaterials.Clear();
+        pamanoCanOriginalEmissions.Clear();
+
+        foreach (Renderer r in lata.GetComponentsInChildren<Renderer>(true))
+        {
+            foreach (Material mat in r.materials)
+            {
+                if (mat != null && mat.HasProperty("_EmissionColor"))
+                {
+                    mat.EnableKeyword("_EMISSION");
+                    mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                    pamanoCanMaterials.Add(mat);
+                    pamanoCanOriginalEmissions.Add(mat.GetColor("_EmissionColor"));
+                }
+            }
+        }
+
+        GameObject lightObj = new GameObject("PamanoLataGlowLight");
+        lightObj.transform.SetParent(lata, worldPositionStays: true);
+        lightObj.transform.position = lata.position + Vector3.up * 0.45f;
+        pamanoCanGlowLight = lightObj.AddComponent<Light>();
+        pamanoCanGlowLight.type = LightType.Point;
+        pamanoCanGlowLight.color = pamanoGlowColor;
+        pamanoCanGlowLight.range = 3.5f;
+        pamanoCanGlowLight.intensity = 1.6f;
+    }
+
+    void UpdatePamanoCanGlowEffect()
+    {
+        if (glowingPamanoCan == null) return;
+
+        float wave = (Mathf.Sin(Time.unscaledTime * 5f) + 1f) * 0.5f;
+        float emissionStrength = Mathf.Lerp(0.35f, 1.05f, wave);
+
+        for (int i = 0; i < pamanoCanMaterials.Count; i++)
+        {
+            if (pamanoCanMaterials[i] != null)
+                pamanoCanMaterials[i].SetColor("_EmissionColor", pamanoGlowColor * emissionStrength);
+        }
+
+        if (pamanoCanGlowLight != null)
+            pamanoCanGlowLight.intensity = Mathf.Lerp(1.0f, 2.4f, wave);
+    }
+
+    // Itinatago ang capsule mesh ng player habang naka-zoom out sa sukat ng Pamano
+    void SetPlayerCapsuleHidden(bool hide)
+    {
+        if (hide)
+        {
+            hiddenPlayerRenderers.Clear();
+            if (player == null) return;
+
+            Transform slipperRoot = player.tsinelasTransform;
+            foreach (Renderer r in player.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null || !r.enabled) continue;
+                if (slipperRoot != null && (r.transform == slipperRoot || r.transform.IsChildOf(slipperRoot)))
+                    continue;
+
+                r.enabled = false;
+                hiddenPlayerRenderers.Add(r);
+            }
+        }
+        else
+        {
+            for (int i = 0; i < hiddenPlayerRenderers.Count; i++)
+            {
+                if (hiddenPlayerRenderers[i] != null)
+                    hiddenPlayerRenderers[i].enabled = true;
+            }
+            hiddenPlayerRenderers.Clear();
+        }
     }
 
     float MeasureDistance(Vector3 tsinelasPos, out bool outOfCourt)
@@ -517,16 +742,20 @@ public class TwoPlayerManager : MonoBehaviour
     string FormatDistance(float meters, bool outOfCourt)
     {
         if (outOfCourt) return "OUT OF COURT";
-        return meters.ToString("0.00") + " m (" + (meters * 39.3701f).ToString("0.0") + " in)";
+        return meters.ToString("0.00") + " m";
     }
 
     IEnumerator ShowMeasurement(int p, float meters, bool outOfCourt, Vector3 tsinelasPos)
     {
         Vector3 canPos = singleCan != null ? singleCan.transform.position : tsinelasPos + Vector3.forward;
 
+        // Itago ang player capsule habang naka-zoom out ang camera
+        SetPlayerCapsuleHidden(true);
+
         // Itago muna ang linya at distance text habang lumalapit ang camera sa tsinelas
         if (measureLine == null) measureLine = CreateLine();
-        measureLine.enabled = false;
+        SetupMeasureLineGlow();
+        SetMeasureLineActive(false);
         if (measureLabel != null) measureLabel.gameObject.SetActive(false);
 
         // Direksyon at gilid (side) para laging kita nang malinaw ang pagitan ng tsinelas at lata
@@ -582,10 +811,8 @@ public class TwoPlayerManager : MonoBehaviour
         }
 
         // 2. SUSUNOD ANG CAMERA HABANG GUMUGUHIT ANG LINYA MULA TSINELAS PAPUNTA SA LATA
-        measureLine.positionCount = 2;
-        measureLine.SetPosition(0, lineStart);
-        measureLine.SetPosition(1, lineStart);
-        measureLine.enabled = true;
+        UpdateMeasureLinePositions(lineStart, lineStart);
+        SetMeasureLineActive(true);
 
         float drawT = 0f;
         float drawDur = Mathf.Max(0.01f, lineDrawSeconds);
@@ -595,7 +822,7 @@ public class TwoPlayerManager : MonoBehaviour
             float smooth = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(drawT / drawDur));
             Vector3 currentTip = Vector3.Lerp(lineStart, lineEnd, smooth);
 
-            measureLine.SetPosition(1, currentTip);
+            UpdateMeasureLinePositions(lineStart, currentTip);
 
             if (activeCam != null)
             {
@@ -605,7 +832,7 @@ public class TwoPlayerManager : MonoBehaviour
             }
             yield return null;
         }
-        measureLine.SetPosition(1, lineEnd);
+        UpdateMeasureLinePositions(lineStart, lineEnd);
 
         // 3. PAGDATING SA LATA: MAG-ZOOM OUT PARA KITA PAREHO ANG TSINELAS AT LATA
         if (activeCam != null)
@@ -652,9 +879,10 @@ public class TwoPlayerManager : MonoBehaviour
             yield return null;
         }
 
-        // 5. IBALIK ANG CAMERA SA PLAYER
+        // 5. IBALIK ANG CAMERA AT CAPSULE NG PLAYER
         if (measureLabel != null) measureLabel.gameObject.SetActive(false);
-        measureLine.enabled = false;
+        SetMeasureLineActive(false);
+        SetPlayerCapsuleHidden(false);
 
         if (focusCamera != null)
         {
@@ -673,17 +901,106 @@ public class TwoPlayerManager : MonoBehaviour
         GameObject go = new GameObject("MeasureLine");
         LineRenderer lr = go.AddComponent<LineRenderer>();
         lr.useWorldSpace = true;
-        lr.startWidth = 0.04f;
-        lr.endWidth = 0.04f;
+        lr.numCapVertices = 6;
+        lr.startWidth = measureLineWidth;
+        lr.endWidth = measureLineWidth;
         lr.material = new Material(Shader.Find("Sprites/Default"));
-        lr.startColor = Color.yellow;
-        lr.endColor = Color.yellow;
+        lr.startColor = measureLineGlowColor;
+        lr.endColor = measureLineGlowColor;
         lr.enabled = false;
         return lr;
     }
 
+    void SetupMeasureLineGlow()
+    {
+        if (measureLine == null) return;
+
+        measureLine.numCapVertices = 6;
+        measureLine.startWidth = measureLineWidth;
+        measureLine.endWidth = measureLineWidth;
+
+        if (!enableMeasureLineGlow)
+        {
+            measureLine.startColor = measureLineGlowColor;
+            measureLine.endColor = measureLineGlowColor;
+            if (measureGlowLine != null) measureGlowLine.enabled = false;
+            return;
+        }
+
+        // HDR color para mag-bloom sa URP gaya ng umiilaw na lata
+        Color hdrColor = measureLineGlowColor * measureLineGlowIntensity;
+        hdrColor.a = 1f;
+        measureLine.startColor = hdrColor;
+        measureLine.endColor = hdrColor;
+
+        // Outer soft glow halo line
+        if (measureGlowLine == null)
+        {
+            GameObject haloObj = new GameObject("MeasureLineGlowHalo");
+            measureGlowLine = haloObj.AddComponent<LineRenderer>();
+            measureGlowLine.useWorldSpace = true;
+            measureGlowLine.numCapVertices = 8;
+            measureGlowLine.material = new Material(Shader.Find("Sprites/Default"));
+        }
+
+        measureGlowLine.startWidth = measureLineWidth * 3.8f;
+        measureGlowLine.endWidth = measureLineWidth * 3.8f;
+
+        Color haloColor = measureLineGlowColor * (measureLineGlowIntensity * 0.6f);
+        haloColor.a = 0.35f;
+        measureGlowLine.startColor = haloColor;
+        measureGlowLine.endColor = haloColor;
+    }
+
+    void UpdateMeasureLinePositions(Vector3 start, Vector3 end)
+    {
+        if (measureLine != null)
+        {
+            measureLine.positionCount = 2;
+            measureLine.SetPosition(0, start);
+            measureLine.SetPosition(1, end);
+        }
+
+        if (measureGlowLine != null)
+        {
+            measureGlowLine.positionCount = 2;
+            measureGlowLine.SetPosition(0, start + Vector3.up * 0.005f);
+            measureGlowLine.SetPosition(1, end + Vector3.up * 0.005f);
+        }
+    }
+
+    void SetMeasureLineActive(bool active)
+    {
+        if (measureLine != null) measureLine.enabled = active;
+        if (measureGlowLine != null) measureGlowLine.enabled = active && enableMeasureLineGlow;
+    }
+
+    void UpdateMeasureLineGlowEffect()
+    {
+        if (!enableMeasureLineGlow || measureLine == null || !measureLine.enabled) return;
+
+        float wave = (Mathf.Sin(Time.unscaledTime * 5f) + 1f) * 0.5f;
+        float pulse = Mathf.Lerp(measureLineGlowIntensity * 0.8f, measureLineGlowIntensity * 1.25f, wave);
+
+        Color coreColor = measureLineGlowColor * pulse;
+        coreColor.a = 1f;
+        measureLine.startColor = coreColor;
+        measureLine.endColor = coreColor;
+
+        if (measureGlowLine != null && measureGlowLine.enabled)
+        {
+            Color haloColor = measureLineGlowColor * (pulse * 0.55f);
+            haloColor.a = Mathf.Lerp(0.22f, 0.42f, wave);
+            measureGlowLine.startColor = haloColor;
+            measureGlowLine.endColor = haloColor;
+        }
+    }
+
     IEnumerator ShowPamanoResult(float[] dist, bool[] isOut)
     {
+        CacheHighlightDefaults();
+        ResetHighlightBoxes();
+
         if (p1DistanceText != null) p1DistanceText.text = "PLAYER 1\n" + FormatDistance(dist[0], isOut[0]);
         if (p2DistanceText != null) p2DistanceText.text = "PLAYER 2\n" + FormatDistance(dist[1], isOut[1]);
 
@@ -692,9 +1009,10 @@ public class TwoPlayerManager : MonoBehaviour
 
         float gap = Mathf.Round(Mathf.Abs(dist[0] - dist[1]) * 100f) / 100f;
         if (gapText != null)
-            gapText.text = "AGWAT: " + gap.ToString("0.00") + " m (" + (gap * 39.3701f).ToString("0.0") + " in)";
+            gapText.text = "GAP: " + gap.ToString("0.00") + " m";
 
-        if (firstPlayerText != null) firstPlayerText.text = "PLAYER " + (firstPlayer + 1) + " ANG UNA!";
+        if (firstPlayerText != null)
+            firstPlayerText.text = "PLAYER " + (firstPlayer + 1) + " GOES FIRST!";
 
         if (pamanoResultPanel != null)
         {
@@ -706,6 +1024,7 @@ public class TwoPlayerManager : MonoBehaviour
         continuePressed = false;
         yield return new WaitUntil(() => continuePressed);
 
+        ResetHighlightBoxes();
         if (pamanoResultPanel != null) pamanoResultPanel.SetActive(false);
         ExitPanelMode();
     }
@@ -722,11 +1041,11 @@ public class TwoPlayerManager : MonoBehaviour
 
         string headerText = string.IsNullOrEmpty(resultNote) ? ("LEVEL " + (levelIdx + 1)) : resultNote;
         BannerHeader headerType = string.IsNullOrEmpty(resultNote) ? BannerHeader.Level : resultType;
-        string bodyText = "PLAYER " + (p + 1) + "'S TURN\nPASS THE CONTROLS";
+        string bodyText = "PLAYER " + (p + 1) + "'S TURN";
 
         currentPlayer = p;
         UpdateHud();
-        yield return ShowTurnBanner(headerType, headerText, bodyText);
+        yield return ShowTurnBanner(headerType, headerText, bodyText, true);
         resultNote = "";
 
         // Itayo ang lata ng level ng player na ito, may bagong random na hangin
@@ -798,12 +1117,34 @@ public class TwoPlayerManager : MonoBehaviour
     //  BANNER, HUD, PANALO
     // =====================================================
 
-    IEnumerator ShowTurnBanner(BannerHeader type, string header, string body)
+    IEnumerator ShowTurnBanner(BannerHeader type, string header, string body, bool showPassControls = true)
     {
         player.inputLocked = true;
 
         SetHeader(type, header);
-        if (turnBannerText != null) turnBannerText.text = body;
+
+        if (pamanoRuleText != null)
+        {
+            bool isPamano = (type == BannerHeader.Pamano);
+            pamanoRuleText.gameObject.SetActive(isPamano);
+            if (isPamano) pamanoRuleText.text = pamanoInstruction;
+        }
+
+        if (passControlsText != null)
+        {
+            passControlsText.gameObject.SetActive(showPassControls);
+            if (showPassControls) passControlsText.text = passControlsMessage;
+        }
+
+        if (turnBannerText != null)
+        {
+            // Fallback kung hindi pa naka-assign ang passControlsText sa Inspector
+            if (showPassControls && passControlsText == null)
+                turnBannerText.text = body + "\n" + passControlsMessage;
+            else
+                turnBannerText.text = body;
+        }
+
         if (turnBanner != null)
         {
             turnBanner.SetActive(true);
@@ -821,6 +1162,10 @@ public class TwoPlayerManager : MonoBehaviour
     IEnumerator ShowMessage(BannerHeader type, string header, string body)
     {
         SetHeader(type, header);
+
+        if (pamanoRuleText != null) pamanoRuleText.gameObject.SetActive(false);
+        if (passControlsText != null) passControlsText.gameObject.SetActive(false);
+
         if (turnBannerText != null) turnBannerText.text = body;
         if (turnBanner != null)
         {
@@ -952,17 +1297,20 @@ public class TwoPlayerManager : MonoBehaviour
 
     void HidePanels()
     {
+        ResetHighlightBoxes();
         if (turnBanner != null) turnBanner.SetActive(false);
         if (pamanoResultPanel != null) pamanoResultPanel.SetActive(false);
         if (winPanel != null) winPanel.SetActive(false);
         if (measureLabel != null) measureLabel.gameObject.SetActive(false);
-        if (measureLine != null) measureLine.enabled = false;
+        SetMeasureLineActive(false);
     }
 
     // Ibinabalik LANG ang mga lata na binago natin sa pamano.
     // Hindi nito ginagalaw ang mga lata na sadyang naka-disable sa level design mo.
     void RestoreCans()
     {
+        SetPamanoCanGlow(null, false);
+
         foreach (LataDetector d in deactivatedCans)
         {
             if (d != null) d.gameObject.SetActive(true);
