@@ -50,6 +50,23 @@ public class SettingsPanelBinder : MonoBehaviour
     [Tooltip("Buttons that open the panel. Leave empty to let PauseOptionsMenu use the SETTINGS button.")]
     public Button[] openButtons;
 
+    [Header("While the settings panel is open")]
+    [Tooltip("Panels to hide while settings is open and show again when it closes (for example the pause panel in other scenes). In Tirador the pause panel is handled automatically.")]
+    public GameObject[] hideWhileOpen;
+
+    private static SettingsPanelBinder openInstance;
+    private readonly System.Collections.Generic.List<GameObject> hiddenByUs = new System.Collections.Generic.List<GameObject>();
+    private bool pauseMenuHidden;
+
+    /// <summary>True while a settings panel is open.</summary>
+    public static bool IsAnyOpen => openInstance != null && openInstance.panel != null && openInstance.panel.activeSelf;
+
+    /// <summary>Closes the open settings panel (and gives back the panel that was behind it).</summary>
+    public static void CloseOpen()
+    {
+        if (openInstance != null) openInstance.Close();
+    }
+
     private void Awake()
     {
         float master = PlayerPrefs.GetFloat(MasterKey, 1f);
@@ -103,15 +120,67 @@ public class SettingsPanelBinder : MonoBehaviour
 
     public void Open()
     {
-        if (panel == null) return;
+        if (panel == null)
+        {
+            Debug.LogWarning("[SettingsPanelBinder] The Panel slot is empty, so SETTINGS has nothing to open. Drag your settings panel into 'Panel', or delete this component to use the built-in page.", this);
+            return;
+        }
+
+        // Only settings on screen: hide what is behind it
+        HideBehind();
+
         panel.SetActive(true);
         panel.transform.SetAsLastSibling();
+        openInstance = this;
     }
 
     public void Close()
     {
         PlayerPrefs.Save();
         if (panel != null) panel.SetActive(false);
+        if (openInstance == this) openInstance = null;
+
+        // Give back the panel that was behind it (the pause menu)
+        RestoreBehind();
+    }
+
+    private void HideBehind()
+    {
+        RestoreBehind();
+
+        // The Tirador pause panel, unless the settings panel is inside it
+        if (UIManagerTirador.Instance != null && UIManagerTirador.Instance.IsPauseMenuActive())
+        {
+            GameObject pause = UIManagerTirador.Instance.PausePanelObject;
+            if (pause != null && !panel.transform.IsChildOf(pause.transform))
+            {
+                UIManagerTirador.Instance.SetPauseMenuActive(false);
+                pauseMenuHidden = true;
+            }
+        }
+
+        if (hideWhileOpen == null) return;
+        for (int i = 0; i < hideWhileOpen.Length; i++)
+        {
+            GameObject g = hideWhileOpen[i];
+            if (g == null || !g.activeSelf || g == panel || panel.transform.IsChildOf(g.transform)) continue;
+            g.SetActive(false);
+            hiddenByUs.Add(g);
+        }
+    }
+
+    private void RestoreBehind()
+    {
+        if (pauseMenuHidden)
+        {
+            pauseMenuHidden = false;
+            if (UIManagerTirador.Instance != null) UIManagerTirador.Instance.SetPauseMenuActive(true);
+        }
+        for (int i = 0; i < hiddenByUs.Count; i++)
+        {
+            if (hiddenByUs[i] != null) hiddenByUs[i].SetActive(true);
+        }
+        hiddenByUs.Clear();
     }
 
     public void SetMasterVolume(float value)

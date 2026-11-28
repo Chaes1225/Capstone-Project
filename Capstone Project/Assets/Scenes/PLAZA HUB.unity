@@ -126247,7 +126247,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &958875573
 RectTransform:
   m_ObjectHideFlags: 0
@@ -213813,7 +213813,8 @@ MonoBehaviour:
   minForce: 10
   maxForce: 40
   chargeSpeed: 10
-  upwardArc: 6
+  maxPullEnergy: 400
+  loftSpeed: 6
   trajectoryLine: {fileID: 1991101509}
   trajectoryPointCount: 5
   timeBetweenPoints: 0.05
@@ -213833,6 +213834,12 @@ MonoBehaviour:
   isTrajectoryBeamActive: 0
   maxBounces: 2
   isChronosActive: 0
+  animator: {fileID: 0}
+  aimBool: IsAiming
+  shootTrigger: Shoot
+  upperBodyLayer: 
+  layerBlendSpeed: 10
+  shootLayerHold: 0.6
 --- !u!114 &1554619798
 MonoBehaviour:
   m_ObjectHideFlags: 0

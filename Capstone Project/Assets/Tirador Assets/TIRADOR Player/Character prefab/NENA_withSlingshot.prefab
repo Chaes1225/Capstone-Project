@@ -9917,12 +9917,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6399716321316233028}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00086664606, y: -0.00035344367, z: -0.37767822, w: 0.92593646}
-  m_LocalPosition: {x: -0.6997324, y: 1.1452909, z: -0.037083212}
-  m_LocalScale: {x: 84.96778, y: 84.96779, z: 84.96778}
+  m_LocalRotation: {x: 0.58020914, y: -0.55730087, z: -0.42838833, w: -0.411408}
+  m_LocalPosition: {x: 0.0064465357, y: -0.0056972443, z: 0.0032780103}
+  m_LocalScale: {x: 0.8496779, y: 0.84967786, z: 0.84967864}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 313464566543049702}
+  m_Father: {fileID: 5751074858358936328}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &784265378373506003
 SkinnedMeshRenderer:
@@ -10910,6 +10910,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 313464566543049702}
+  - component: {fileID: 7780831991749188636}
   m_Layer: 0
   m_Name: NENA_withSlingshot
   m_TagString: Untagged
@@ -10944,9 +10945,29 @@ Transform:
   - {fileID: 7119157035680178675}
   - {fileID: 5409493935171784385}
   - {fileID: 8414991719675691457}
-  - {fileID: 4891770861604344799}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!95 &7780831991749188636
+Animator:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6584555444265024811}
+  m_Enabled: 1
+  m_Avatar: {fileID: 9000000, guid: e2e6e0ea4598d0c449731fbc7317fcae, type: 3}
+  m_Controller: {fileID: 9100000, guid: 045a1713ae133fd499eed5c1f1dd1780, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &6611635947232341432
 GameObject:
   m_ObjectHideFlags: 0
@@ -14361,6 +14382,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2426488108128627578}
+  - {fileID: 4891770861604344799}
   m_Father: {fileID: 273576422222193992}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8952312853556016411

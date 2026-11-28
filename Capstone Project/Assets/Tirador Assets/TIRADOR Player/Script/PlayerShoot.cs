@@ -41,6 +41,14 @@ public class PlayerShoot : MonoBehaviour
     [FormerlySerializedAs("upwardArc")]
     [SerializeField] private float loftSpeed = 2f;
 
+    [Header("Energy Goal (armored targets)")]
+    [Tooltip("While you pull, the energy panel shows a marker for the energy the armored target you are aiming at needs.")]
+    [SerializeField] private bool showTargetGoal = true;
+    [Tooltip("How wide the aim check is (meters). Bigger = the marker appears even if the crosshair is a little off the target.")]
+    [SerializeField] private float goalAimRadius = 0.8f;
+    [Tooltip("How far ahead the aim check looks (meters).")]
+    [SerializeField] private float goalAimDistance = 60f;
+
     [Header("Trajectory Visuals")]
     [SerializeField] private LineRenderer trajectoryLine;
     [SerializeField] private int trajectoryPointCount = 30;
@@ -369,7 +377,7 @@ public class PlayerShoot : MonoBehaviour
 
             if (AmmoHUDManager.Instance != null && currentAmmo != null)
             {
-                AmmoHUDManager.Instance.ShowPull(EnergyForPull(currentForce), maxPullEnergy, currentAmmo.mass, LaunchSpeedFor(currentForce, currentAmmo.mass));
+                AmmoHUDManager.Instance.ShowPull(EnergyForPull(currentForce), maxPullEnergy, currentAmmo.mass, LaunchSpeedFor(currentForce, currentAmmo.mass), AimedRequiredEnergy());
             }
             TiradorSfx.UpdateDraw(fillPercentage);
         }
@@ -576,6 +584,26 @@ public class PlayerShoot : MonoBehaviour
     }
 
     /// <summary>Energy (joules) stored in the sling for this pull.</summary>
+    // The energy (J) the armored target under the crosshair needs, or 0 when you are not aiming at one.
+    private float AimedRequiredEnergy()
+    {
+        if (!showTargetGoal) return 0f;
+        Camera cam = mainCamera != null ? mainCamera : Camera.main;
+        if (cam == null) return 0f;
+
+        RaycastHit[] hits = Physics.SphereCastAll(cam.transform.position, goalAimRadius, cam.transform.forward, goalAimDistance, ~0, QueryTriggerInteraction.Ignore);
+        float bestDistance = float.MaxValue;
+        float need = 0f;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            TargetArmor armor = hits[i].collider.GetComponentInParent<TargetArmor>();
+            if (armor == null || !armor.UsesEnergy) continue;
+            if (hits[i].distance < 0.01f) continue;   // the sphere starts inside something (for example the player)
+            if (hits[i].distance < bestDistance) { bestDistance = hits[i].distance; need = armor.RequiredEnergy; }
+        }
+        return need;
+    }
+
     public float EnergyForPull(float pull)
     {
         float x = Mathf.Clamp01(pull / Mathf.Max(0.0001f, maxForce));
@@ -775,6 +803,10 @@ public class PlayerShoot : MonoBehaviour
         Quaternion bulletRotation = firePoint.rotation * Quaternion.Euler(0f, angleOffset, 0f);
         GameObject newBullet = Instantiate(currentAmmo.ammoPrefab, firePoint.position, bulletRotation);
         Rigidbody rb = newBullet.GetComponent<Rigidbody>();
+
+        // Tell the rock how much energy the sling gave it (armored targets compare it with what they need)
+        Bullet bulletScript = newBullet.GetComponentInChildren<Bullet>();
+        if (bulletScript != null) bulletScript.LaunchEnergy = EnergyForPull(forceToApply);
 
         if (rb != null)
         {

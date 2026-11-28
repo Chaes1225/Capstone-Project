@@ -202,7 +202,12 @@ public class GameManagerTirador : MonoBehaviour
         {
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (UIManagerTirador.Instance.IsPauseMenuActive())
+                // Esc is the strongest key: with Settings open it only closes Settings (back to the pause menu)
+                if (SettingsPanelBinder.IsAnyOpen)
+                    SettingsPanelBinder.CloseOpen();
+                else if (PauseOptionsMenu.CloseOpenPage())
+                { }   // the built-in settings page closed: back to the pause menu
+                else if (UIManagerTirador.Instance.IsPauseMenuActive())
                     ResumeGame();
                 else
                     PauseGame();
@@ -268,6 +273,7 @@ public class GameManagerTirador : MonoBehaviour
         if (playerObject != null) playerObject.SetActive(true);
 
         currentLevelIndex = levelIndex;
+        SnapshotPlayerStart();
 
         if (currentLevelIndex == 0 && level1Tutorial != null)
         {
@@ -367,6 +373,10 @@ public class GameManagerTirador : MonoBehaviour
         if (UIManagerTirador.Instance != null)
             UIManagerTirador.Instance.SetPauseMenuActive(true);
 
+        // Only the pause menu is shown: the lesson panels hide until the player resumes
+        if (LessonUI.Instance != null) LessonUI.Instance.SetSuspended(true);
+        if (TutorialManagerTirador.Instance != null) TutorialManagerTirador.Instance.SetSuspended(true);
+
         Time.timeScale = 0f;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -374,12 +384,24 @@ public class GameManagerTirador : MonoBehaviour
 
     public void ResumeGame()
     {
+        // Close settings first (it hands the pause panel back), then hide the pause panel
+        if (SettingsPanelBinder.IsAnyOpen) SettingsPanelBinder.CloseOpen();
+
         if (UIManagerTirador.Instance != null)
             UIManagerTirador.Instance.SetPauseMenuActive(false);
 
-        Time.timeScale = 1f;
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        // The lesson panels come back. If a Predict question was waiting, the game stays paused for it.
+        if (TutorialManagerTirador.Instance != null) TutorialManagerTirador.Instance.SetSuspended(false);
+        bool questionWaiting = false;
+        if (LessonUI.Instance != null)
+        {
+            LessonUI.Instance.SetSuspended(false);
+            questionWaiting = LessonUI.Instance.IsBlocking;
+        }
+
+        Time.timeScale = questionWaiting ? 0f : 1f;
+        Cursor.lockState = questionWaiting ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = questionWaiting;
     }
 
     // ==========================================
@@ -707,19 +729,88 @@ public class GameManagerTirador : MonoBehaviour
             return;
         }
 
+        SnapshotPlayerStart();
+
         if (UIManagerTirador.Instance != null)
             UIManagerTirador.Instance.OnLevelStarted();
 
         LoadLevel(currentLevelIndex);
     }
 
+    // ---------- Restart ----------
+    private Vector3 levelStartPosition;
+    private Quaternion levelStartRotation = Quaternion.identity;
+    private bool hasLevelStart;
+
+    private void SnapshotPlayerStart()
+    {
+        if (playerObject == null) return;
+        levelStartPosition = playerObject.transform.position;
+        levelStartRotation = playerObject.transform.rotation;
+        hasLevelStart = true;
+    }
+
+    private void RestorePlayerStart()
+    {
+        if (!hasLevelStart || playerObject == null) return;
+
+        CharacterController cc = playerObject.GetComponent<CharacterController>();
+        if (cc != null) cc.enabled = false;
+
+        Rigidbody rb = playerObject.GetComponent<Rigidbody>();
+        if (rb != null)
+        {
+            rb.velocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.position = levelStartPosition;
+            rb.rotation = levelStartRotation;
+        }
+        playerObject.transform.SetPositionAndRotation(levelStartPosition, levelStartRotation);
+        Physics.SyncTransforms();
+
+        if (cc != null) cc.enabled = true;
+    }
+
+    // Removes what is left of the old run: targets, rocks on the ground and rocks still flying
+    private void ClearLeftovers()
+    {
+        string[] tags = { "Target", "Ammo" };
+        for (int k = 0; k < tags.Length; k++)
+        {
+            GameObject[] found = GameObject.FindGameObjectsWithTag(tags[k]);
+            for (int i = 0; i < found.Length; i++)
+            {
+                found[i].SetActive(false);   // so nothing counts it again this frame
+                Destroy(found[i]);
+            }
+        }
+    }
+
+    /// <summary>
+    /// RESTART: starts the level the player is in again from zero (score, zone, timer, ammo, targets, player position, lessons).
+    /// Hook the pause menu's Restart button to this. The Failed panel's Retry button uses it too.
+    /// </summary>
     public void Button_Retry()
     {
+        // Close every menu that can be open: settings, pause, and the lesson and tutorial panels hidden behind them
+        if (SettingsPanelBinder.IsAnyOpen) SettingsPanelBinder.CloseOpen();
+        PauseOptionsMenu.CloseOpenPage();
+        if (UIManagerTirador.Instance != null) UIManagerTirador.Instance.SetPauseMenuActive(false);
+        if (TutorialManagerTirador.Instance != null) TutorialManagerTirador.Instance.SetSuspended(false);
+
         Time.timeScale = 1f;
+        ClearLeftovers();
+        RestorePlayerStart();
+
+        // The tutorial (Level 1) starts over from step 1
+        holdTargetSpawns = false;
+        if (level1Tutorial != null) level1Tutorial.StopTutorial();
+        if (currentLevelIndex == 0 && level1Tutorial != null) level1Tutorial.StartTutorialSequence();
+
         if (UIManagerTirador.Instance != null)
             UIManagerTirador.Instance.OnLevelStarted();
 
-        LoadLevel(currentLevelIndex);
+        LoadLevel(currentLevelIndex);   // score, zone, timer, ammo, targets and lessons are reset here
     }
 
     public void Button_MainMenu()

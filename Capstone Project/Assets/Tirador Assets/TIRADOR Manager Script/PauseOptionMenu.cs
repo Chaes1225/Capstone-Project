@@ -42,6 +42,25 @@ public class PauseOptionsMenu : MonoBehaviour
 
     private static PauseOptionsMenu instance;
 
+    // The settings pages this script built (they sit inside the pause board and cover it while open)
+    private static readonly System.Collections.Generic.List<GameObject> builtPages = new System.Collections.Generic.List<GameObject>();
+
+    /// <summary>Closes the built-in settings page if one is open (like pressing BACK). Returns true if it closed one.</summary>
+    public static bool CloseOpenPage()
+    {
+        for (int i = 0; i < builtPages.Count; i++)
+        {
+            GameObject page = builtPages[i];
+            if (page != null && page.activeSelf)
+            {
+                PlayerPrefs.Save();
+                page.SetActive(false);
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>Marks a pause panel that already has the options page, and hides the page whenever the pause panel opens.</summary>
     private class PauseOptionsMarker : MonoBehaviour
     {
@@ -118,23 +137,9 @@ public class PauseOptionsMenu : MonoBehaviour
             Button b = allButtons[i];
             if (b == null) continue;
 
-            Scene scene = b.gameObject.scene;
-            if (!scene.IsValid() || !scene.isLoaded) continue;
-            if (!IsEnabledScene(scene)) continue;
-            if (!LooksLikeSettingsButton(b)) continue;
-
-            // You made your own settings panel (SettingsPanelBinder in this scene): the SETTINGS button just opens it.
-            SettingsPanelBinder binder = FindBinder(scene);
-            if (binder != null)
-            {
-                WireToBinder(b, binder);
-                continue;
-            }
-
-            RectTransform board = FindBoard(b);
-            if (board == null || board.GetComponent<PauseOptionsMarker>() != null) continue;
-
-            WireExistingButton(b, board);
+            // One odd button must never stop the others from being wired (this used to leave SETTINGS doing nothing)
+            try { WireIfSettingsButton(b); }
+            catch (System.Exception e) { Debug.LogWarning("[PauseOptionsMenu] Skipped the button '" + b.name + "': " + e.Message); }
         }
 
         // 2. Pause panels without such a button (for example the Tirador pause panel): add an OPTIONS button.
@@ -154,11 +159,33 @@ public class PauseOptionsMenu : MonoBehaviour
             if (n.Contains("icon") || n.Contains("bg") || n.Contains("button")) continue;
             if (rt.GetComponent<PauseOptionsMarker>() != null) continue;
 
-            Install(rt);
+            try { Install(rt); }
+            catch (System.Exception e) { Debug.LogWarning("[PauseOptionsMenu] Could not add the options page to '" + rt.name + "': " + e.Message); }
         }
 
         // 3. Hide the buttons this scene should not show
         ApplyHideRules();
+    }
+
+    private static void WireIfSettingsButton(Button b)
+    {
+        Scene scene = b.gameObject.scene;
+        if (!scene.IsValid() || !scene.isLoaded) return;
+        if (!IsEnabledScene(scene)) return;
+        if (!LooksLikeSettingsButton(b)) return;
+
+        // You made your own settings panel (SettingsPanelBinder in this scene): the SETTINGS button just opens it.
+        SettingsPanelBinder binder = FindBinder(scene);
+        if (binder != null)
+        {
+            WireToBinder(b, binder);
+            return;
+        }
+
+        RectTransform board = FindBoard(b);
+        if (board == null || board.GetComponent<PauseOptionsMarker>() != null) return;
+
+        WireExistingButton(b, board);
     }
 
     private static string Normalize(string s)
@@ -305,7 +332,7 @@ public class PauseOptionsMenu : MonoBehaviour
         TMP_Text label = b.GetComponentInChildren<TMP_Text>(true);
         if (label == null) return false;
 
-        string t = label.text.Trim().ToLowerInvariant();
+        string t = (label.text ?? "").Trim().ToLowerInvariant();
         return t == "settings" || t == "setting" || t == "options" || t == "option" || t.Contains("setting");
     }
 
@@ -336,6 +363,7 @@ public class PauseOptionsMenu : MonoBehaviour
 
         GameObject page = BuildPage(board, settingsButton, font);
         page.SetActive(false);
+        builtPages.Add(page);
 
         settingsButton.onClick.AddListener(() =>
         {
@@ -382,6 +410,7 @@ public class PauseOptionsMenu : MonoBehaviour
         // 2. The options page
         GameObject page = BuildPage(panel, template, font);
         page.SetActive(false);
+        builtPages.Add(page);
 
         optionsButton.onClick.AddListener(() =>
         {

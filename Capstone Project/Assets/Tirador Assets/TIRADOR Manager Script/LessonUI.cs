@@ -115,6 +115,20 @@ public class LessonUI : MonoBehaviour
     private readonly List<string> summaries = new List<string>();
     private Coroutine promptRoutine, explainRoutine, reportRoutine;
     private bool promptOpen;
+    private bool suspended;
+
+    /// <summary>True while the Predict question is open and the game is waiting for an answer.</summary>
+    public bool IsBlocking => promptOpen;
+
+    /// <summary>
+    /// Hides every lesson panel (without closing it) while the pause menu or settings is open, and brings it back after.
+    /// The Predict question stays open underneath, so it is still there when the player resumes.
+    /// </summary>
+    public void SetSuspended(bool value)
+    {
+        suspended = value;
+        if (canvas != null) canvas.enabled = !suspended;
+    }
 
     private void Awake()
     {
@@ -130,7 +144,7 @@ public class LessonUI : MonoBehaviour
 
     private void Update()
     {
-        if (promptOpen) return;
+        if (promptOpen || suspended) return;
         if (Input.GetKeyDown(closeKey)) CloseCards();
     }
 
@@ -159,6 +173,7 @@ public class LessonUI : MonoBehaviour
     /// <summary>Starts a new level: forgets everything from the last one.</summary>
     public void ResetLesson()
     {
+        SetSuspended(false);   // a restart from the pause menu must not leave the lesson panels hidden
         HideAll();
         station = null;
         stationShots.Clear();
@@ -336,6 +351,7 @@ public class LessonUI : MonoBehaviour
 
         promptPanel.SetActive(true);
         promptOpen = true;
+        if (canvas != null) canvas.enabled = !suspended;   // opened while paused: stays hidden until the player resumes
 
         // The game waits while the player thinks
         Time.timeScale = 0f;

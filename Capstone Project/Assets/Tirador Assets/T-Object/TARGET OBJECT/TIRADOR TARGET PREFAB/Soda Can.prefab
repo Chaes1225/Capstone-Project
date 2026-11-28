@@ -191,7 +191,7 @@ MonoBehaviour:
   haloAlpha: 0.5
   pulseSpeed: 3
   pulseAmount: 0.35
-  glowOnStart: 0
+  glowOnStart: 1
   edgeSmoothing: 0.8
 --- !u!114 &-2788343089899462210
 MonoBehaviour:

@@ -143,6 +143,8 @@ public class UIManagerTirador : MonoBehaviour
         if (pausePanel != null) pausePanel.SetActive(active);
     }
 
+    public GameObject PausePanelObject => pausePanel;
+
     public bool IsPauseMenuActive()
     {
         return pausePanel != null && pausePanel.activeSelf;
