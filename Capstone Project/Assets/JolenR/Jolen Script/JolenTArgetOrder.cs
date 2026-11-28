@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
+// Shows one icon per target jolen. Icons fade once that jolen has been knocked out of the circle.
 public class JolenTargetOrderUI : MonoBehaviour
 {
     [Header("UI References")]
@@ -12,61 +13,66 @@ public class JolenTargetOrderUI : MonoBehaviour
     [Tooltip("Prefab ng Icon na may UI Image at TextMeshProUGUI sa loob")]
     [SerializeField] private GameObject targetIconPrefab;
 
-    private List<GameObject> spawnedIcons = new List<GameObject>();
+    [Header("Icon States")]
+    [SerializeField] private float knockedOutAlpha = 0.3f;
+    [SerializeField] private float knockedOutScale = 0.8f;
+    [SerializeField] private float heavyScale = 1.15f;
 
-    public void SetupOrderDisplay(int totalTargets, Color[] targetColors)
+    private readonly List<GameObject> spawnedIcons = new List<GameObject>();
+    private readonly Dictionary<int, GameObject> iconByIndex = new Dictionary<int, GameObject>();
+    private readonly Dictionary<int, bool> heavyByIndex = new Dictionary<int, bool>();
+
+    public void SetupJolenDisplay(List<TargetJolen> jolens)
     {
         ClearIcons();
 
-        for (int i = 0; i < totalTargets; i++)
+        if (targetIconPrefab == null || iconContainer == null || jolens == null) return;
+
+        foreach (TargetJolen jolen in jolens)
         {
-            if (targetIconPrefab == null || iconContainer == null) return;
+            if (jolen == null) continue;
 
             GameObject iconObj = Instantiate(targetIconPrefab, iconContainer);
             spawnedIcons.Add(iconObj);
 
+            int index = jolen.targetIndex;
+            bool isHeavy = jolen.WeightClass == JolenWeightClass.Heavy;
+
+            iconByIndex[index] = iconObj;
+            heavyByIndex[index] = isHeavy;
+
             Image img = iconObj.GetComponent<Image>();
             TextMeshProUGUI txt = iconObj.GetComponentInChildren<TextMeshProUGUI>();
 
-            int targetNum = i + 1;
-            if (txt != null) txt.text = $"#{targetNum}";
+            if (txt != null) txt.text = isHeavy ? $"#{index} H" : $"#{index}";
+            if (img != null) img.color = jolen.BaseColor;
 
-            // Lalagyan ng kulay mula sa targetColors array na ipinasa ng TargetSpawner
-            if (img != null && targetColors != null && i < targetColors.Length)
-            {
-                img.color = targetColors[i];
-            }
+            SetIconState(iconObj, false, isHeavy);
         }
-
-        UpdateActiveHighlight(1);
     }
 
-    public void UpdateActiveHighlight(int currentRequiredIndex)
+    public void MarkKnockedOut(int targetIndex)
     {
-        for (int i = 0; i < spawnedIcons.Count; i++)
-        {
-            int targetNum = i + 1;
-            CanvasGroup cg = spawnedIcons[i].GetComponent<CanvasGroup>();
-            if (cg == null) cg = spawnedIcons[i].AddComponent<CanvasGroup>();
+        if (!iconByIndex.TryGetValue(targetIndex, out GameObject iconObj) || iconObj == null) return;
 
-            if (targetNum < currentRequiredIndex)
-            {
-                // NA-HIT NA TARGET: Mag-fe-fade at lalagyan ng maliit na scale
-                cg.alpha = 0.25f;
-                spawnedIcons[i].transform.localScale = Vector3.one * 0.8f;
-            }
-            else if (targetNum == currentRequiredIndex)
-            {
-                // KASALUKUYANG DAPAT TATARGETIN: Maliwanag at may kaunting laki
-                cg.alpha = 1.0f;
-                spawnedIcons[i].transform.localScale = Vector3.one * 1.25f;
-            }
-            else
-            {
-                // SUSUNOD NA TARGETS: Normal na lakas ng kulay
-                cg.alpha = 0.6f;
-                spawnedIcons[i].transform.localScale = Vector3.one;
-            }
+        bool isHeavy = heavyByIndex.TryGetValue(targetIndex, out bool heavy) && heavy;
+        SetIconState(iconObj, true, isHeavy);
+    }
+
+    private void SetIconState(GameObject iconObj, bool knockedOut, bool isHeavy)
+    {
+        CanvasGroup cg = iconObj.GetComponent<CanvasGroup>();
+        if (cg == null) cg = iconObj.AddComponent<CanvasGroup>();
+
+        if (knockedOut)
+        {
+            cg.alpha = knockedOutAlpha;
+            iconObj.transform.localScale = Vector3.one * knockedOutScale;
+        }
+        else
+        {
+            cg.alpha = 1f;
+            iconObj.transform.localScale = Vector3.one * (isHeavy ? heavyScale : 1f);
         }
     }
 
@@ -77,5 +83,7 @@ public class JolenTargetOrderUI : MonoBehaviour
             if (icon != null) Destroy(icon);
         }
         spawnedIcons.Clear();
+        iconByIndex.Clear();
+        heavyByIndex.Clear();
     }
 }
