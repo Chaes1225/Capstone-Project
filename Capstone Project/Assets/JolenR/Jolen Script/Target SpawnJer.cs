@@ -237,6 +237,19 @@ public class TargetSpawner : MonoBehaviour
         return (levelDataList != null) ? levelDataList.Length : 0;
     }
 
+    // The highest Level Number among your Level Data assets (the Tutorial, level 0, never counts)
+    public int GetHighestLevelNumber()
+    {
+        if (levelDataList == null || levelDataList.Length == 0) return 5;
+
+        int highest = 1;
+        foreach (var data in levelDataList)
+        {
+            if (data != null && data.levelNumber > highest) highest = data.levelNumber;
+        }
+        return highest;
+    }
+
     public JolenLevelData GetCurrentLevelData(int levelNumber)
     {
         return GetLevelData(levelNumber);

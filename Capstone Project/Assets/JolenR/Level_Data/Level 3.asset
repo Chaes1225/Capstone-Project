@@ -18,8 +18,8 @@ MonoBehaviour:
   circleRadius: 2.5
   clusterSpacing: 1.2
   heavyTargetCount: 0
-  showObstacles: 0
-  enableMovingObstacles: 0
+  showObstacles: 1
+  enableMovingObstacles: 1
   timeLimitSeconds: 40
   groundFrictionMode: 2
   windStrength: 10
