@@ -616,6 +616,13 @@ public class PlayerShoot : MonoBehaviour
         return Mathf.Sqrt(2f * EnergyForPull(pull) / Mathf.Max(0.01f, mass));
     }
 
+    /// <summary>Launch speed (m/s) of a rock of this mass at a pull given as a percent of the full pull (0 to 100). For the wind HUD.</summary>
+    public float LaunchSpeedAtPullPercent(float percent, float mass)
+    {
+        float x = Mathf.Clamp01(percent / 100f);
+        return Mathf.Sqrt(2f * maxPullEnergy * x * x / Mathf.Max(0.01f, mass));
+    }
+
     /// <summary>Energy stored right now while pulling (0 when not pulling). For the energy HUD.</summary>
     public float CurrentPullEnergy => isCharging ? EnergyForPull(currentForce) : 0f;
 

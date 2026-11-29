@@ -55,6 +55,64 @@ public class AmmoHUDManager : MonoBehaviour
     private CanvasGroup energyGroup;
     private RectTransform storedFill, motionFill;
     private TextMeshProUGUI storedLabel, motionLabel, infoLabel;
+    [Header("Out of Rocks Hint")]
+    [Tooltip("Shown when the ammo panel is empty. The Game Manager decides when (Show Empty Hint).")]
+    [SerializeField] private string emptyHintText = "Out of rocks!\nRoam around to find some.";
+    [SerializeField] private float emptyHintFontSize = 42f;
+    [SerializeField] private Color emptyHintColor = new Color(1f, 0.92f, 0.6f, 1f);
+    [Tooltip("Where the hint sits, from the bottom-center of the screen (pixels).")]
+    [SerializeField] private Vector2 emptyHintPosition = new Vector2(0f, 260f);
+    [SerializeField] private Vector2 emptyHintSize = new Vector2(900f, 130f);
+    private GameObject emptyHintRoot;
+    private TextMeshProUGUI emptyHintLabel;
+
+    public void SetEmptyHint(bool show)
+    {
+        if (show && emptyHintRoot == null) BuildEmptyHint();
+        if (emptyHintRoot != null && emptyHintRoot.activeSelf != show) emptyHintRoot.SetActive(show);
+    }
+
+    private void BuildEmptyHint()
+    {
+        if (hudPanelContainer == null) return;
+        Canvas canvas = hudPanelContainer.GetComponentInParent<Canvas>();
+        if (canvas == null) return;
+
+        emptyHintRoot = new GameObject("EmptyHint", typeof(RectTransform), typeof(CanvasGroup));
+        emptyHintRoot.transform.SetParent(canvas.rootCanvas.transform, false);
+        emptyHintRoot.GetComponent<CanvasGroup>().blocksRaycasts = false;
+        RectTransform rt = (RectTransform)emptyHintRoot.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = emptyHintPosition;
+        rt.sizeDelta = emptyHintSize;
+
+        Image bg = emptyHintRoot.AddComponent<Image>();
+        bg.color = new Color(0f, 0f, 0f, 0.45f);
+        bg.raycastTarget = false;
+
+        emptyHintLabel = CreateEnergyText("Label", emptyHintRoot.transform);
+        emptyHintLabel.enableWordWrapping = true;
+        emptyHintLabel.alignment = TextAlignmentOptions.Center;
+        emptyHintLabel.fontSize = emptyHintFontSize;
+        emptyHintLabel.color = emptyHintColor;
+        emptyHintLabel.text = emptyHintText;
+        RectTransform lr = emptyHintLabel.rectTransform;
+        lr.anchorMin = Vector2.zero;
+        lr.anchorMax = Vector2.one;
+        lr.offsetMin = new Vector2(10f, 4f);
+        lr.offsetMax = new Vector2(-10f, -4f);
+
+        emptyHintRoot.SetActive(false);
+    }
+
+    private void PulseEmptyHint()
+    {
+        if (emptyHintRoot == null || !emptyHintRoot.activeSelf) return;
+        CanvasGroup g = emptyHintRoot.GetComponent<CanvasGroup>();
+        g.alpha = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 4f);
+    }
+
     private RectTransform goalMarker;
     private Image goalMarkerImage;
     private float goalEnergy;      // energy the aimed armored target needs (0 = none)
@@ -130,6 +188,7 @@ public class AmmoHUDManager : MonoBehaviour
 
     void Update()
     {
+        PulseEmptyHint();
         if (energyRoot == null || !energyRoot.activeSelf) return;
 
         float dt = Time.unscaledDeltaTime;

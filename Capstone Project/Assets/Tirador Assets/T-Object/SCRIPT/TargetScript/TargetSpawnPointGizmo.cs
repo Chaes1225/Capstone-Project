@@ -30,6 +30,15 @@ public class TargetSpawnPointGizmo : MonoBehaviour
     [Tooltip("Extra meters around the point where a target still counts as 'here' (rail and pendulum targets move away from the point).")]
     [SerializeField] private float extraShowRadius = 0f;
 
+    [Header("Target Placement")]
+    [Tooltip("ON: the target is lifted or lowered so its BOTTOM sits exactly on this point. Use it for a point on top of a stand or a shelf, so every target (soda can, brick, armored) rests on it, whatever its own pivot is. OFF: the target's pivot is placed on the point (the old behavior). Not used for Pendulum points.")]
+    [SerializeField] private bool snapTargetBase = false;
+    [Tooltip("Extra height above the point when Snap Target Base is on (meters). 0 = touching.")]
+    [SerializeField] private float baseHeightOffset = 0f;
+
+    public bool ShouldSnapBase => snapTargetBase && kind != Kind.Pendulum;
+    public float BaseHeightOffset => baseHeightOffset;
+
     [Header("Rail preview (match the prefab's values)")]
     [SerializeField] private float railTravel = 5f;
 

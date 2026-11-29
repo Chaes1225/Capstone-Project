@@ -16,6 +16,28 @@ public class WindZoneTirador : MonoBehaviour
     public float gustDuration = 2.5f;
     public float gustMultiplier = 1.8f;
 
+    [Header("Mass And Force (F = ma)")]
+    [Tooltip("ON: the wind is a FORCE, so a light rock speeds up sideways more than a heavy one (a = F / m). OFF: every rock gets the same push, whatever its mass.")]
+    [SerializeField] private bool massAffectsWind = true;
+    [Tooltip("The rock mass (kg) that gets exactly 'Wind Strength' as its sideways push. Lighter rocks get more, heavier rocks get less.")]
+    [SerializeField] private float referenceMass = 2f;
+
+    [Header("Changing Wind (optional)")]
+    [Tooltip("Gusts only start from this zone number of the level (1 = from the start, 2 = from the second zone). Levels without zones always have gusts.")]
+    [SerializeField] private int gustsFromZone = 1;
+    [Tooltip("ON: the wind direction turns during the level.")]
+    [SerializeField] private bool changeDirection = false;
+    [Tooltip("The direction only changes from this zone number of the level (1 = from the start).")]
+    [SerializeField] private int directionShiftFromZone = 1;
+    [Tooltip("The wind turns through these angles in turn (degrees around the up axis, from the Wind Direction above). Empty = flips between 0 and 180 (the opposite direction).")]
+    [SerializeField] private float[] directionAngles = new float[0];
+    [Tooltip("Seconds between direction changes.")]
+    [SerializeField] private float directionShiftInterval = 12f;
+    [Tooltip("The HUD warns 'Wind turning' this many seconds before it changes.")]
+    [SerializeField] private float directionWarningSeconds = 2f;
+    [Tooltip("Seconds the arrow and the wind take to swing around.")]
+    [SerializeField] private float directionTurnSeconds = 1f;
+
     [Header("What The Wind Affects")]
     [Tooltip("ON: only fired projectiles (objects with a Bullet script) are pushed. " +
              "OFF: any other loose Rigidbody is pushed too. Ammo pickups and the player are NEVER pushed.")]
@@ -32,6 +54,9 @@ public class WindZoneTirador : MonoBehaviour
 
     private bool isGusting = false;
     private float gustTimer = 0f;
+    private float shiftTimer = 0f;
+    private int shiftIndex = 0;
+    private float currentAngle = 0f;
 
     // Remembers when each Rigidbody was first seen, so wind can ramp in and be applied once per physics step.
     private class Tracked
@@ -55,7 +80,40 @@ public class WindZoneTirador : MonoBehaviour
     public static readonly List<WindZoneTirador> ActiveZones = new List<WindZoneTirador>();
 
     /// <summary>Unit vector the wind blows toward (world space).</summary>
-    public Vector3 WindDirectionNormalized => windDirection.sqrMagnitude > 0.0001f ? windDirection.normalized : Vector3.zero;
+    public Vector3 WindDirectionNormalized
+    {
+        get
+        {
+            if (windDirection.sqrMagnitude <= 0.0001f) return Vector3.zero;
+            return (Quaternion.AngleAxis(currentAngle, Vector3.up) * windDirection).normalized;
+        }
+    }
+
+    /// <summary>True while gusts are switched on for the current zone.</summary>
+    public bool GustsEnabled => ZoneAllows(gustsFromZone);
+
+    /// <summary>True while the wind direction is allowed to change in the current zone.</summary>
+    public bool DirectionChangeEnabled => changeDirection && ZoneAllows(directionShiftFromZone);
+
+    /// <summary>Seconds until the wind turns (large when it does not turn).</summary>
+    public float SecondsUntilTurn => DirectionChangeEnabled ? Mathf.Max(0f, directionShiftInterval - shiftTimer) : 999f;
+
+    /// <summary>True during the last seconds before the wind turns.</summary>
+    public bool TurningSoon => DirectionChangeEnabled && SecondsUntilTurn <= directionWarningSeconds;
+
+    /// <summary>Sideways acceleration (m/s^2) the current wind gives a rock of this mass: a = F / m.</summary>
+    public float AccelerationFor(float mass)
+    {
+        float factor = massAffectsWind ? referenceMass / Mathf.Max(0.05f, mass) : 1f;
+        return CurrentStrength * factor;
+    }
+
+    private static bool ZoneAllows(int fromZone)
+    {
+        if (fromZone <= 1) return true;
+        GameManagerTirador gm = GameManagerTirador.Instance;
+        return gm == null || gm.CurrentZoneNumber >= fromZone;
+    }
 
     /// <summary>Current wind strength, including the gust multiplier while a gust is active.</summary>
     public float CurrentStrength => isGusting ? windStrength * gustMultiplier : windStrength;
@@ -89,6 +147,13 @@ public class WindZoneTirador : MonoBehaviour
     private void OnEnable()
     {
         if (!ActiveZones.Contains(this)) ActiveZones.Add(this);
+
+        // A fresh start every time the level is entered
+        isGusting = false;
+        gustTimer = 0f;
+        shiftTimer = 0f;
+        shiftIndex = 0;
+        currentAngle = 0f;
     }
 
     private void OnDisable()
@@ -99,12 +164,51 @@ public class WindZoneTirador : MonoBehaviour
 
     private void Update()
     {
+        HandleDirectionCycle();
         HandleGustCycle();
         PruneTracked();
     }
 
+    private float AngleAt(int index)
+    {
+        if (directionAngles == null || directionAngles.Length == 0) return (index % 2 == 0) ? 0f : 180f;
+        return directionAngles[index % directionAngles.Length];
+    }
+
+    private void HandleDirectionCycle()
+    {
+        float target;
+        if (DirectionChangeEnabled)
+        {
+            shiftTimer += Time.deltaTime;
+            if (shiftTimer >= directionShiftInterval)
+            {
+                shiftTimer = 0f;
+                shiftIndex++;
+            }
+            target = AngleAt(shiftIndex);
+        }
+        else
+        {
+            shiftTimer = 0f;
+            shiftIndex = 0;
+            target = 0f;
+        }
+
+        float speed = 180f / Mathf.Max(0.05f, directionTurnSeconds);
+        currentAngle = Mathf.MoveTowardsAngle(currentAngle, target, speed * Time.deltaTime);
+    }
+
     private void HandleGustCycle()
     {
+        if (!GustsEnabled)
+        {
+            if (isGusting && windParticles != null) windParticles.Stop();
+            isGusting = false;
+            gustTimer = 0f;
+            return;
+        }
+
         gustTimer += Time.deltaTime;
 
         if (!isGusting && gustTimer >= gustInterval)
@@ -186,7 +290,9 @@ public class WindZoneTirador : MonoBehaviour
         float ramp = rampInSeconds <= 0f ? 1f : Mathf.Clamp01((age - noWindSeconds) / rampInSeconds);
         float currentForce = (isGusting ? (windStrength * gustMultiplier) : windStrength) * ramp;
 
-        rb.AddForce(windDirection.normalized * currentForce, ForceMode.Acceleration);
+        // F = ma: the wind is a force, so the push (acceleration) is smaller for a heavier rock
+        float massFactor = massAffectsWind ? referenceMass / Mathf.Max(0.05f, rb.mass) : 1f;
+        rb.AddForce(WindDirectionNormalized * (currentForce * massFactor), ForceMode.Acceleration);
     }
 
     private void OnDrawGizmosSelected()

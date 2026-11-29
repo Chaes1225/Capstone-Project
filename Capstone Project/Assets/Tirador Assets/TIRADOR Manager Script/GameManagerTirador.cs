@@ -143,7 +143,7 @@ public class GameManagerTirador : MonoBehaviour
     public GameObject[] ammoPrefabs;
 
     [Header("Ammo Restock (when the player runs out)")]
-    [Tooltip("When no rock is left (none carried, none on the ground, none flying), a new wave of rocks appears.")]
+    [Tooltip("When the player has no rock and none is within reach (carried, flying, or on the ground nearby), a new wave of rocks appears near the player.")]
     [SerializeField] private bool restockWhenEmpty = true;
     [Tooltip("Seconds to wait after the last rock is used before the new wave appears.")]
     [SerializeField] private float restockDelay = 1.5f;
@@ -151,6 +151,31 @@ public class GameManagerTirador : MonoBehaviour
     [SerializeField] private bool restockOutOfView = true;
     [Tooltip("How far outside the screen (0.15 = 15% of the screen) a rock must be to count as 'not seen'.")]
     [SerializeField, Range(0f, 0.5f)] private float restockViewMargin = 0.15f;
+
+    [Header("Ammo Placement (rocks the player can reach)")]
+    [Tooltip("Rocks never appear farther than this from the player (meters), so nobody has to run across the map for one.")]
+    [SerializeField] private float ammoMaxDistanceFromPlayer = 10f;
+    [Tooltip("Rocks never appear closer than this to the player (meters).")]
+    [SerializeField] private float ammoMinDistanceFromPlayer = 3f;
+    [Tooltip("A rock only lands on ground within this height of where the player stands (meters). This keeps rocks off planters, benches, walls and roofs.")]
+    [SerializeField] private float ammoMaxStepHeight = 0.4f;
+    [Tooltip("The steepest ground a rock can land on (degrees).")]
+    [SerializeField, Range(0f, 60f)] private float ammoMaxSlope = 30f;
+    [Tooltip("Rocks keep at least this much space between each other (meters).")]
+    [SerializeField] private float ammoMinSpacing = 1.5f;
+    [Tooltip("Free space needed around a rock (meters). A spot inside a wall or a box is rejected.")]
+    [SerializeField] private float ammoClearRadius = 0.35f;
+    [Tooltip("A rock farther than this from the player does not count as 'a rock to pick up'. If the player has none and no rock is this close, new rocks appear near the player.")]
+    [SerializeField] private float restockReach = 12f;
+    [Tooltip("When new rocks appear, remove the old rocks that are out of reach.")]
+    [SerializeField] private bool removeFarRocksOnRestock = true;
+
+    [Header("Out of Rocks Hint")]
+    [Tooltip("Shows a message when the player has no rock in the ammo panel. The text and look are on the Ammo HUD Manager.")]
+    [SerializeField] private bool showEmptyHint = true;
+    [Tooltip("Seconds with no rock before the hint appears (so it does not flash while the last shot is still flying).")]
+    [SerializeField] private float emptyHintDelay = 0.8f;
+    private float emptyTimer = 0f;
 
     [Header("Ammo Drop (Pickup Spawn Height)")]
     [Tooltip("How far above the ground a pickup appears. Lower = it appears almost on the ground (no visible fall). The old value was 1.5.")]
@@ -613,6 +638,16 @@ public class GameManagerTirador : MonoBehaviour
         return flat.sqrMagnitude <= radius * radius;
     }
 
+    /// <summary>The zone the player is in right now, counted from 1 (1 when the level has no zones).</summary>
+    public int CurrentZoneNumber
+    {
+        get
+        {
+            if (levels == null || currentLevelIndex < 0 || currentLevelIndex >= levels.Length) return 1;
+            return levels[currentLevelIndex].currentZoneIndex + 1;
+        }
+    }
+
     private ZoneSetup GetZoneSetup(LevelData lvl, int zone)
     {
         if (lvl == null || lvl.zoneSetups == null) return null;
@@ -875,7 +910,8 @@ public class GameManagerTirador : MonoBehaviour
             // Keep targets upright: use only the spawn point's left/right facing,
             // then apply the prefab's own rotation so its model correction is preserved.
             Quaternion upright = Quaternion.Euler(0f, randomPoint.eulerAngles.y, 0f);
-            Instantiate(chosenPrefab, randomPoint.position, upright * chosenPrefab.transform.rotation);
+            GameObject spawnedTarget = Instantiate(chosenPrefab, randomPoint.position, upright * chosenPrefab.transform.rotation);
+            SnapBaseToPoint(spawnedTarget, randomPoint);
         }
     }
 
@@ -885,6 +921,28 @@ public class GameManagerTirador : MonoBehaviour
     /// - The next target never uses the same spawn point as the previous one (if the type has another point).
     /// - The type that was just spawned is half as likely to come up again, so types alternate.
     /// </summary>
+    // A spawn point with "Snap Target Base" on puts the BOTTOM of the target on the point (for a point on top of a stand)
+    private void SnapBaseToPoint(GameObject spawned, Transform point)
+    {
+        if (spawned == null || point == null) return;
+        TargetSpawnPointGizmo marker = point.GetComponent<TargetSpawnPointGizmo>();
+        if (marker == null || !marker.ShouldSnapBase) return;
+
+        Renderer[] renderers = spawned.GetComponentsInChildren<Renderer>();
+        float lowest = float.MaxValue;
+        bool found = false;
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Renderer r = renderers[i];
+            if (r is ParticleSystemRenderer || r.GetComponent<TMPro.TMP_Text>() != null) continue;   // only the real model counts
+            lowest = Mathf.Min(lowest, r.bounds.min.y);
+            found = true;
+        }
+        if (!found) return;
+
+        spawned.transform.position += Vector3.up * (point.position.y + marker.BaseHeightOffset - lowest);
+    }
+
     private bool SpawnFromRules(LevelData lvl)
     {
         var usableRules = new System.Collections.Generic.List<TargetSpawnRule>();
@@ -933,7 +991,8 @@ public class GameManagerTirador : MonoBehaviour
         // Keep targets upright: only the spawn point's Y rotation is used (it sets the rail direction / pendulum swing plane),
         // then the prefab's own rotation is applied so its model correction is preserved.
         Quaternion upright = Quaternion.Euler(0f, point.eulerAngles.y, 0f);
-        Instantiate(chosenRule.targetPrefab, point.position, upright * chosenRule.targetPrefab.transform.rotation);
+        GameObject spawned = Instantiate(chosenRule.targetPrefab, point.position, upright * chosenRule.targetPrefab.transform.rotation);
+        SnapBaseToPoint(spawned, point);
 
         lastTargetSpawnPoint = point;
         lastSpawnRule = chosenRule;
@@ -982,48 +1041,144 @@ public class GameManagerTirador : MonoBehaviour
 
         if (currentLevel.ammoSpawnAreaCenter == null) return;
 
+        // Rocks already lying around: they keep their space, and the ones out of reach are cleaned up on a restock
+        System.Collections.Generic.List<Vector3> used = new System.Collections.Generic.List<Vector3>();
+        Vector3 playerPos = playerObject != null ? playerObject.transform.position : currentLevel.ammoSpawnAreaCenter.position;
+        if (restock)
+        {
+            GameObject[] lying = GameObject.FindGameObjectsWithTag("Ammo");
+            for (int i = 0; i < lying.Length; i++)
+            {
+                if (lying[i] == null || lying[i].GetComponent<Bullet>() != null) continue;
+                if (removeFarRocksOnRestock && FlatDistance(lying[i].transform.position, playerPos) > restockReach)
+                {
+                    lying[i].SetActive(false);
+                    Destroy(lying[i]);
+                    continue;
+                }
+                used.Add(lying[i].transform.position);
+            }
+        }
+
         int amount = stationRocks != null ? stationRocks.Length : currentLevel.amountOfAmmoToSpawn;
         bool hideFromCamera = restock && restockOutOfView;
-        int attempts = hideFromCamera ? 40 : 1;
 
         for (int i = 0; i < amount; i++)
         {
             GameObject prefab = stationRocks != null ? stationRocks[i] : ammoPrefabs[Random.Range(0, ammoPrefabs.Length)];
             if (prefab == null) continue;
 
-            bool placed = false;
-            bool haveFallback = false;
-            Vector3 fallback = Vector3.zero;
+            Vector3 spot;
+            if (!TryFindAmmoSpot(currentLevel, restock, hideFromCamera, used, out spot))
+                spot = AmmoSpotNearPlayer(playerPos, i);   // last resort: a rock always appears, close to the player
 
-            for (int attempt = 0; attempt < attempts && !placed; attempt++)
+            Instantiate(prefab, spot, Quaternion.identity);
+            used.Add(spot);
+        }
+    }
+
+    private static float FlatDistance(Vector3 a, Vector3 b)
+    {
+        a.y = 0f; b.y = 0f;
+        return Vector3.Distance(a, b);
+    }
+
+    private float PlayerGroundY(Vector3 playerPos)
+    {
+        if (playerObject != null)
+        {
+            Collider c = playerObject.GetComponent<Collider>();
+            if (c != null && c.enabled) return c.bounds.min.y;
+        }
+        return playerPos.y;
+    }
+
+    // Looks for a place a player can really walk to: flat ground at the player's level, with free space, near the player
+    private bool TryFindAmmoSpot(LevelData lvl, bool restock, bool hideFromCamera,
+        System.Collections.Generic.List<Vector3> used, out Vector3 spot)
+    {
+        spot = Vector3.zero;
+        Vector3 playerPos = playerObject != null ? playerObject.transform.position : lvl.ammoSpawnAreaCenter.position;
+        float groundY = PlayerGroundY(playerPos);
+        float minNormalY = Mathf.Cos(ammoMaxSlope * Mathf.Deg2Rad);
+
+        bool haveFallback = false;
+        Vector3 fallback = Vector3.zero;
+
+        const int attempts = 60;
+        for (int a = 0; a < attempts; a++)
+        {
+            // A restock picks around the PLAYER; the first drop of a level or zone picks around the ammo area.
+            // After 20 tries the search ring grows a little, so a spot is still found in a tight corner.
+            float grow = a < 20 ? 1f : 1.5f;
+            Vector3 center = restock ? playerPos : lvl.ammoSpawnAreaCenter.position;
+            float rMax = (restock ? ammoMaxDistanceFromPlayer : lvl.ammoSpawnRadius) * grow;
+            float rMin = restock ? ammoMinDistanceFromPlayer : 0f;
+
+            float angle = Random.value * Mathf.PI * 2f;
+            float dist = Mathf.Sqrt(Random.Range(rMin * rMin, Mathf.Max(rMin * rMin, rMax * rMax)));
+            Vector3 origin = new Vector3(center.x + Mathf.Cos(angle) * dist, groundY + 30f, center.z + Mathf.Sin(angle) * dist);
+
+            // Trigger volumes (like the wind zone) are ignored. Of everything the ray crosses, take the surface closest to the player's level,
+            // so a roof or a treetop above the court does not hide the ground below it.
+            RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, 80f, ammoGroundMask, QueryTriggerInteraction.Ignore);
+            bool haveHit = false;
+            RaycastHit best = default;
+            float bestDelta = float.MaxValue;
+            for (int h = 0; h < hits.Length; h++)
             {
-                // After 20 tries the search area grows, so a spot behind the camera can still be found
-                float radius = currentLevel.ammoSpawnRadius * (attempt < 20 ? 1f : 1.6f);
-                Vector2 randomCircle = Random.insideUnitCircle * radius;
-                Vector3 rayStart = currentLevel.ammoSpawnAreaCenter.position + new Vector3(randomCircle.x, 50f, randomCircle.y);
+                float dy = hits[h].point.y - groundY;
+                if (dy > ammoMaxStepHeight || dy < -1f) continue;           // planter, bench, wall top, roof, or a pit
+                if (hits[h].normal.y < minNormalY) continue;                // too steep
+                float delta = Mathf.Abs(dy);
+                if (delta < bestDelta) { bestDelta = delta; best = hits[h]; haveHit = true; }
+            }
+            if (!haveHit) continue;
 
-                // QueryTriggerInteraction.Ignore: the ray must pass through trigger volumes such as the
-                // wind zone. Otherwise it lands on top of the wind box and the pickup spawns high in the
-                // air and takes seconds to fall.
-                if (!Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, 100f, ammoGroundMask, QueryTriggerInteraction.Ignore))
-                    continue;
+            Vector3 ground = best.point;
 
-                Vector3 safeSpawnLocation = hit.point + new Vector3(0f, ammoSpawnHeightOffset, 0f);
+            // Always within reach of the player (the last tries relax this)
+            float fromPlayer = FlatDistance(ground, playerPos);
+            if (a < 40 && (fromPlayer > ammoMaxDistanceFromPlayer || fromPlayer < ammoMinDistanceFromPlayer)) continue;
 
-                if (hideFromCamera && IsInCameraView(safeSpawnLocation))
-                {
-                    fallback = safeSpawnLocation;
-                    haveFallback = true;
-                    continue;
-                }
+            // Free space: not inside a wall, a box or a prop
+            if (Physics.CheckSphere(ground + Vector3.up * (ammoClearRadius + 0.1f), ammoClearRadius, ~0, QueryTriggerInteraction.Ignore)) continue;
 
-                Instantiate(prefab, safeSpawnLocation, Quaternion.identity);
-                placed = true;
+            // Not on top of another rock
+            bool crowded = false;
+            for (int u = 0; u < used.Count; u++)
+            {
+                if (FlatDistance(used[u], ground) < ammoMinSpacing) { crowded = true; break; }
+            }
+            if (crowded) continue;
+
+            Vector3 candidate = ground + new Vector3(0f, ammoSpawnHeightOffset, 0f);
+
+            if (hideFromCamera && a < 40 && IsInCameraView(candidate))
+            {
+                fallback = candidate;
+                haveFallback = true;
+                continue;
             }
 
-            // No hidden spot found: better a visible rock than no rock
-            if (!placed && haveFallback) Instantiate(prefab, fallback, Quaternion.identity);
+            spot = candidate;
+            return true;
         }
+
+        if (haveFallback) { spot = fallback; return true; }
+        return false;
+    }
+
+    // Last resort so the player is never left without a rock: next to the player, on whatever ground is there
+    private Vector3 AmmoSpotNearPlayer(Vector3 playerPos, int index)
+    {
+        Vector3 side = playerObject != null ? playerObject.transform.right : Vector3.right;
+        Vector3 forward = playerObject != null ? playerObject.transform.forward : Vector3.forward;
+        Vector3 offset = forward * 2f + side * (index % 2 == 0 ? 1.2f : -1.2f) * (1 + index / 2);
+        Vector3 origin = playerPos + offset + Vector3.up * 3f;
+        if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 10f, ~0, QueryTriggerInteraction.Ignore))
+            return hit.point + new Vector3(0f, ammoSpawnHeightOffset, 0f);
+        return playerPos + offset;
     }
 
     // True when the point is on the player's screen (plus a margin)
@@ -1036,31 +1191,60 @@ public class GameManagerTirador : MonoBehaviour
         return v.z > 0f && v.x > -m && v.x < 1f + m && v.y > -m && v.y < 1f + m;
     }
 
-    // Called from Update: when the player is out of rocks and none are left anywhere, a new wave arrives out of sight
+    // Called from Update: tells the player when there is no rock in the ammo panel, and brings new rocks near the player
+    // when none is within reach (so one rock stuck far away or out of reach can never leave the game dead)
     private void CheckAmmoRestock()
     {
-        if (!restockWhenEmpty || !levelInPlay || Time.timeScale <= 0f) { restockTimer = 0f; return; }
+        bool active = levelInPlay && Time.timeScale > 0f;
+        if (active && UIManagerTirador.Instance != null &&
+            (UIManagerTirador.Instance.IsLevelSelectActive() || UIManagerTirador.Instance.IsPauseMenuActive()))
+            active = false;
+
+        if (!active)
+        {
+            restockTimer = 0f;
+            emptyTimer = 0f;
+            SetEmptyHint(false);
+            return;
+        }
 
         restockCheckTimer += Time.deltaTime;
         if (restockCheckTimer < 0.25f) return;
         float step = restockCheckTimer;
         restockCheckTimer = 0f;
 
-        if (UIManagerTirador.Instance != null &&
-            (UIManagerTirador.Instance.IsLevelSelectActive() || UIManagerTirador.Instance.IsPauseMenuActive()))
-        {
-            restockTimer = 0f;
-            return;
-        }
-
         // Rocks the player is carrying
         PlayerShoot[] shooters = FindObjectsOfType<PlayerShoot>();
         for (int i = 0; i < shooters.Length; i++)
-            if (shooters[i] != null && shooters[i].ammoCount > 0) { restockTimer = 0f; return; }
+        {
+            if (shooters[i] != null && shooters[i].ammoCount > 0)
+            {
+                restockTimer = 0f;
+                emptyTimer = 0f;
+                SetEmptyHint(false);
+                return;
+            }
+        }
 
-        // Rocks on the ground or flying in the air (both use the Ammo tag; a flying rock has a Bullet script)
+        // Rocks flying in the air (they have a Bullet script) and rocks on the ground within reach
+        Vector3 playerPos = playerObject != null ? playerObject.transform.position : Vector3.zero;
+        bool flying = false, nearby = false;
         GameObject[] tagged = GameObject.FindGameObjectsWithTag("Ammo");
-        if (tagged.Length > 0) { restockTimer = 0f; return; }
+        for (int i = 0; i < tagged.Length; i++)
+        {
+            if (tagged[i] == null) continue;
+            if (tagged[i].GetComponent<Bullet>() != null) { flying = true; continue; }
+            if (playerObject == null || FlatDistance(tagged[i].transform.position, playerPos) <= restockReach) nearby = true;
+        }
+
+        if (flying) { restockTimer = 0f; emptyTimer = 0f; return; }   // the last shot is still in the air
+
+        // No rock in the panel: tell the player what to do
+        emptyTimer += step;
+        if (showEmptyHint && emptyTimer >= emptyHintDelay) SetEmptyHint(true);
+
+        if (!restockWhenEmpty) return;
+        if (nearby) { restockTimer = 0f; return; }   // a rock to pick up is close: no new rocks needed
 
         restockTimer += step;
         if (restockTimer >= restockDelay)
@@ -1068,6 +1252,11 @@ public class GameManagerTirador : MonoBehaviour
             restockTimer = 0f;
             RespawnAmmo(true);
         }
+    }
+
+    private void SetEmptyHint(bool show)
+    {
+        if (AmmoHUDManager.Instance != null) AmmoHUDManager.Instance.SetEmptyHint(show);
     }
 
     private void OnDrawGizmosSelected()
