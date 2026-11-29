@@ -9,6 +9,9 @@ TagManager:
   - MapSquare
   - Floor
   - FxTemporaire
+  - OutOfBounds
+  - HighFriction
+  - LowFriction
   layers:
   - Default
   - TransparentFX

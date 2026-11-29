@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: -6117457143509388463}
   - component: {fileID: 8408569469365850336}
   - component: {fileID: 4780909663436001237}
+  - component: {fileID: 4512722170382389275}
   m_Layer: 0
   m_Name: M_Rock_Prefab
   m_TagString: Ammo
@@ -184,10 +185,33 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f10584b400cae848974385c00a657c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  weightKg: 1.5
+  weightKg: 1.8
   rockIcon2D: {fileID: 21300000, guid: 03d1313b848c57d4c9445df26da1403e, type: 3}
   weightPanel: {fileID: 3141576259225122864}
   weightText: {fileID: 8980681070108001150}
+--- !u!114 &4512722170382389275
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1256011854675933744}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d03735efdbcf1c84098b822da6cfc9f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  outlineShader: {fileID: 4800000, guid: f391f59c2aceb4149b5e5be10c4f3fb1, type: 3}
+  outlineColor: {r: 0.65201735, g: 1, b: 0, a: 1}
+  glowIntensity: 2.5
+  outlineWidth: 3
+  showHalo: 0
+  haloWidth: 10
+  haloAlpha: 0.3
+  pulseSpeed: 3
+  pulseAmount: 0.35
+  glowOnStart: 0
+  edgeSmoothing: 0.6
 --- !u!1 &3141576259225122864
 GameObject:
   m_ObjectHideFlags: 0

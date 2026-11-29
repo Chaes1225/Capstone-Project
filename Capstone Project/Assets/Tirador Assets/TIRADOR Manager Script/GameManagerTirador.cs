@@ -35,6 +35,37 @@ public class TargetSpawnRule
     public int onlyInZone = -1;
 }
 
+/// <summary>
+/// Optional settings for ONE zone of a level (a "teaching station"). Put one entry per zone, in the same order as 'Zones'.
+/// </summary>
+[System.Serializable]
+public class ZoneSetup
+{
+    [Tooltip("Just a name so you can recognize this entry (e.g. 'Station B - same pull').")]
+    public string label = "Station";
+
+    [Tooltip("0 = the player controls the pull as usual. 70 = the pull is locked at 70% of the bar, so every rock gets the same energy.")]
+    [Range(0f, 100f)] public float lockedPullPercent = 0f;
+
+    [Tooltip("The rock pickups that appear in this zone, one pickup per entry (the same prefab can be listed twice). Empty = random rocks as usual.")]
+    public GameObject[] rockPrefabs;
+
+    [Tooltip("ON: the player's rocks are emptied when this zone starts, so only this zone's rocks are available.")]
+    public bool clearRocksOnEnter = true;
+
+    [Header("Lesson (optional)")]
+    [Tooltip("A chalkboard question shown before the station starts. Leave empty for no question.")]
+    [TextArea(1, 3)] public string predictQuestion = "";
+    [Tooltip("Up to 3 answers the player can pick.")]
+    public string[] predictChoices;
+    [Tooltip("Which answer is right: 0 = the first, 1 = the second, 2 = the third.")]
+    public int correctChoice = 0;
+    [Tooltip("One sentence that names the idea. It appears on a card after the player has fired a few rocks.")]
+    [TextArea(1, 3)] public string explainLine = "";
+    [Tooltip("How many rocks must be fired before the explain card appears.")]
+    public int explainAfterShots = 2;
+}
+
 [System.Serializable]
 public class LevelData
 {
@@ -67,6 +98,20 @@ public class LevelData
     [Header("Zone Tactical Briefings / Environmental Tips")]
     public ZoneAnnouncement[] zoneAnnouncements;
 
+    [Header("Physics Report (optional)")]
+    [Tooltip("Short sentences shown under 'Remember' on the Physics Report when the level is won.")]
+    [TextArea(1, 3)] public string[] takeaways;
+    [Tooltip("One short line about the next level, e.g. 'Level 2 - Power and Weight'. Shown as 'Next: ...' at the bottom of the Physics Report. Leave empty for none.")]
+    public string nextLevelTeaser;
+
+    [Header("Shooting Spot (optional)")]
+    [Tooltip("The marked circle the player must stand in to shoot. Its size is the circle's scale (a circle 2.4 wide = 1.2 m radius). Leave empty for no restriction.")]
+    public Transform shootingSpot;
+
+    [Header("Teaching Stations (optional)")]
+    [Tooltip("One entry per zone (same order as Zones): locked pull and the rocks offered in that zone. Leave empty for a normal level.")]
+    public ZoneSetup[] zoneSetups;
+
     [Header("Range Mission (optional)")]
     [Tooltip("ON: a target only counts if the shot was fired from at least 'Minimum Shot Distance' away from it.")]
     public bool useRangeMission = false;
@@ -97,6 +142,16 @@ public class GameManagerTirador : MonoBehaviour
     public GameObject targetPrefab;
     public GameObject[] ammoPrefabs;
 
+    [Header("Ammo Restock (when the player runs out)")]
+    [Tooltip("When no rock is left (none carried, none on the ground, none flying), a new wave of rocks appears.")]
+    [SerializeField] private bool restockWhenEmpty = true;
+    [Tooltip("Seconds to wait after the last rock is used before the new wave appears.")]
+    [SerializeField] private float restockDelay = 1.5f;
+    [Tooltip("Place the new rocks outside what the camera sees, so the player never sees them appear.")]
+    [SerializeField] private bool restockOutOfView = true;
+    [Tooltip("How far outside the screen (0.15 = 15% of the screen) a rock must be to count as 'not seen'.")]
+    [SerializeField, Range(0f, 0.5f)] private float restockViewMargin = 0.15f;
+
     [Header("Ammo Drop (Pickup Spawn Height)")]
     [Tooltip("How far above the ground a pickup appears. Lower = it appears almost on the ground (no visible fall). The old value was 1.5.")]
     [SerializeField] private float ammoSpawnHeightOffset = 0.5f;
@@ -110,7 +165,13 @@ public class GameManagerTirador : MonoBehaviour
     private Transform lastTargetSpawnPoint;
     private TargetSpawnRule lastSpawnRule;
     private bool isTimerRunning = false;
+    private bool levelInPlay = false;
+    private float restockTimer = 0f;
+    private float restockCheckTimer = 0f;
     private int highestUnlockedLevel = 0;
+
+    /// <summary>While true no target is spawned (the tutorial uses this to bring targets in only when it needs them).</summary>
+    [HideInInspector] public bool holdTargetSpawns = false;
 
     private void Awake()
     {
@@ -134,12 +195,19 @@ public class GameManagerTirador : MonoBehaviour
 
     private void Update()
     {
+        CheckAmmoRestock();
+
         // 1. Pause Menu Input Handling
         if (UIManagerTirador.Instance != null && !UIManagerTirador.Instance.IsLevelSelectActive())
         {
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (UIManagerTirador.Instance.IsPauseMenuActive())
+                // Esc is the strongest key: with Settings open it only closes Settings (back to the pause menu)
+                if (SettingsPanelBinder.IsAnyOpen)
+                    SettingsPanelBinder.CloseOpen();
+                else if (PauseOptionsMenu.CloseOpenPage())
+                { }   // the built-in settings page closed: back to the pause menu
+                else if (UIManagerTirador.Instance.IsPauseMenuActive())
                     ResumeGame();
                 else
                     PauseGame();
@@ -173,6 +241,7 @@ public class GameManagerTirador : MonoBehaviour
 
     public void OpenLevelMenu()
     {
+        if (LessonUI.Instance != null) LessonUI.Instance.ResetLesson();
         ResetPlayerAmmo();
         Time.timeScale = 0f;
         if (playerObject != null) playerObject.SetActive(false);
@@ -181,6 +250,9 @@ public class GameManagerTirador : MonoBehaviour
         Cursor.visible = true;
 
         highestUnlockedLevel = PlayerPrefs.GetInt("TiradorUnlockedLevel", 0);
+        holdTargetSpawns = false;
+        levelInPlay = false;
+        if (level1Tutorial != null) level1Tutorial.StopTutorial();   // leaving the tutorial gives the HUD back
 
         ClearRangeMission();
 
@@ -201,10 +273,16 @@ public class GameManagerTirador : MonoBehaviour
         if (playerObject != null) playerObject.SetActive(true);
 
         currentLevelIndex = levelIndex;
+        SnapshotPlayerStart();
 
         if (currentLevelIndex == 0 && level1Tutorial != null)
         {
             level1Tutorial.StartTutorialSequence();
+        }
+        else
+        {
+            holdTargetSpawns = false;
+            if (level1Tutorial != null) level1Tutorial.StopTutorial();
         }
 
         if (UIManagerTirador.Instance != null)
@@ -218,6 +296,7 @@ public class GameManagerTirador : MonoBehaviour
     private void LoadLevel(int index)
     {
         Time.timeScale = 1f;
+        if (LessonUI.Instance != null) LessonUI.Instance.ResetLesson();
         ResetPlayerAmmo();
         lastTargetSpawnPoint = null;
         lastSpawnRule = null;
@@ -243,6 +322,8 @@ public class GameManagerTirador : MonoBehaviour
             }
         }
 
+        ApplyZoneSetup(currentLvl, 0, false);
+
         currentScore = 0;
         UpdateMissionTracker();
         SetupRangeMission(currentLvl);
@@ -252,6 +333,8 @@ public class GameManagerTirador : MonoBehaviour
 
         SpawnTarget();
         RespawnAmmo();
+        levelInPlay = true;
+        restockTimer = 0f;
 
         if (currentLvl.isTimedLevel)
         {
@@ -290,6 +373,10 @@ public class GameManagerTirador : MonoBehaviour
         if (UIManagerTirador.Instance != null)
             UIManagerTirador.Instance.SetPauseMenuActive(true);
 
+        // Only the pause menu is shown: the lesson panels hide until the player resumes
+        if (LessonUI.Instance != null) LessonUI.Instance.SetSuspended(true);
+        if (TutorialManagerTirador.Instance != null) TutorialManagerTirador.Instance.SetSuspended(true);
+
         Time.timeScale = 0f;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -297,12 +384,24 @@ public class GameManagerTirador : MonoBehaviour
 
     public void ResumeGame()
     {
+        // Close settings first (it hands the pause panel back), then hide the pause panel
+        if (SettingsPanelBinder.IsAnyOpen) SettingsPanelBinder.CloseOpen();
+
         if (UIManagerTirador.Instance != null)
             UIManagerTirador.Instance.SetPauseMenuActive(false);
 
-        Time.timeScale = 1f;
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        // The lesson panels come back. If a Predict question was waiting, the game stays paused for it.
+        if (TutorialManagerTirador.Instance != null) TutorialManagerTirador.Instance.SetSuspended(false);
+        bool questionWaiting = false;
+        if (LessonUI.Instance != null)
+        {
+            LessonUI.Instance.SetSuspended(false);
+            questionWaiting = LessonUI.Instance.IsBlocking;
+        }
+
+        Time.timeScale = questionWaiting ? 0f : 1f;
+        Cursor.lockState = questionWaiting ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = questionWaiting;
     }
 
     // ==========================================
@@ -407,6 +506,7 @@ public class GameManagerTirador : MonoBehaviour
     public void TargetHit()
     {
         currentScore++;
+        if (LessonUI.Instance != null) LessonUI.Instance.RecordHit();
         UpdateMissionTracker();
 
         if (levels == null || currentLevelIndex >= levels.Length) return;
@@ -491,7 +591,52 @@ public class GameManagerTirador : MonoBehaviour
             currentLvl.zones[currentLvl.currentZoneIndex].SetActive(true);
         }
 
+        ApplyZoneSetup(currentLvl, currentLvl.currentZoneIndex, true);
         TriggerCurrentZoneAnnouncement(currentLvl.currentZoneIndex);
+    }
+
+    // ==========================================
+    // TEACHING STATIONS (per-zone settings)
+    // ==========================================
+
+    /// <summary>True when the position is inside the level's shooting spot (or the level has none).</summary>
+    public bool IsInShootingSpot(Vector3 position)
+    {
+        if (levels == null || currentLevelIndex < 0 || currentLevelIndex >= levels.Length) return true;
+
+        Transform spot = levels[currentLevelIndex].shootingSpot;
+        if (spot == null || !spot.gameObject.activeInHierarchy) return true;
+
+        float radius = Mathf.Max(0.5f, spot.lossyScale.x * 0.5f);
+        Vector3 flat = position - spot.position;
+        flat.y = 0f;
+        return flat.sqrMagnitude <= radius * radius;
+    }
+
+    private ZoneSetup GetZoneSetup(LevelData lvl, int zone)
+    {
+        if (lvl == null || lvl.zoneSetups == null) return null;
+        if (zone < 0 || zone >= lvl.zoneSetups.Length) return null;
+        return lvl.zoneSetups[zone];
+    }
+
+    /// <summary>Applies the pull lock and (optionally) empties the rocks when a zone starts.</summary>
+    private void ApplyZoneSetup(LevelData lvl, int zone, bool clearRocks)
+    {
+        ZoneSetup setup = GetZoneSetup(lvl, zone);
+        if (setup != null && clearRocks && setup.clearRocksOnEnter) ResetPlayerAmmo();   // this also frees the pull
+
+        // Lesson first: predict question (after a short delay) and explain card for this station
+        if (setup != null) LessonUI.Get().BeginStation(setup);
+        else if (LessonUI.Instance != null) LessonUI.Instance.BeginStation(null);
+
+        SetPullLock(setup != null ? setup.lockedPullPercent / 100f : 0f);
+    }
+
+    private void SetPullLock(float fraction)
+    {
+        PlayerShoot[] shooters = FindObjectsOfType<PlayerShoot>(true);
+        for (int i = 0; i < shooters.Length; i++) shooters[i].SetLockedPull(fraction);
     }
 
     private void TriggerCurrentZoneAnnouncement(int zoneIndex)
@@ -516,7 +661,19 @@ public class GameManagerTirador : MonoBehaviour
 
     private void LevelComplete()
     {
+        levelInPlay = false;
         ResetPlayerAmmo();
+
+        // Physics report on the win screen (only for levels that have takeaways or lesson stations)
+        if (LessonUI.Instance != null && levels != null && currentLevelIndex >= 0 && currentLevelIndex < levels.Length)
+        {
+            LevelData done = levels[currentLevelIndex];
+            if ((done.takeaways != null && done.takeaways.Length > 0) || (done.zoneSetups != null && done.zoneSetups.Length > 0)
+                || !string.IsNullOrWhiteSpace(done.nextLevelTeaser))
+                LessonUI.Instance.ShowReport(done.takeaways, done.nextLevelTeaser);
+            else
+                LessonUI.Instance.HideAll();
+        }
 
         if (currentLevelIndex >= highestUnlockedLevel)
         {
@@ -542,6 +699,8 @@ public class GameManagerTirador : MonoBehaviour
 
     public void LevelFailed()
     {
+        levelInPlay = false;
+        if (LessonUI.Instance != null) LessonUI.Instance.HideAll();
         ResetPlayerAmmo();
 
         isTimerRunning = false;
@@ -570,19 +729,88 @@ public class GameManagerTirador : MonoBehaviour
             return;
         }
 
+        SnapshotPlayerStart();
+
         if (UIManagerTirador.Instance != null)
             UIManagerTirador.Instance.OnLevelStarted();
 
         LoadLevel(currentLevelIndex);
     }
 
+    // ---------- Restart ----------
+    private Vector3 levelStartPosition;
+    private Quaternion levelStartRotation = Quaternion.identity;
+    private bool hasLevelStart;
+
+    private void SnapshotPlayerStart()
+    {
+        if (playerObject == null) return;
+        levelStartPosition = playerObject.transform.position;
+        levelStartRotation = playerObject.transform.rotation;
+        hasLevelStart = true;
+    }
+
+    private void RestorePlayerStart()
+    {
+        if (!hasLevelStart || playerObject == null) return;
+
+        CharacterController cc = playerObject.GetComponent<CharacterController>();
+        if (cc != null) cc.enabled = false;
+
+        Rigidbody rb = playerObject.GetComponent<Rigidbody>();
+        if (rb != null)
+        {
+            rb.velocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.position = levelStartPosition;
+            rb.rotation = levelStartRotation;
+        }
+        playerObject.transform.SetPositionAndRotation(levelStartPosition, levelStartRotation);
+        Physics.SyncTransforms();
+
+        if (cc != null) cc.enabled = true;
+    }
+
+    // Removes what is left of the old run: targets, rocks on the ground and rocks still flying
+    private void ClearLeftovers()
+    {
+        string[] tags = { "Target", "Ammo" };
+        for (int k = 0; k < tags.Length; k++)
+        {
+            GameObject[] found = GameObject.FindGameObjectsWithTag(tags[k]);
+            for (int i = 0; i < found.Length; i++)
+            {
+                found[i].SetActive(false);   // so nothing counts it again this frame
+                Destroy(found[i]);
+            }
+        }
+    }
+
+    /// <summary>
+    /// RESTART: starts the level the player is in again from zero (score, zone, timer, ammo, targets, player position, lessons).
+    /// Hook the pause menu's Restart button to this. The Failed panel's Retry button uses it too.
+    /// </summary>
     public void Button_Retry()
     {
+        // Close every menu that can be open: settings, pause, and the lesson and tutorial panels hidden behind them
+        if (SettingsPanelBinder.IsAnyOpen) SettingsPanelBinder.CloseOpen();
+        PauseOptionsMenu.CloseOpenPage();
+        if (UIManagerTirador.Instance != null) UIManagerTirador.Instance.SetPauseMenuActive(false);
+        if (TutorialManagerTirador.Instance != null) TutorialManagerTirador.Instance.SetSuspended(false);
+
         Time.timeScale = 1f;
+        ClearLeftovers();
+        RestorePlayerStart();
+
+        // The tutorial (Level 1) starts over from step 1
+        holdTargetSpawns = false;
+        if (level1Tutorial != null) level1Tutorial.StopTutorial();
+        if (currentLevelIndex == 0 && level1Tutorial != null) level1Tutorial.StartTutorialSequence();
+
         if (UIManagerTirador.Instance != null)
             UIManagerTirador.Instance.OnLevelStarted();
 
-        LoadLevel(currentLevelIndex);
+        LoadLevel(currentLevelIndex);   // score, zone, timer, ammo, targets and lessons are reset here
     }
 
     public void Button_MainMenu()
@@ -595,8 +823,9 @@ public class GameManagerTirador : MonoBehaviour
     // SPAWNING MECHANICS
     // ==========================================
 
-    private void SpawnTarget()
+    public void SpawnTarget()
     {
+        if (holdTargetSpawns) return;
         if (levels == null || currentLevelIndex >= levels.Length) return;
         LevelData currentLvl = levels[currentLevelIndex];
 
@@ -716,41 +945,128 @@ public class GameManagerTirador : MonoBehaviour
     /// </summary>
     private void ResetPlayerAmmo()
     {
-        PlayerShoot shooter = FindObjectOfType<PlayerShoot>(true);
-        if (shooter != null)
+        // Clear EVERY shooter and EVERY ammo panel in the scene (including hidden ones), so the live one is never missed
+        PlayerShoot[] shooters = FindObjectsOfType<PlayerShoot>(true);
+        for (int i = 0; i < shooters.Length; i++)
         {
-            shooter.ClearAmmo();
+            shooters[i].ClearAmmo();
         }
-        else if (AmmoHUDManager.Instance != null)
+
+        AmmoHUDManager[] huds = FindObjectsOfType<AmmoHUDManager>(true);
+        for (int i = 0; i < huds.Length; i++)
         {
-            AmmoHUDManager.Instance.ClearAllIcons();
+            huds[i].ClearAllIcons();
+        }
+
+        SetPullLock(0f);   // a locked pull never carries over to another level or zone
+
+        Debug.Log("[GameManagerTirador] Ammo cleared (" + shooters.Length + " shooter, " + huds.Length + " ammo panel).");
+    }
+
+    private void RespawnAmmo(bool restock = false)
+    {
+        if (levels == null || currentLevelIndex >= levels.Length) return;
+        LevelData currentLevel = levels[currentLevelIndex];
+
+        // A teaching station can offer its own rocks (one pickup per entry); otherwise rocks are random as before
+        ZoneSetup setup = GetZoneSetup(currentLevel, currentLevel.currentZoneIndex);
+        GameObject[] stationRocks = (setup != null && setup.rockPrefabs != null && setup.rockPrefabs.Length > 0) ? setup.rockPrefabs : null;
+
+        if (stationRocks == null && (ammoPrefabs == null || ammoPrefabs.Length == 0)) return;
+
+        if (!restock)
+        {
+            GameObject[] oldAmmo = GameObject.FindGameObjectsWithTag("Ammo");
+            foreach (GameObject ammo in oldAmmo) Destroy(ammo);
+        }
+
+        if (currentLevel.ammoSpawnAreaCenter == null) return;
+
+        int amount = stationRocks != null ? stationRocks.Length : currentLevel.amountOfAmmoToSpawn;
+        bool hideFromCamera = restock && restockOutOfView;
+        int attempts = hideFromCamera ? 40 : 1;
+
+        for (int i = 0; i < amount; i++)
+        {
+            GameObject prefab = stationRocks != null ? stationRocks[i] : ammoPrefabs[Random.Range(0, ammoPrefabs.Length)];
+            if (prefab == null) continue;
+
+            bool placed = false;
+            bool haveFallback = false;
+            Vector3 fallback = Vector3.zero;
+
+            for (int attempt = 0; attempt < attempts && !placed; attempt++)
+            {
+                // After 20 tries the search area grows, so a spot behind the camera can still be found
+                float radius = currentLevel.ammoSpawnRadius * (attempt < 20 ? 1f : 1.6f);
+                Vector2 randomCircle = Random.insideUnitCircle * radius;
+                Vector3 rayStart = currentLevel.ammoSpawnAreaCenter.position + new Vector3(randomCircle.x, 50f, randomCircle.y);
+
+                // QueryTriggerInteraction.Ignore: the ray must pass through trigger volumes such as the
+                // wind zone. Otherwise it lands on top of the wind box and the pickup spawns high in the
+                // air and takes seconds to fall.
+                if (!Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, 100f, ammoGroundMask, QueryTriggerInteraction.Ignore))
+                    continue;
+
+                Vector3 safeSpawnLocation = hit.point + new Vector3(0f, ammoSpawnHeightOffset, 0f);
+
+                if (hideFromCamera && IsInCameraView(safeSpawnLocation))
+                {
+                    fallback = safeSpawnLocation;
+                    haveFallback = true;
+                    continue;
+                }
+
+                Instantiate(prefab, safeSpawnLocation, Quaternion.identity);
+                placed = true;
+            }
+
+            // No hidden spot found: better a visible rock than no rock
+            if (!placed && haveFallback) Instantiate(prefab, fallback, Quaternion.identity);
         }
     }
 
-    private void RespawnAmmo()
+    // True when the point is on the player's screen (plus a margin)
+    private bool IsInCameraView(Vector3 point)
     {
-        if (ammoPrefabs == null || ammoPrefabs.Length == 0) return;
+        Camera cam = Camera.main;
+        if (cam == null) return false;
+        Vector3 v = cam.WorldToViewportPoint(point);
+        float m = restockViewMargin;
+        return v.z > 0f && v.x > -m && v.x < 1f + m && v.y > -m && v.y < 1f + m;
+    }
 
-        GameObject[] oldAmmo = GameObject.FindGameObjectsWithTag("Ammo");
-        foreach (GameObject ammo in oldAmmo) Destroy(ammo);
+    // Called from Update: when the player is out of rocks and none are left anywhere, a new wave arrives out of sight
+    private void CheckAmmoRestock()
+    {
+        if (!restockWhenEmpty || !levelInPlay || Time.timeScale <= 0f) { restockTimer = 0f; return; }
 
-        if (levels == null || currentLevelIndex >= levels.Length) return;
-        LevelData currentLevel = levels[currentLevelIndex];
-        if (currentLevel.ammoSpawnAreaCenter == null) return;
+        restockCheckTimer += Time.deltaTime;
+        if (restockCheckTimer < 0.25f) return;
+        float step = restockCheckTimer;
+        restockCheckTimer = 0f;
 
-        for (int i = 0; i < currentLevel.amountOfAmmoToSpawn; i++)
+        if (UIManagerTirador.Instance != null &&
+            (UIManagerTirador.Instance.IsLevelSelectActive() || UIManagerTirador.Instance.IsPauseMenuActive()))
         {
-            Vector2 randomCircle = Random.insideUnitCircle * currentLevel.ammoSpawnRadius;
-            Vector3 rayStart = currentLevel.ammoSpawnAreaCenter.position + new Vector3(randomCircle.x, 50f, randomCircle.y);
+            restockTimer = 0f;
+            return;
+        }
 
-            // QueryTriggerInteraction.Ignore: the ray must pass through trigger volumes such as the
-            // wind zone. Otherwise it lands on top of the wind box and the pickup spawns high in the
-            // air and takes seconds to fall.
-            if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, 100f, ammoGroundMask, QueryTriggerInteraction.Ignore))
-            {
-                Vector3 safeSpawnLocation = hit.point + new Vector3(0f, ammoSpawnHeightOffset, 0f);
-                Instantiate(ammoPrefabs[Random.Range(0, ammoPrefabs.Length)], safeSpawnLocation, Quaternion.identity);
-            }
+        // Rocks the player is carrying
+        PlayerShoot[] shooters = FindObjectsOfType<PlayerShoot>();
+        for (int i = 0; i < shooters.Length; i++)
+            if (shooters[i] != null && shooters[i].ammoCount > 0) { restockTimer = 0f; return; }
+
+        // Rocks on the ground or flying in the air (both use the Ammo tag; a flying rock has a Bullet script)
+        GameObject[] tagged = GameObject.FindGameObjectsWithTag("Ammo");
+        if (tagged.Length > 0) { restockTimer = 0f; return; }
+
+        restockTimer += step;
+        if (restockTimer >= restockDelay)
+        {
+            restockTimer = 0f;
+            RespawnAmmo(true);
         }
     }
 

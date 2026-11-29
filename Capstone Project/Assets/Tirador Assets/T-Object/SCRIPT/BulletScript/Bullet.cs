@@ -12,6 +12,9 @@ public class Bullet : MonoBehaviour
 
     private Rigidbody rb;
 
+    /// <summary>The energy (joules) stored in the sling when this rock was fired. Set by PlayerShoot. Armored targets compare it with what they need.</summary>
+    public float LaunchEnergy { get; set; }
+
     /// <summary>The rock's weight in kg (set by PlayerShoot from the AmmoData right after it is fired).</summary>
     public float Mass => rb != null ? rb.mass : 1f;
 
@@ -31,11 +34,11 @@ public class Bullet : MonoBehaviour
     {
         if (collision.gameObject.CompareTag("Target"))
         {
-            // Heavy targets: a rock that is too light just bounces off (no break, no score)
+            // Armored targets: a shot that is too weak just bounces off (no break, no score)
             TargetArmor armor = collision.gameObject.GetComponentInParent<TargetArmor>();
-            if (armor != null && !armor.CanBreak(Mass))
+            if (armor != null && !armor.CanBreak(Mass, LaunchEnergy))
             {
-                armor.OnBlocked(collision.contacts[0].point, Mass);
+                armor.OnBlocked(collision.contacts[0].point, Mass, LaunchEnergy);
                 TiradorSfx.PlayArmorClang(collision.contacts[0].point);
                 StartCoroutine(BounceCount());
                 return;

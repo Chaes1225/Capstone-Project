@@ -8,6 +8,33 @@ public class TiradorSfx : MonoBehaviour
 {
     public static TiradorSfx Instance { get; private set; }
 
+    // ---------- Sound effects volume (the SFX slider in your settings) ----------
+    private const string SfxKey = "TiradorSfxVolume";
+    private static float sfxVolume = -1f;
+
+    /// <summary>0 to 1. Saved between sessions. Scales every sound this script plays (not the music).</summary>
+    public static float SfxVolume
+    {
+        get
+        {
+            if (sfxVolume < 0f) sfxVolume = PlayerPrefs.GetFloat(SfxKey, 1f);
+            return sfxVolume;
+        }
+    }
+
+    public static void SetSfxVolume(float value)
+    {
+        sfxVolume = Mathf.Clamp01(value);
+        PlayerPrefs.SetFloat(SfxKey, sfxVolume);
+        if (Instance != null) Instance.ApplyLiveSfxVolume();
+    }
+
+    private void ApplyLiveSfxVolume()
+    {
+        // The looping stretch creak is already playing, so it needs the new volume straight away
+        if (drawSource != null) drawSource.volume = drawVolume * SfxVolume;
+    }
+
     const int SampleRate = 44100;
     const int VoiceCount = 12;
 
@@ -215,7 +242,7 @@ public class TiradorSfx : MonoBehaviour
     {
         TiradorSfx sfx = Ensure();
         sfx.drawSource.clip = sfx.Choose(sfx.drawSound, sfx.drawClip);
-        sfx.drawSource.volume = sfx.drawVolume;
+        sfx.drawSource.volume = sfx.drawVolume * SfxVolume;
         sfx.drawSource.pitch = sfx.Pitch(sfx.drawSound, sfx.stretchMinPitch);
         if (!sfx.drawSource.isPlaying) sfx.drawSource.Play();
     }
@@ -345,7 +372,7 @@ public class TiradorSfx : MonoBehaviour
         AudioSource source = NextVoice();
         source.spatialBlend = 0f;
         source.pitch = pitch;
-        source.PlayOneShot(clip, volume);
+        source.PlayOneShot(clip, volume * SfxVolume);
     }
 
     void Play3D(AudioClip clip, Vector3 position, float volume, float pitch)
@@ -354,7 +381,7 @@ public class TiradorSfx : MonoBehaviour
         source.transform.position = position;
         source.spatialBlend = 1f;
         source.pitch = pitch;
-        source.PlayOneShot(clip, volume);
+        source.PlayOneShot(clip, volume * SfxVolume);
     }
 
     AudioSource NextVoice()

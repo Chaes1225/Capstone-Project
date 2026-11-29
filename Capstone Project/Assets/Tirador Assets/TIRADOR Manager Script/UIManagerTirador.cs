@@ -20,8 +20,14 @@ public class UIManagerTirador : MonoBehaviour
     [SerializeField] private GameObject[] gameplayHUDPanels;
 
     [Header("Dynamic HUD Elements")]
+    [Tooltip("The text that shows the time. Point this at the real Timer_Text child.")]
     [SerializeField] private TextMeshProUGUI timerText;
+    [Tooltip("The whole TIMER object (background + text). Shown/hidden as one. If empty, only the text is switched.")]
+    [SerializeField] private GameObject timerHolder;
+    [Tooltip("The text that shows the targets count. Point this at the real Mission_Tracker child.")]
     [SerializeField] private TextMeshProUGUI missionTrackerText;
+    [Tooltip("The whole MISSION TRACKER object (background + text). If empty, only the text is switched.")]
+    [SerializeField] private GameObject missionTrackerHolder;
 
     [Header("Win Screen & Polaroid Presentation")]
     [SerializeField] private GameObject winPanel;
@@ -137,6 +143,8 @@ public class UIManagerTirador : MonoBehaviour
         if (pausePanel != null) pausePanel.SetActive(active);
     }
 
+    public GameObject PausePanelObject => pausePanel;
+
     public bool IsPauseMenuActive()
     {
         return pausePanel != null && pausePanel.activeSelf;
@@ -167,13 +175,22 @@ public class UIManagerTirador : MonoBehaviour
 
     public void UpdateTimerDisplay(float secondsRemaining, bool visible)
     {
-        if (timerText == null) return;
+        // Switch the whole holder (background + text), not just the text.
+        GameObject target = timerHolder != null ? timerHolder : (timerText != null ? timerText.gameObject : null);
+        if (target == null) return;
 
-        timerText.gameObject.SetActive(visible);
-        if (visible)
+        if (target.activeSelf != visible) target.SetActive(visible);
+        if (visible && timerText != null)
         {
             timerText.text = Mathf.CeilToInt(secondsRemaining).ToString("00") + "s";
         }
+    }
+
+    /// <summary>Shows or hides the whole mission tracker (background + text).</summary>
+    public void SetMissionTrackerVisible(bool visible)
+    {
+        GameObject target = missionTrackerHolder != null ? missionTrackerHolder : (missionTrackerText != null ? missionTrackerText.gameObject : null);
+        if (target != null && target.activeSelf != visible) target.SetActive(visible);
     }
 
     // ==========================================

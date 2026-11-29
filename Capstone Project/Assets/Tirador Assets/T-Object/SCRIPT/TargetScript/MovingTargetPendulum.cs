@@ -65,15 +65,15 @@ public class MovingTargetPendulum : MonoBehaviour
         }
     }
 
-    // Heavy targets (TargetArmor): a rock that is too light bounces off and the target is not hit
+    // Heavy targets (TargetArmor): a shot that is too weak bounces off and the target is not hit
     private bool IsBlockedByArmor(Bullet bullet, Vector3 hitPoint)
     {
         if (bullet == null) return false;
 
         TargetArmor armor = GetComponentInParent<TargetArmor>();
-        if (armor == null || armor.CanBreak(bullet.Mass)) return false;
+        if (armor == null || armor.CanBreak(bullet.Mass, bullet.LaunchEnergy)) return false;
 
-        armor.OnBlocked(hitPoint, bullet.Mass);
+        armor.OnBlocked(hitPoint, bullet.Mass, bullet.LaunchEnergy);
         return true;
     }
 
