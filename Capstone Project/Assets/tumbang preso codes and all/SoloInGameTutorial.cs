@@ -40,12 +40,17 @@ public class SoloInGameTutorial : MonoBehaviour
     public Vector2 inventoryPanelOffset = new Vector2(-490f, 0f);
     public float screenEdgePadding = 24f;
 
-    [Header("Selected UI Highlight Effects")]
+    [Header("Selected UI Highlight & Ripple Border Effects")]
     public RectTransform pointerArrow;
     public float pointerDistance = 90f;
     public bool rotateArrowToTarget = true;
     public Color glowOutlineColor = new Color(1f, 0.85f, 0.1f, 1f);
-    public float pulseScaleAmount = 0.08f;
+    [Tooltip("Optional: I-drag dito kung may sarili kang 9-slice border sprite. Iwang blangko para gumawa ng malinis na yellow border kusa.")]
+    public Sprite customHighlightBorderSprite;
+    public float highlightBorderPadding = 8f;
+    public float rippleExpandPixels = 18f;
+    public float rippleSpeed = 1.35f;
+    public float pulseScaleAmount = 0.05f;
     public float pulseSpeed = 5f;
 
     [Header("3 UI Elements na Iha-highlight")]
@@ -81,12 +86,19 @@ public class SoloInGameTutorial : MonoBehaviour
     private List<Material> lataMaterials = new List<Material>();
     private List<Color> lataOriginalEmissions = new List<Color>();
 
-    // Highlighted UI state
+    // Highlighted UI + Ripple Border state
     private RectTransform highlightedTarget;
     private Transform savedParent;
     private int savedSiblingIndex;
     private Vector3 savedLocalScale;
     private Outline addedGlowOutline;
+
+    private RectTransform highlightFrameRoot;
+    private RectTransform innerBorderRect;
+    private RectTransform outerRippleRect;
+    private Image innerBorderImage;
+    private Image outerRippleImage;
+    private Sprite generatedBorderSprite;
 
     void Awake()
     {
@@ -103,6 +115,12 @@ public class SoloInGameTutorial : MonoBehaviour
         }
 
         HideTutorialUI();
+    }
+
+    void OnDestroy()
+    {
+        if (highlightFrameRoot != null)
+            Destroy(highlightFrameRoot.gameObject);
     }
 
     void Update()
@@ -266,18 +284,17 @@ public class SoloInGameTutorial : MonoBehaviour
         SuppressCountdownObject();
     }
 
-    // AYOS: Direktang tinatawag ang PlayerThrow.ForceResetAim() para
-    // mawala ang trajectory line at ma-reset ang charging state.
+    // Tinatawag ang PlayerThrow.ForceResetAim() + ResetAimRotation() para mawala ang
+    // trajectory line at siguradong nakatutok sa harap ang player at camera.
     void ResetPlayerTrajectoryAndCharge()
     {
         if (player == null) return;
 
         player.ForceResetAim();
+        player.ResetAimRotation();
         EnsureCameraActive(mainCamera != null ? mainCamera : Camera.main);
     }
 
-    // Ibalik ang lahat ng kontrol ng player pagkatapos ng tutorial
-    // (isinara ang mga ito ng lumang tutorial na pinatigil natin sa gitna)
     void UnlockPlayerControls()
     {
         player.enabled = true;
@@ -299,6 +316,9 @@ public class SoloInGameTutorial : MonoBehaviour
 
         Camera cam = mainCamera != null ? mainCamera : Camera.main;
         EnsureCameraActive(cam);
+
+        // AYOS: I-center muna ang player at camera bago kunin ang origCamPos/origCamRot
+        // para hindi ma-save yung nakalingon na angle mula sa A/D practice step.
         ResetPlayerTrajectoryAndCharge();
 
         string promptLabel = $"Press [{nextStepKey}] to Continue";
@@ -358,6 +378,7 @@ public class SoloInGameTutorial : MonoBehaviour
         if (cam != null && savedCamParent != null)
             cam.transform.SetParent(savedCamParent, worldPositionStays: true);
 
+        player.ResetAimRotation();
         EnsureCameraActive(cam);
         PauseExternalCameraScripts(cam, false);
 
@@ -407,28 +428,19 @@ public class SoloInGameTutorial : MonoBehaviour
         isCountingDown = true;
         yield return PlayFinalCountdown();
 
-        // Linisin ang trajectory/charge bago i-unlock ang controls
+        // Linisin ang trajectory/charge at i-center ang camera bago i-unlock ang controls
         ResetPlayerTrajectoryAndCharge();
 
         isCountingDown = false;
         UnlockPlayerControls();
-        ResetPlayerTrajectoryAndCharge();   // AYOS: linisin ulit pagkatapos mismo ng unlock
+        ResetPlayerTrajectoryAndCharge();
         isRunning = false;
         hasFinished = true;
 
-        // Susunod na frame: siguraduhing malinis pa rin
+        // Susunod na frame: siguraduhing nakaharap pa rin sa gitna at malinis
         yield return null;
         ResetPlayerTrajectoryAndCharge();
-
-        // Ibalik ulit, kung sakaling may lumang script na nagsara ulit ng kontrol
         UnlockPlayerControls();
-
-        Debug.Log("[Tutorial] Tapos na. allowCharge=" + player.allowCharge +
-                  ", allowThrow=" + player.allowThrow +
-                  ", inputLocked=" + player.inputLocked +
-                  ", QuestUI.IsOpen=" + QuestUI.IsOpen +
-                  ", LevelSelectUI.IsOpen=" + LevelSelectUI.IsOpen +
-                  ", ModeSelectUI.IsOpen=" + ModeSelectUI.IsOpen);
     }
 
     IEnumerator PlayFinalCountdown()
@@ -625,6 +637,78 @@ public class SoloInGameTutorial : MonoBehaviour
         }
     }
 
+    // ====================================================
+    // UI HIGHLIGHT + GLOWING YELLOW BORDER & RIPPLE PULSE
+    // ====================================================
+
+    void EnsureHighlightBorderObjects(Transform canvasParent)
+    {
+        if (highlightFrameRoot != null) return;
+
+        Sprite borderSprite = customHighlightBorderSprite != null
+            ? customHighlightBorderSprite
+            : GetOrCreateHollowBorderSprite();
+
+        GameObject rootObj = new GameObject("TutorialHighlightFrame", typeof(RectTransform));
+        highlightFrameRoot = rootObj.GetComponent<RectTransform>();
+        highlightFrameRoot.SetParent(canvasParent, false);
+        highlightFrameRoot.anchorMin = new Vector2(0.5f, 0.5f);
+        highlightFrameRoot.anchorMax = new Vector2(0.5f, 0.5f);
+        highlightFrameRoot.pivot = new Vector2(0.5f, 0.5f);
+
+        // 1. Outer Ripple Border (lumalaki palabas at nagfe-fade out)
+        GameObject outerObj = new GameObject("OuterRippleBorder", typeof(RectTransform), typeof(Image));
+        outerRippleRect = outerObj.GetComponent<RectTransform>();
+        outerRippleRect.SetParent(highlightFrameRoot, false);
+        outerRippleRect.anchorMin = new Vector2(0.5f, 0.5f);
+        outerRippleRect.anchorMax = new Vector2(0.5f, 0.5f);
+        outerRippleRect.pivot = new Vector2(0.5f, 0.5f);
+        outerRippleRect.anchoredPosition = Vector2.zero;
+
+        outerRippleImage = outerObj.GetComponent<Image>();
+        outerRippleImage.sprite = borderSprite;
+        outerRippleImage.type = Image.Type.Sliced;
+        outerRippleImage.raycastTarget = false;
+
+        // 2. Inner Solid Glowing Border (nakabalot sa UI box)
+        GameObject innerObj = new GameObject("InnerGlowBorder", typeof(RectTransform), typeof(Image));
+        innerBorderRect = innerObj.GetComponent<RectTransform>();
+        innerBorderRect.SetParent(highlightFrameRoot, false);
+        innerBorderRect.anchorMin = new Vector2(0.5f, 0.5f);
+        innerBorderRect.anchorMax = new Vector2(0.5f, 0.5f);
+        innerBorderRect.pivot = new Vector2(0.5f, 0.5f);
+        innerBorderRect.anchoredPosition = Vector2.zero;
+
+        innerBorderImage = innerObj.GetComponent<Image>();
+        innerBorderImage.sprite = borderSprite;
+        innerBorderImage.type = Image.Type.Sliced;
+        innerBorderImage.raycastTarget = false;
+    }
+
+    Sprite GetOrCreateHollowBorderSprite()
+    {
+        if (generatedBorderSprite != null) return generatedBorderSprite;
+
+        int size = 64;
+        int thickness = 4;
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                bool isEdge = x < thickness || x >= size - thickness || y < thickness || y >= size - thickness;
+                tex.SetPixel(x, y, isEdge ? Color.white : Color.clear);
+            }
+        }
+
+        tex.Apply();
+        Vector4 borders = new Vector4(thickness + 2, thickness + 2, thickness + 2, thickness + 2);
+        generatedBorderSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, borders);
+        return generatedBorderSprite;
+    }
+
     void HighlightUI(RectTransform target)
     {
         ClearHighlight();
@@ -643,7 +727,15 @@ public class SoloInGameTutorial : MonoBehaviour
         {
             addedGlowOutline = target.gameObject.AddComponent<Outline>();
             addedGlowOutline.effectColor = glowOutlineColor;
-            addedGlowOutline.effectDistance = new Vector2(5f, -5f);
+            addedGlowOutline.effectDistance = new Vector2(4f, -4f);
+        }
+
+        // I-activate at iposisyon ang Glowing Yellow Box + Ripple Border sa ibabaw ng target
+        EnsureHighlightBorderObjects(mainCanvas);
+        if (highlightFrameRoot != null)
+        {
+            highlightFrameRoot.gameObject.SetActive(true);
+            highlightFrameRoot.SetSiblingIndex(target.GetSiblingIndex() + 1);
         }
 
         if (descriptionPanel != null)
@@ -670,6 +762,42 @@ public class SoloInGameTutorial : MonoBehaviour
             addedGlowOutline.effectColor = c;
         }
 
+        // I-sync ang yellow border box at outward ripple animation sa sukat ng highlightedTarget
+        if (highlightFrameRoot != null && highlightFrameRoot.gameObject.activeSelf)
+        {
+            Vector3[] corners = new Vector3[4];
+            highlightedTarget.GetWorldCorners(corners);
+            highlightFrameRoot.position = (corners[0] + corners[2]) * 0.5f;
+            highlightFrameRoot.rotation = highlightedTarget.rotation;
+
+            float scaleRatio = 1f;
+            if (highlightFrameRoot.parent != null && highlightFrameRoot.parent.lossyScale.x > 0.0001f)
+                scaleRatio = highlightedTarget.lossyScale.x / highlightFrameRoot.parent.lossyScale.x;
+
+            Vector2 baseSize = (highlightedTarget.rect.size * scaleRatio) + Vector2.one * (highlightBorderPadding * 2f);
+            highlightFrameRoot.sizeDelta = baseSize;
+
+            if (innerBorderRect != null && innerBorderImage != null)
+            {
+                innerBorderRect.sizeDelta = baseSize;
+                Color innerCol = glowOutlineColor;
+                innerCol.a = Mathf.Lerp(0.8f, 1f, wave);
+                innerBorderImage.color = innerCol;
+            }
+
+            if (outerRippleRect != null && outerRippleImage != null)
+            {
+                float cycle = (Time.unscaledTime * rippleSpeed) % 1f;
+                float eased = 1f - Mathf.Pow(1f - cycle, 2f);
+
+                outerRippleRect.sizeDelta = baseSize + Vector2.one * (eased * rippleExpandPixels * 2f);
+
+                Color outerCol = glowOutlineColor;
+                outerCol.a = Mathf.Lerp(0.85f, 0f, cycle);
+                outerRippleImage.color = outerCol;
+            }
+        }
+
         if (pointerArrow != null && pointerArrow.gameObject.activeSelf)
         {
             Vector2 screenCenter = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
@@ -688,6 +816,9 @@ public class SoloInGameTutorial : MonoBehaviour
             Destroy(addedGlowOutline);
             addedGlowOutline = null;
         }
+
+        if (highlightFrameRoot != null)
+            highlightFrameRoot.gameObject.SetActive(false);
 
         if (highlightedTarget != null)
         {
@@ -731,6 +862,7 @@ public class SoloInGameTutorial : MonoBehaviour
         if (darkOverlayPanel != null) darkOverlayPanel.SetActive(false);
         if (descriptionPanel != null) descriptionPanel.gameObject.SetActive(false);
         if (pointerArrow != null) pointerArrow.gameObject.SetActive(false);
+        if (highlightFrameRoot != null) highlightFrameRoot.gameObject.SetActive(false);
     }
 
     IEnumerator WaitForNext()

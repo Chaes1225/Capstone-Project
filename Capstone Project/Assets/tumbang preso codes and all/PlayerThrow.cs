@@ -16,6 +16,24 @@ public class PlayerThrow : MonoBehaviour
     public bool allowCharge = true;
     public bool allowThrow = true;
 
+    [Header("Aim Rotation Limit")]
+    [Tooltip("Bilis ng paglingon pakaliwa at pakanan gamit ang A at D.")]
+    public float turnSpeed = 45f;
+    [Tooltip("Hanggang ilang degrees lang pwede lumingon sa magkabilang gilid (hal. 45 hanggang 60).")]
+    public float maxTurnAngle = 55f;
+    [Tooltip("Kung naka-check, babalik sa gitna ang tingin tuwing bagong level.")]
+    public bool resetAimOnNewLevel = true;
+    [Tooltip("Kung naka-check, ibabalik din ang child camera position/rotation sa gitna kapag nag-reset ng aim.")]
+    public bool resetChildCameraOnAimReset = true;
+
+    private Quaternion startRotation;
+    private float currentYaw = 0f;
+    private Camera playerCamera;
+    private Vector3 camStartLocalPos;
+    private Quaternion camStartLocalRot;
+    private bool wasTutorialPractice = false;
+    private bool wasAllowThrow = true;
+
     [Header("Wind UI Elements")]
     public GameObject windUIPanel;
     public TextMeshProUGUI windTextUI;
@@ -99,6 +117,16 @@ public class PlayerThrow : MonoBehaviour
 
     void Awake()
     {
+        startRotation = transform.localRotation;
+        currentYaw = 0f;
+
+        playerCamera = GetComponentInChildren<Camera>(true);
+        if (playerCamera != null && playerCamera.transform != transform)
+        {
+            camStartLocalPos = playerCamera.transform.localPosition;
+            camStartLocalRot = playerCamera.transform.localRotation;
+        }
+
         tsinelasStartPos = tsinelasTransform.localPosition;
         tsinelasStartRot = tsinelasTransform.localRotation;
 
@@ -112,16 +140,35 @@ public class PlayerThrow : MonoBehaviour
 
     void Start()
     {
+        wasTutorialPractice = isTutorialPractice;
+        wasAllowThrow = allowThrow;
+
         if (trajectoryLine != null) trajectoryLine.enabled = false;
         ApplyTsinelasStats();
     }
 
     void Update()
     {
+        // Kusang ibalik sa harap (gitna) ang camera at aim kapag tapos na ang tutorial
+        if ((wasTutorialPractice && !isTutorialPractice) || (!wasAllowThrow && allowThrow))
+        {
+            ResetAimRotation();
+        }
+        wasTutorialPractice = isTutorialPractice;
+        wasAllowThrow = allowThrow;
+
         if (isThrown || inputLocked || QuestUI.IsOpen || LevelSelectUI.IsOpen || ModeSelectUI.IsOpen) return;
 
-        if (allowA && Input.GetKey(KeyCode.A)) transform.Rotate(0, -45f * Time.deltaTime, 0);
-        if (allowD && Input.GetKey(KeyCode.D)) transform.Rotate(0, 45f * Time.deltaTime, 0);
+        float turnInput = 0f;
+        if (allowA && Input.GetKey(KeyCode.A)) turnInput -= 1f;
+        if (allowD && Input.GetKey(KeyCode.D)) turnInput += 1f;
+
+        if (turnInput != 0f)
+        {
+            currentYaw += turnInput * turnSpeed * Time.deltaTime;
+            currentYaw = Mathf.Clamp(currentYaw, -maxTurnAngle, maxTurnAngle);
+            transform.localRotation = startRotation * Quaternion.Euler(0f, currentYaw, 0f);
+        }
 
         if (allowW && Input.GetKey(KeyCode.W)) throwAngle += 30f * Time.deltaTime;
         if (allowS && Input.GetKey(KeyCode.S)) throwAngle -= 30f * Time.deltaTime;
@@ -246,7 +293,7 @@ public class PlayerThrow : MonoBehaviour
         if (trajectoryLine != null) trajectoryLine.enabled = false;
     }
 
-    // BAGO: Tinatawag ng SoloInGameTutorial para tanggalin ang naka-stuck na
+    // Tinatawag ng SoloInGameTutorial para tanggalin ang naka-stuck na
     // trajectory line at i-reset ang charging state.
     public void ForceResetAim()
     {
@@ -258,6 +305,20 @@ public class PlayerThrow : MonoBehaviour
             bouncingTrajectory.lineRenderer.enabled = false;
 
         if (powerBar != null) powerBar.value = 0f;
+
+        ResetAimRotation();
+    }
+
+    public void ResetAimRotation()
+    {
+        currentYaw = 0f;
+        transform.localRotation = startRotation;
+
+        if (resetChildCameraOnAimReset && playerCamera != null && playerCamera.transform != transform)
+        {
+            playerCamera.transform.localPosition = camStartLocalPos;
+            playerCamera.transform.localRotation = camStartLocalRot;
+        }
     }
 
     // Kinukuha ang stats ng napiling tsinelas mula sa QuestManager
@@ -330,6 +391,11 @@ public class PlayerThrow : MonoBehaviour
         allowS = true;
         allowCharge = true;
         allowThrow = true;
+
+        if (resetAimOnNewLevel)
+        {
+            ResetAimRotation();
+        }
 
         tsinelasLeft = maxTsinelas;
 
