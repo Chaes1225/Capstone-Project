@@ -20,6 +20,8 @@ public class TargetSpawnPointGizmo : MonoBehaviour
     [Header("Distance Sign (optional)")]
     [Tooltip("The shooting spot. When set, the sign above this point shows the distance from the spot, and it updates by itself when you move the spot or this point (also in the Scene view).")]
     [SerializeField] private Transform distanceFrom;
+    [Tooltip("ON: in the game the sign shows the live distance from the PLAYER, wherever they roam (use this when the level has no shooting spot). In the editor it keeps the text it was built with.")]
+    [SerializeField] private bool measureFromPlayer = false;
     [Tooltip("The 3D text that shows the distance. The Energy Level builder creates and assigns it.")]
     [SerializeField] private TextMeshPro distanceSign;
     [Tooltip("How high above the point the sign floats (meters).")]
@@ -76,18 +78,27 @@ public class TargetSpawnPointGizmo : MonoBehaviour
 
     private void Update()
     {
-        if (distanceFrom == null || distanceSign == null) return;
+        if (distanceSign == null) return;
+        bool live = measureFromPlayer && Application.isPlaying;
+        if (distanceFrom == null && !live) return;
 
         // Game: hide the sign when no target is here (always visible in the editor so you can place things)
         bool show = !Application.isPlaying || !showOnlyWithTarget || TargetIsHere();
         if (distanceSign.gameObject.activeSelf != show) distanceSign.gameObject.SetActive(show);
         if (!show) return;
 
-        Vector3 from = distanceFrom.position;
+        Vector3 from;
+        if (live)
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return;
+            from = cam.transform.position;
+        }
+        else from = distanceFrom.position;
         Vector3 to = transform.position;
         Vector3 flat = new Vector3(to.x - from.x, 0f, to.z - from.z);
 
-        // Text: the horizontal distance from the shooting spot, rounded to whole meters
+        // Text: the horizontal distance from the shooting spot (or the player), rounded to whole meters
         string text = Mathf.RoundToInt(flat.magnitude) + distanceSuffix;
         if (distanceSign.text != text) distanceSign.text = text;
 
@@ -105,6 +116,7 @@ public class TargetSpawnPointGizmo : MonoBehaviour
 
     public Kind PointKind { get => kind; set => kind = value; }
     public string Label { get => label; set => label = value; }
+    public bool MeasureFromPlayer { get => measureFromPlayer; set => measureFromPlayer = value; }
 
     private Color GetColor()
     {

@@ -610,6 +610,9 @@ public class PlayerShoot : MonoBehaviour
         return maxPullEnergy * x * x;
     }
 
+    /// <summary>True while the player holds the pull (the aiming state). The camera zooms in while this is true.</summary>
+    public bool IsPulling => isCharging;
+
     /// <summary>Launch speed (m/s) a rock of this mass gets from this pull.</summary>
     public float LaunchSpeedFor(float pull, float mass)
     {

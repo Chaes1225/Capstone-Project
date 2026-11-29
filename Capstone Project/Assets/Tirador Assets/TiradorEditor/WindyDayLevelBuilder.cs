@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 ///
 /// It builds, inside the scene that is open (it shares its helpers with the Level 2 and Level 3 tools):
 ///   - a layout, Level_4_Windy_Layout, with Zone_1, Zone_2 and Zone_3 and the target spawn points of each zone
-///     (every point is an ordinary empty GameObject you can drag), the shooting circle and a distance sign by every target
+///     (every point is an ordinary empty GameObject you can drag), a distance sign by every target (live distance from the player; there is NO shooting spot, the player roams freely)
 ///   - your existing WindArea (the object with the WindZoneTirador script) is MOVED into the new layout, resized to cover the range and set up:
 ///       Zone 1: steady wind, no gusts          the player learns to read the arrow and the drift number
 ///       Zone 2: gusts start                    the wind blows harder for a moment
@@ -86,7 +86,7 @@ public static class WindyDayLevelBuilder
 
         if (!EditorUtility.DisplayDialog("Build Windy Day Level (Level 4)",
                 "This builds Level 4, Windy Day:\n\n" +
-                "- a new layout (" + NewLayoutName + ") with 3 zones, the shooting circle and distance signs\n" +
+                "- a new layout (" + NewLayoutName + ") with 3 zones and distance signs (no shooting spot, the player roams freely)\n" +
                 "- moves your WindArea into it and sets up the gusts and the changing wind\n" +
                 "- rewrites the Level 4 entry of the Game Manager, with a " + TimeLimitSeconds + " second timer\n\n" +
                 "Your old windy layout is switched off, not deleted.\n" +
@@ -134,11 +134,23 @@ public static class WindyDayLevelBuilder
         var report = new StringBuilder();
         report.AppendLine("[WindyDayLevelBuilder] Spawn point distance from the player start (minimum shot distance = " + EnergyLevelBuilder.MinShotDistance + " m):");
 
-        Transform spot = EnergyLevelBuilder.BuildShootingSpot(layout, origin);
+        // No shooting spot in this level: the player roams freely, and the signs show the live distance from the player
+        Transform spot = null;
         List<Transform>[] points = new List<Transform>[3];
         EnergyLevelBuilder.Pt[][] data = { Zone1, Zone2, Zone3 };
         for (int i = 0; i < 3; i++)
             points[i] = EnergyLevelBuilder.BuildPoints(data[i], EnergyLevelBuilder.GeneratedPrefix + "Zone" + (i + 1), zones[i], origin, report, spot);
+
+        for (int i = 0; i < 3; i++)
+        {
+            for (int j = 0; j < points[i].Count; j++)
+            {
+                TargetSpawnPointGizmo gizmo = points[i][j].GetComponent<TargetSpawnPointGizmo>();
+                if (gizmo == null) continue;
+                gizmo.MeasureFromPlayer = true;
+                EditorUtility.SetDirty(gizmo);
+            }
+        }
 
         // 3. The wind area (your existing one is reused)
         Transform oldLayout = SetupWindArea(layout, origin, report);
@@ -235,7 +247,7 @@ public static class WindyDayLevelBuilder
         wind.gameObject.SetActive(true);
         Undo.RecordObject(wind.transform, "Build Windy Day Level");
         wind.transform.SetPositionAndRotation(
-            new Vector3(origin.x + 12.5f, origin.y + 4f, origin.z + 0.4f), Quaternion.identity);
+            new Vector3(origin.x + 14f, origin.y + 5f, origin.z + 0.4f), Quaternion.identity);
         wind.transform.localScale = Vector3.one;
 
         BoxCollider box = wind.GetComponent<BoxCollider>();
@@ -244,7 +256,7 @@ public static class WindyDayLevelBuilder
             Undo.RecordObject(box, "Build Windy Day Level");
             box.isTrigger = true;
             box.center = Vector3.zero;
-            box.size = new Vector3(32f, 10f, 16f);     // from behind the player to past the farthest target, and wide enough for the side targets
+            box.size = new Vector3(60f, 14f, 50f);     // big, so the wind still blows wherever the player roams
         }
 
         // The numbers. The player faces +x, so the right-hand side is -z: the wind starts out pushing RIGHT.

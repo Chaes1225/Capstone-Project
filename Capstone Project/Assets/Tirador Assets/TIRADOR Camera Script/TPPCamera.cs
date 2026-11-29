@@ -21,6 +21,18 @@ public class TPPCamera : MonoBehaviour
     [SerializeField] private float minPitch = -40f; // The angle for the Bottom Rig
     [SerializeField] private float maxPitch = 70f;  // The angle for the Top Rig
 
+    [Header("Aim Zoom")]
+    [Tooltip("The camera zooms in a little while the player holds the pull (aims), like aiming in a shooting game.")]
+    [SerializeField] private bool zoomWhileAiming = true;
+    [Tooltip("How much it zooms. 1 = no zoom, 1.3 = a little, 2 = a lot.")]
+    [SerializeField, Range(1f, 3f)] private float aimZoom = 1.3f;
+    [Tooltip("How fast it zooms in.")]
+    [SerializeField] private float zoomInSpeed = 10f;
+    [Tooltip("How fast it zooms back out after the shot.")]
+    [SerializeField] private float zoomOutBackSpeed = 7f;
+    [Tooltip("Mouse sensitivity while zoomed, as a fraction of normal (1 = same). Lower is steadier for far targets.")]
+    [SerializeField, Range(0.2f, 1f)] private float aimSensitivityScale = 0.7f;
+
     [Header("Wall Collision")]
     [SerializeField] private bool enableCollision = true;
     [Tooltip("Layers the camera should not pass through. Exclude Player, Target, Ammo and UI layers if the camera gets pushed by them.")]
@@ -35,12 +47,51 @@ public class TPPCamera : MonoBehaviour
     // 1 = full distance, lower = pulled in by a wall
     private float currentDistanceFraction = 1f;
 
+    private Camera cam;
+    private PlayerShoot shooter;
+    private float baseFov = 60f;
+    private float zoomT = 0f;          // 0 = normal view, 1 = fully zoomed
+    private float shooterSearchTimer = 0f;
+
     void Start()
     {
         if (playerTarget != null)
         {
             yaw = playerTarget.eulerAngles.y;
         }
+
+        cam = GetComponent<Camera>();
+        if (cam == null) cam = Camera.main;
+        if (cam != null) baseFov = cam.fieldOfView;
+    }
+
+    void OnDisable()
+    {
+        if (cam != null) cam.fieldOfView = baseFov;
+        zoomT = 0f;
+    }
+
+    // Eases the zoom toward "in" while the player is pulling, and back out after
+    private void UpdateAimZoom()
+    {
+        if (cam == null) return;
+
+        if (shooter == null)
+        {
+            shooterSearchTimer -= Time.unscaledDeltaTime;
+            if (shooterSearchTimer <= 0f)
+            {
+                shooter = FindObjectOfType<PlayerShoot>();
+                shooterSearchTimer = 1f;
+            }
+        }
+
+        bool aiming = zoomWhileAiming && shooter != null && shooter.IsPulling && Time.timeScale > 0f;
+        float speed = aiming ? zoomInSpeed : zoomOutBackSpeed;
+        zoomT = Mathf.MoveTowards(zoomT, aiming ? 1f : 0f, speed * Time.unscaledDeltaTime);
+
+        float smooth = Mathf.SmoothStep(0f, 1f, zoomT);
+        cam.fieldOfView = baseFov / Mathf.Lerp(1f, Mathf.Max(1f, aimZoom), smooth);
     }
 
     void LateUpdate()
@@ -48,11 +99,13 @@ public class TPPCamera : MonoBehaviour
         if (playerTarget == null) return;
 
         // 1. Gather Mouse Input (only while the cursor is locked, so menus/pause don't spin the camera)
+        UpdateAimZoom();
         bool inputActive = Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0f;
         if (inputActive)
         {
-            yaw += Input.GetAxis("Mouse X") * mouseSensitivity;
-            pitch -= Input.GetAxis("Mouse Y") * mouseSensitivity;
+            float sens = mouseSensitivity * Mathf.Lerp(1f, aimSensitivityScale, zoomT);
+            yaw += Input.GetAxis("Mouse X") * sens;
+            pitch -= Input.GetAxis("Mouse Y") * sens;
         }
 
         // 2. Clamp the vertical angle so you don't flip upside down
