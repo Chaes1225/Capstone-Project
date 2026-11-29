@@ -1,0 +1,742 @@
+fileFormatVersion: 2
+guid: c78ea69f70cf89e418bed63cc89436c4
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects: {}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    rigImportErrors: 
+    rigImportWarnings: 
+    animationImportErrors: 
+    animationImportWarnings: "\nClip 'rig|Action' has import animation warnings that
+      might lower retargeting quality:\nNote: Activate translation DOF on avatar
+      to improve retargeting quality.\n\t'DEF-shin.L' has translation animation that
+      will be discarded.\n\t'DEF-foot.L' has translation animation that will be discarded.\n\t'DEF-shin.R'
+      has translation animation that will be discarded.\n\t'DEF-foot.R' has translation
+      animation that will be discarded.\n"
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 3
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations:
+    - serializedVersion: 16
+      name: Armature.002|Action.001
+      takeName: Armature.002|Action.001
+      internalID: -7819068147990220968
+      firstFrame: 0
+      lastFrame: 0
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 0
+      loopBlend: 0
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask: []
+      maskType: 3
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: Armature.002|CylinderAction.002
+      takeName: Armature.002|CylinderAction.002
+      internalID: 7287875265090648270
+      firstFrame: 0
+      lastFrame: 0
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 0
+      loopBlend: 0
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask: []
+      maskType: 3
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: RUN_NEW_RIG
+      takeName: rig|Action
+      internalID: -518154144676478023
+      firstFrame: 0
+      lastFrame: 18
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 1
+      loopBlend: 0
+      loopBlendOrientation: 1
+      loopBlendPositionY: 1
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 1
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask: []
+      maskType: 3
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: rig|Action.001
+      takeName: rig|Action.001
+      internalID: -521952229688420066
+      firstFrame: 0
+      lastFrame: 0
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 0
+      loopBlend: 0
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask: []
+      maskType: 3
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: rig|CylinderAction.002
+      takeName: rig|CylinderAction.002
+      internalID: -2149282495456094497
+      firstFrame: 0
+      lastFrame: 0
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 0
+      loopBlend: 0
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask: []
+      maskType: 3
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 1
+    importLights: 1
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
+  importAnimation: 1
+  humanDescription:
+    serializedVersion: 3
+    human:
+    - boneName: DEF-spine
+      humanName: Hips
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-thigh.L
+      humanName: LeftUpperLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-thigh.R
+      humanName: RightUpperLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-shin.L
+      humanName: LeftLowerLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-shin.R
+      humanName: RightLowerLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-foot.L
+      humanName: LeftFoot
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-foot.R
+      humanName: RightFoot
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-spine.001
+      humanName: Spine
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-spine.002
+      humanName: Chest
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-spine.004
+      humanName: Neck
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-spine.005
+      humanName: Head
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-shoulder.L
+      humanName: LeftShoulder
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-shoulder.R
+      humanName: RightShoulder
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-upper_arm.L
+      humanName: LeftUpperArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-upper_arm.R
+      humanName: RightUpperArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-forearm.L
+      humanName: LeftLowerArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-forearm.R
+      humanName: RightLowerArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-hand.L
+      humanName: LeftHand
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-hand.R
+      humanName: RightHand
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-toe.L
+      humanName: LeftToes
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-toe.R
+      humanName: RightToes
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-spine.006
+      humanName: LeftEye
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Bone
+      humanName: Left Little Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Bone.001.L
+      humanName: Left Little Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Bone.002.L
+      humanName: Left Little Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: DEF-spine.003
+      humanName: UpperChest
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    skeleton:
+    - name: Kiko GameRig - RunV2(Clone)
+      parentName: 
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Body
+      parentName: Kiko GameRig - RunV2(Clone)
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Body.001
+      parentName: Kiko GameRig - RunV2(Clone)
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Body.002
+      parentName: Kiko GameRig - RunV2(Clone)
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Slingshot
+      parentName: Kiko GameRig - RunV2(Clone)
+      position: {x: -0.4629291, y: 1.2175113, z: 0.7522706}
+      rotation: {x: 0.08595723, y: -0.1525292, z: -0.11735765, w: 0.97753435}
+      scale: {x: 0.9999998, y: 0.99999994, z: 1}
+    - name: rig
+      parentName: Kiko GameRig - RunV2(Clone)
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
+      scale: {x: 100, y: 100, z: 100}
+    - name: DEF-spine
+      parentName: rig
+      position: {x: 0, y: -0.00121521, z: 0.010306852}
+      rotation: {x: 0.83780277, y: -0.00000006508506, z: -0.000000099873894, w: 0.54597306}
+      scale: {x: 1, y: 1.0000001, z: 1.0000002}
+    - name: DEF-spine.001
+      parentName: DEF-spine
+      position: {x: -0, y: 0.0016112184, z: -1.4901161e-10}
+      rotation: {x: -0.17180607, y: 0.00000011743674, z: 0.000000020480925, w: 0.9851308}
+      scale: {x: 1, y: 0.99999976, z: 1.0000002}
+    - name: DEF-spine.002
+      parentName: DEF-spine.001
+      position: {x: 3.9898638e-19, y: 0.0017100453, z: 7.4505804e-11}
+      rotation: {x: -0.1279693, y: -6.5831784e-11, z: 0.0000000011349375, w: 0.9917782}
+      scale: {x: 0.9999998, y: 1.0000002, z: 0.99999964}
+    - name: DEF-spine.003
+      parentName: DEF-spine.002
+      position: {x: -4.6566128e-12, y: 0.0017584187, z: 0.0000000012108466}
+      rotation: {x: -0.10381627, y: -0.00000011835304, z: 0.000000010920143, w: 0.9945965}
+      scale: {x: 1.0000001, y: 0.99999976, z: 1.0000004}
+    - name: DEF-breast.L
+      parentName: DEF-spine.003
+      position: {x: -0.001184, y: 0.0002602211, z: -0.000784228}
+      rotation: {x: 0.00000012739555, y: 0.55491316, z: 0.8319082, w: -0.000000039381224}
+      scale: {x: 1.000001, y: 1.0000004, z: 1.0000006}
+    - name: DEF-breast.R
+      parentName: DEF-spine.003
+      position: {x: 0.0011839997, y: 0.0002602211, z: -0.0007842282}
+      rotation: {x: 0.00000012739555, y: 0.55491316, z: 0.8319082, w: -0.000000039381224}
+      scale: {x: 1.000001, y: 1.0000004, z: 1.0000006}
+    - name: DEF-shoulder.L
+      parentName: DEF-spine.003
+      position: {x: -0.00018299978, y: 0.0011545223, z: 0.00085400674}
+      rotation: {x: -0.46125758, y: 0.3086918, z: 0.460228, w: 0.6929222}
+      scale: {x: 1, y: 1.0000008, z: 1.0000007}
+    - name: DEF-upper_arm.L
+      parentName: DEF-shoulder.L
+      position: {x: -0.00016350225, y: 0.0021793272, z: -0.00019318811}
+      rotation: {x: 0.0880689, y: -0.30238396, z: -0.18008533, w: -0.93186754}
+      scale: {x: 1.0000004, y: 0.9999998, z: 0.9999992}
+    - name: DEF-upper_arm.L.001
+      parentName: DEF-upper_arm.L
+      position: {x: 1.3038516e-10, y: 0.0014051418, z: 0.000000001117587}
+      rotation: {x: -0.00000008940696, y: 0.00000004470348, z: -0.0000000745058, w: 1}
+      scale: {x: 1.0000006, y: 1.0000017, z: 1.0000012}
+    - name: DEF-forearm.L
+      parentName: DEF-upper_arm.L
+      position: {x: -3.9115547e-10, y: 0.0028102805, z: 0.000000001899898}
+      rotation: {x: 0.013275058, y: 0.000000044703487, z: -0.0000001564622, w: 0.9999119}
+      scale: {x: 1.0000002, y: 1.0000011, z: 1.0000013}
+    - name: DEF-forearm.L.001
+      parentName: DEF-forearm.L
+      position: {x: 0.0000000011920929, y: 0.00097615103, z: 4.4703483e-10}
+      rotation: {x: 0.00000029616055, y: -0.0000001173195, z: 0.0000001431311, w: 1}
+      scale: {x: 1.0000001, y: 1.0000014, z: 1.0000012}
+    - name: DEF-hand.L
+      parentName: DEF-forearm.L
+      position: {x: 2.2351741e-10, y: 0.0019523018, z: -2.9802322e-10}
+      rotation: {x: -0.009906508, y: -0.000010095041, z: -0.0010431363, w: 0.9999504}
+      scale: {x: 1.0000004, y: 1.000001, z: 1.0000008}
+    - name: Armature.002
+      parentName: DEF-hand.L
+      position: {x: 0.000105402985, y: 0.0014330851, z: -0.000025144516}
+      rotation: {x: 0.8911202, y: -0.017657693, z: -0.45332053, w: -0.009667234}
+      scale: {x: 0.99999994, y: 1.0000004, z: 1.0000001}
+    - name: Bone.001
+      parentName: Armature.002
+      position: {x: -0, y: 1.1325703e-10, z: -0.0011156771}
+      rotation: {x: -0.939173, y: -0.29546645, z: -0.10361908, w: 0.14112712}
+      scale: {x: 0.99999964, y: 0.9999995, z: 1.0000013}
+    - name: Bone
+      parentName: Bone.001
+      position: {x: -0, y: -0.00027273266, z: 0}
+      rotation: {x: -0.33263138, y: 0.80419254, z: 0.00000024237661, w: 0.4925756}
+      scale: {x: 1.0000002, y: 0.9999999, z: 0.99999994}
+    - name: Bone.001.L
+      parentName: Bone
+      position: {x: -0, y: 0.0020585337, z: 0}
+      rotation: {x: -0.00000004470347, y: -0.00000035762775, z: 0.016221697, w: 0.9998685}
+      scale: {x: 0.9999997, y: 1.0000002, z: 1.0000002}
+    - name: Bone.002.L
+      parentName: Bone.001.L
+      position: {x: 3.7252954e-11, y: 0.0011999456, z: -8.8817837e-17}
+      rotation: {x: -0.0000021190951, y: -0.0000007100516, z: -0.017415559, w: 0.9998484}
+      scale: {x: 0.9999995, y: 1.0000001, z: 0.9999999}
+    - name: Start.L
+      parentName: Bone.002.L
+      position: {x: 1.396984e-10, y: 0.00069724425, z: 0}
+      rotation: {x: -0.7074482, y: -0.008116749, z: -0.008116851, w: 0.70667213}
+      scale: {x: 0.99999994, y: 1.0000001, z: 1.0000001}
+    - name: Bendy_Bone.L
+      parentName: Start.L
+      position: {x: -5.0058586e-11, y: 0.0003828157, z: -5.598849e-11}
+      rotation: {x: -0.008215334, y: -0.000000006984916, z: -0.17192991, w: 0.985075}
+      scale: {x: 1.0000001, y: 0.99999994, z: 1.0000004}
+    - name: Bone.001.R
+      parentName: Bone
+      position: {x: -0, y: 0.0020585337, z: 0}
+      rotation: {x: 0.00000034962125, y: 0.00000016313946, z: -0.5211584, w: 0.85346}
+      scale: {x: 1.0000007, y: 0.9999997, z: 1.0000001}
+    - name: Bone.002.R
+      parentName: Bone.001.R
+      position: {x: -3.7252954e-11, y: 0.0011999456, z: -7.9936054e-17}
+      rotation: {x: -0.00000015314586, y: -0.00000021376528, z: 0.5006369, w: 0.86565745}
+      scale: {x: 1, y: 0.9999997, z: 0.99999994}
+    - name: Start.R
+      parentName: Bone.002.R
+      position: {x: -1.396984e-10, y: 0.00069724425, z: -1.7763568e-17}
+      rotation: {x: -0.707448, y: 0.00811664, z: 0.008116696, w: 0.7066722}
+      scale: {x: 1, y: 1.0000004, z: 1.0000001}
+    - name: Bendy_Bone.R
+      parentName: Start.R
+      position: {x: 5.0058586e-11, y: 0.0003828157, z: -5.598849e-11}
+      rotation: {x: -0.008215516, y: 0.000000054482364, z: 0.1719303, w: 0.9850749}
+      scale: {x: 1.0000004, y: 1.0000001, z: 0.99999964}
+    - name: Bone.002
+      parentName: Bone.001
+      position: {x: -5.4624304e-19, y: -0.003575737, z: 0.002802352}
+      rotation: {x: -1, y: -0, z: -0.000000104308114, w: 0.00000009872018}
+      scale: {x: 1.0000002, y: 0.9999999, z: 0.99999994}
+    - name: End.L
+      parentName: Bone.002
+      position: {x: -0.000354281, y: 0.00000009924173, z: 0.0005119429}
+      rotation: {x: -0.67854285, y: -0.23110597, z: -0.19894679, w: 0.66827387}
+      scale: {x: 0.9999998, y: 1, z: 0.9999998}
+    - name: End.R
+      parentName: Bone.002
+      position: {x: 0.00035428084, y: 0.00000009924173, z: 0.00051194296}
+      rotation: {x: -0.6785427, y: 0.23110595, z: 0.19894671, w: 0.668274}
+      scale: {x: 1.0000005, y: 1, z: 1.0000004}
+    - name: DEF-shoulder.R
+      parentName: DEF-spine.003
+      position: {x: 0.00018300023, y: 0.0011545218, z: 0.00085400674}
+      rotation: {x: -0.46125805, y: -0.30869135, z: -0.46022788, w: 0.69292206}
+      scale: {x: 1.0000005, y: 1.0000005, z: 1.0000007}
+    - name: DEF-upper_arm.R
+      parentName: DEF-shoulder.R
+      position: {x: 0.00016350173, y: 0.0021793274, z: -0.00019318932}
+      rotation: {x: 0.088068746, y: 0.3023838, z: 0.18008533, w: -0.93186766}
+      scale: {x: 1.0000005, y: 1.0000005, z: 1.0000004}
+    - name: DEF-upper_arm.R.001
+      parentName: DEF-upper_arm.R
+      position: {x: 5.2154064e-10, y: 0.0014051396, z: 0.0000000014086253}
+      rotation: {x: 0.000000059604638, y: -0.000000014901159, z: 0.00000012665986, w: 1}
+      scale: {x: 1.0000005, y: 1.0000005, z: 1.0000004}
+    - name: DEF-forearm.R
+      parentName: DEF-upper_arm.R
+      position: {x: 9.313226e-10, y: 0.0028102791, z: 0.0000000010058283}
+      rotation: {x: 0.0132751465, y: -0.00000016391277, z: 0.00000017136335, w: 0.9999119}
+      scale: {x: 1.0000005, y: 1.0000013, z: 1.0000014}
+    - name: DEF-forearm.R.001
+      parentName: DEF-forearm.R
+      position: {x: -4.377216e-10, y: 0.0009761509, z: -7.0838724e-10}
+      rotation: {x: -0.00000017974523, y: -0.000000014603087, z: 0.000000022547606, w: 1}
+      scale: {x: 1, y: 1.0000005, z: 0.99999994}
+    - name: DEF-hand.R
+      parentName: DEF-forearm.R
+      position: {x: -6.705522e-10, y: 0.0019523018, z: -1.44355e-10}
+      rotation: {x: -0.009906358, y: 0.000010214193, z: 0.0010431135, w: 0.9999504}
+      scale: {x: 1.0000001, y: 1.0000006, z: 1.0000002}
+    - name: DEF-spine.004
+      parentName: DEF-spine.003
+      position: {x: -5.2386893e-12, y: 0.0020986055, z: 1.6189005e-11}
+      rotation: {x: 0.30027062, y: -0.0000000028738463, z: -0.000000069883725, w: 0.953854}
+      scale: {x: 1, y: 1.0000001, z: 0.99999976}
+    - name: DEF-spine.005
+      parentName: DEF-spine.004
+      position: {x: -3.0267983e-11, y: 0.000629589, z: 0.0000000017126877}
+      rotation: {x: -0.08667423, y: -0.0000000030069487, z: 0.00000002102451, w: 0.9962367}
+      scale: {x: 1, y: 1.0000006, z: 1.0000001}
+    - name: DEF-spine.006
+      parentName: DEF-spine.005
+      position: {x: -2.7939677e-11, y: 0.00070288155, z: -4.7177307e-10}
+      rotation: {x: 0.00027491152, y: 0.0000000045193493, z: -7.6060325e-10, w: 1}
+      scale: {x: 1, y: 0.99999976, z: 1}
+    - name: DEF-pelvis.L
+      parentName: DEF-spine
+      position: {x: -3.0076653e-11, y: -0.00005568642, z: -0.00012615092}
+      rotation: {x: -0.19402337, y: 0.8139831, z: 0.21981339, w: 0.5014666}
+      scale: {x: 1.0000005, y: 1.0000001, z: 1.0000001}
+    - name: DEF-pelvis.R
+      parentName: DEF-spine
+      position: {x: -3.0076653e-11, y: -0.00005568642, z: -0.00012615092}
+      rotation: {x: -0.19402352, y: -0.81398284, z: -0.21981339, w: 0.5014667}
+      scale: {x: 0.99999934, y: 1.0000002, z: 0.9999994}
+    - name: DEF-thigh.L
+      parentName: DEF-spine
+      position: {x: -0.0009799998, y: 0.0006852655, z: 0.0000146222965}
+      rotation: {x: 0.9241143, y: -0.013260784, z: 0.2795812, w: 0.26013735}
+      scale: {x: 0.99999946, y: 1.0000005, z: 1.0000007}
+    - name: DEF-thigh.L.001
+      parentName: DEF-thigh.L
+      position: {x: 2.7939677e-11, y: 0.0024079382, z: -2.0489097e-10}
+      rotation: {x: -0.000000029802319, y: 0.00000013876705, z: 0.00000006891786, w: 1}
+      scale: {x: 1.0000001, y: 0.99999946, z: 0.9999995}
+    - name: DEF-shin.L
+      parentName: DEF-thigh.L
+      position: {x: 7.4505804e-11, y: 0.004815876, z: -3.72529e-10}
+      rotation: {x: 0.08233956, y: 0.000000045867626, z: 0.000000054948018, w: 0.9966043}
+      scale: {x: 1.0000002, y: 0.99999964, z: 0.9999997}
+    - name: DEF-shin.L.001
+      parentName: DEF-shin.L
+      position: {x: 1.4901161e-10, y: 0.0024177304, z: 7.45058e-10}
+      rotation: {x: 0.00000007450579, y: 9.86965e-10, z: 0.000000026084338, w: 1}
+      scale: {x: 0.9999998, y: 1.0000008, z: 1.0000002}
+    - name: DEF-foot.L
+      parentName: DEF-shin.L
+      position: {x: 4.4703483e-10, y: 0.0048354617, z: 8.1956386e-10}
+      rotation: {x: -0.45403004, y: -0.2172435, z: -0.16630924, w: 0.8479406}
+      scale: {x: 1.0000005, y: 1.0000013, z: 1.0000014}
+    - name: DEF-toe.L
+      parentName: DEF-foot.L
+      position: {x: -3.0035152e-10, y: 0.0023461822, z: -6.507616e-10}
+      rotation: {x: 0.006226777, y: 0.96889293, z: -0.24739033, w: 0.0024271754}
+      scale: {x: 0.99999946, y: 1, z: 0.9999995}
+    - name: DEF-thigh.R
+      parentName: DEF-spine
+      position: {x: 0.0009800001, y: 0.00068526505, z: 0.000014621083}
+      rotation: {x: 0.92411417, y: 0.013260898, z: -0.27958152, w: 0.26013732}
+      scale: {x: 1.0000002, y: 1.0000005, z: 1.0000005}
+    - name: DEF-thigh.R.001
+      parentName: DEF-thigh.R
+      position: {x: 2.2351741e-10, y: 0.0022622922, z: 2.7939676e-10}
+      rotation: {x: 0.00000005960463, y: 0.000000085681656, z: 0.000000022351736, w: 1}
+      scale: {x: 0.99999994, y: 1.0000008, z: 1.0000011}
+    - name: DEF-shin.R
+      parentName: DEF-thigh.R
+      position: {x: 7.4505804e-11, y: 0.004524584, z: 4.842877e-10}
+      rotation: {x: 0.08233968, y: 0.00000005378387, z: 0.000000036321577, w: 0.9966044}
+      scale: {x: 0.9999998, y: 1.0000006, z: 1.0000011}
+    - name: DEF-shin.R.001
+      parentName: DEF-shin.R
+      position: {x: 1.11758706e-10, y: 0.0022701812, z: 7.4505804e-11}
+      rotation: {x: -0, y: -0, z: -8.881782e-16, w: 1}
+      scale: {x: 1, y: 1, z: 0.99999976}
+    - name: DEF-foot.R
+      parentName: DEF-shin.R
+      position: {x: 2.9802322e-10, y: 0.0045403633, z: -1.4901161e-10}
+      rotation: {x: -0.45403, y: 0.21724351, z: 0.16630924, w: 0.84794056}
+      scale: {x: 1.0000002, y: 0.9999997, z: 0.9999997}
+    - name: DEF-toe.R
+      parentName: DEF-foot.R
+      position: {x: 8.1490726e-12, y: 0.0023443424, z: -4.0163284e-10}
+      rotation: {x: -0.00622671, y: 0.96889293, z: -0.24739018, w: -0.002427235}
+      scale: {x: 1.0000002, y: 1.0000007, z: 1.0000008}
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 1
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 3
+  humanoidOversampling: 1
+  avatarSetup: 1
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
