@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,169 +7,485 @@ using TMPro;
 [System.Serializable]
 public class JolenItem
 {
-    public int sourceIndex;          // which target jolen it came from (0 = your starting jolen)
+    public int sourceIndex;
     public JolenWeightClass weight;
     public Color color;
-    public bool isStarter;           // true for the jolen you begin the round with
+    public bool isStarter;
+
+    public JolenItem(int sourceIndex, JolenWeightClass weight, Color color, bool isStarter)
+    {
+        this.sourceIndex = sourceIndex;
+        this.weight = weight;
+        this.color = color;
+        this.isStarter = isStarter;
+    }
 }
 
-// Holds every jolen you own this round: your starting jolen plus each one you knock out of the circle.
-// The Shoot script scrolls through it with the mouse wheel and equips the selected jolen.
 public class JolenInventory : MonoBehaviour
 {
-    public enum SlotLabelPosition { Center, Bottom, TopLeft, TopRight }
+    public static JolenInventory Instance { get; private set; }
 
-    [Header("Hotbar UI")]
-    [Tooltip("ON = the script builds its own hotbar at the bottom of the screen. Nothing else to set up")]
+    [Header("Built-In Inventory HUD")]
     [SerializeField] private bool useBuiltInUI = true;
-    [SerializeField] private Vector2 slotSize = new Vector2(70f, 70f);
-    [SerializeField] private float slotSpacing = 12f;
-    [SerializeField] private float bottomMargin = 30f;
-    [Tooltip("Number / letter shown on each slot (S = starting jolen, H = heavy)")]
-    [SerializeField] private bool showSlotLabel = true;
-    [SerializeField] private SlotLabelPosition labelPosition = SlotLabelPosition.Bottom;
-    [SerializeField] private int labelFontSize = 24;
+    [Tooltip("Optional: assign your TextMeshPro Font Asset so the built-in labels match your game font")]
+    [SerializeField] private TMP_FontAsset uiFont;
+    [SerializeField] private Vector2 boxAnchoredPosition = new Vector2(0f, 22f);
+    [SerializeField] private Vector2 slotSize = new Vector2(64f, 64f);
+    [SerializeField] private float slotSpacing = 10f;
+    [SerializeField] private Vector2 boxPadding = new Vector2(16f, 12f);
+    [SerializeField] private Color boxBackgroundColor = new Color(0.84f, 0.73f, 0.57f, 0.94f);
+    [SerializeField] private Color boxBorderColor = new Color(0.12f, 0.09f, 0.06f, 1f);
 
-    [Header("Custom Images (Built-In UI)")]
-    [Tooltip("Image behind the whole hotbar (for example your paper panel). Leave empty for no background")]
-    [SerializeField] private Sprite panelBackgroundSprite;
-    [SerializeField] private Color panelBackgroundColor = Color.white;
-    [Tooltip("Space between the slots and the edge of the background image")]
-    [SerializeField] private float panelPadding = 16f;
-    [Tooltip("Frame image used for every slot. Leave empty for a plain colored square")]
-    [SerializeField] private Sprite slotSprite;
-    [Tooltip("ON = the slot image is tinted with the jolen's color. OFF = the slot image keeps its own colors")]
-    [SerializeField] private bool tintSlotSprite = true;
-    [Header("Slot Icon (picture inside each slot)")]
-    [Tooltip("Picture drawn inside every slot. Leave empty for no icon")]
-    [SerializeField] private Sprite jolenIconSprite;
-    [Tooltip("Optional different picture for Heavy jolens. Leave empty to use the normal picture")]
-    [SerializeField] private Sprite heavyJolenIconSprite;
-    [Tooltip("ON = the icon is tinted with the jolen's color (best for a white/grey picture). OFF = keeps its own colors")]
-    [SerializeField] private bool tintIcon = true;
-    [Tooltip("Space between the icon and the edge of the slot. Bigger = smaller icon")]
-    [SerializeField] private float iconPadding = 8f;
-    [Tooltip("Extra size multiplier on top of the padding")]
-    [SerializeField] private float iconScale = 1f;
-    [Tooltip("Move the icon (X = right, Y = up) in pixels")]
-    [SerializeField] private Vector2 iconOffset = Vector2.zero;
-    [Tooltip("Rotate the icon in degrees")]
-    [SerializeField] private float iconRotation = 0f;
-    [SerializeField] private bool iconPreserveAspect = true;
+    [Header("Slot Selection Styling")]
+    [SerializeField] private float selectedSlotScale = 1.12f;
+    [SerializeField] private float unselectedSlotScale = 0.90f;
+    [SerializeField] private Color selectedCardColor = new Color(0.20f, 0.16f, 0.12f, 0.34f);
+    [SerializeField] private Color unselectedCardColor = new Color(0.20f, 0.16f, 0.12f, 0.14f);
 
-    [Header("Custom UI (only when Use Built-In UI is OFF)")]
-    [Tooltip("Parent with a Horizontal Layout Group. One slot is created per jolen")]
-    [SerializeField] private Transform slotContainer;
-    [Tooltip("Slot prefab with an Image and a TextMeshProUGUI inside")]
-    [SerializeField] private GameObject slotPrefab;
+    [Header("Optional Custom Slot Sprites")]
+    [SerializeField] private Sprite starterLightSprite;
+    [SerializeField] private Sprite starterHeavySprite;
+    [SerializeField] private Sprite collectedLightSprite;
+    [SerializeField] private Sprite collectedHeavySprite;
 
-    [Header("Selected Jolen Text (optional)")]
-    [SerializeField] private TextMeshProUGUI selectedInfoText;
+    [Header("Selection Popup Text (Shows on Switch, Then Fades)")]
+    [SerializeField] private Vector2 selectionTextPosition = new Vector2(28f, 28f);
+    [SerializeField] private float selectionTextFontSize = 24f;
+    [Tooltip("How long (seconds) the selection text stays visible after switching")]
+    [SerializeField] private float textVisibleDuration = 1.6f;
+    [Tooltip("How long (seconds) the selection text takes to fade out")]
+    [SerializeField] private float textFadeDuration = 0.5f;
 
-    [Header("Slot Look")]
-    [SerializeField] private float selectedScale = 1.25f;
-    [SerializeField] private float selectedAlpha = 1f;
-    [SerializeField] private float unselectedAlpha = 0.55f;
+    [Header("Optional Custom UI Overrides (Leave Empty to Use Built-In UI)")]
+    [SerializeField] private RectTransform customSlotContainer;
+    [SerializeField] private GameObject customSlotPrefab;
+    [SerializeField] private TextMeshProUGUI customSelectedText;
 
     private readonly List<JolenItem> items = new List<JolenItem>();
-    private readonly List<GameObject> slotObjects = new List<GameObject>();
-    private int equippedIndex = 0;
+    private readonly List<SlotView> builtInSlots = new List<SlotView>();
+    private readonly List<GameObject> customSlots = new List<GameObject>();
 
-    private GameObject builtInCanvas;
-    private RectTransform builtInPanel;
-    private Image backgroundImage;
+    private int currentIndex = 0;
     private bool uiVisible = true;
+    private Coroutine fadeRoutine;
 
+    // Built-in UI objects
+    private GameObject builtInCanvas;
+    private RectTransform builtInBoxRect;
+    private TextMeshProUGUI builtInSelectedText;
+
+    // Auto-generated sprites when no custom sprites are assigned
+    private Texture2D starTexture;
+    private Sprite starSprite;
+    private Texture2D heartTexture;
+    private Sprite heartSprite;
+    private Texture2D marbleTexture;
+    private Sprite marbleSprite;
+
+    private class SlotView
+    {
+        public GameObject root;
+        public RectTransform rect;
+        public Image cardImage;
+        public Image iconImage;
+        public TextMeshProUGUI label;
+    }
+
+    public JolenItem Equipped => (items.Count > 0 && currentIndex >= 0 && currentIndex < items.Count) ? items[currentIndex] : null;
     public int Count => items.Count;
     public int StoredCount => Mathf.Max(0, items.Count - 1);
     public bool IsEmpty => items.Count == 0;
+    public RectTransform InventoryBoxRect => (customSlotContainer != null) ? customSlotContainer : builtInBoxRect;
 
-    public JolenItem Equipped
+    private void Awake()
     {
-        get
+        if (Instance != null && Instance != this)
         {
-            return (equippedIndex >= 0 && equippedIndex < items.Count) ? items[equippedIndex] : null;
-        }
-    }
-
-    // New round: you start with a fixed number of jolens
-    public void ResetInventory(int startCount, JolenWeightClass startWeight, Color startColor)
-    {
-        items.Clear();
-
-        for (int i = 0; i < Mathf.Max(1, startCount); i++)
-        {
-            items.Add(new JolenItem
-            {
-                sourceIndex = 0,
-                weight = startWeight,
-                color = startColor,
-                isStarter = true
-            });
-        }
-        equippedIndex = 0;
-
-        RebuildUI();
-    }
-
-    // The jolen you just shot is lost (a miss). Returns the next jolen to use, or null if none are left
-    public JolenItem RemoveEquipped()
-    {
-        if (equippedIndex < 0 || equippedIndex >= items.Count) return null;
-
-        items.RemoveAt(equippedIndex);
-
-        if (items.Count == 0)
-        {
-            equippedIndex = -1;
-            RebuildUI();
-            return null;
+            Destroy(gameObject);
+            return;
         }
 
-        equippedIndex = equippedIndex % items.Count;
-        RebuildUI();
-        return Equipped;
-    }
+        Instance = this;
 
-    // A jolen was knocked out of the circle: store it
-    public void Add(int sourceIndex, JolenWeightClass weight, Color color)
-    {
-        items.Add(new JolenItem
+        if (useBuiltInUI)
         {
-            sourceIndex = sourceIndex,
-            weight = weight,
-            color = color,
-            isStarter = false
-        });
+            EnsureBuiltInUI();
+        }
 
-        RebuildUI();
-    }
-
-    // Moves the selection (+1 = next, -1 = previous, wraps around) and returns the newly selected jolen
-    public JolenItem Cycle(int direction)
-    {
-        if (items.Count <= 1) return null;
-
-        equippedIndex = ((equippedIndex + direction) % items.Count + items.Count) % items.Count;
-        RefreshUI();
-
-        return Equipped;
-    }
-
-    // The GameManager hides the hotbar in menus and on the win / game over screens
-    public void SetUIVisible(bool visible)
-    {
-        uiVisible = visible;
-        if (builtInCanvas != null) builtInCanvas.SetActive(visible);
+        HideSelectionTextImmediate();
     }
 
     private void OnDestroy()
     {
         if (builtInCanvas != null) Destroy(builtInCanvas);
+        if (starSprite != null) Destroy(starSprite);
+        if (starTexture != null) Destroy(starTexture);
+        if (heartSprite != null) Destroy(heartSprite);
+        if (heartTexture != null) Destroy(heartTexture);
+        if (marbleSprite != null) Destroy(marbleSprite);
+        if (marbleTexture != null) Destroy(marbleTexture);
+    }
+
+    public void ResetInventory(int startingCount, int heavyCount, Color starterColor)
+    {
+        if (useBuiltInUI) EnsureBuiltInUI();
+
+        items.Clear();
+        currentIndex = 0;
+
+        int total = Mathf.Max(1, startingCount);
+        int heavies = Mathf.Clamp(heavyCount, 0, total);
+        int lights = total - heavies;
+
+        for (int i = 0; i < lights; i++)
+        {
+            items.Add(new JolenItem(-(i + 1), JolenWeightClass.Normal, starterColor, true));
+        }
+
+        for (int i = 0; i < heavies; i++)
+        {
+            Color heavyTint = JolenWeightSettings.DisplayColor(starterColor, JolenWeightClass.Heavy);
+            items.Add(new JolenItem(-(lights + i + 1), JolenWeightClass.Heavy, heavyTint, true));
+        }
+
+        RefreshUI();
+        HideSelectionTextImmediate();
+    }
+
+    public void EnsureTutorialSampleJolens(Color starterColor)
+    {
+        if (items.Count < 2)
+        {
+            ResetInventory(2, 1, starterColor);
+        }
+        SetUIVisible(true);
+        RefreshUI();
+    }
+
+    public JolenItem Cycle(int direction)
+    {
+        if (items.Count == 0) return null;
+
+        currentIndex = (currentIndex + direction) % items.Count;
+        if (currentIndex < 0) currentIndex += items.Count;
+
+        RefreshUI();
+        TriggerSelectionText();
+
+        return Equipped;
+    }
+
+    public void Add(int sourceIndex, JolenWeightClass weight, Color color)
+    {
+        if (useBuiltInUI) EnsureBuiltInUI();
+
+        items.Add(new JolenItem(sourceIndex, weight, color, false));
+        RefreshUI();
+    }
+
+    public JolenItem RemoveEquipped()
+    {
+        if (items.Count == 0) return null;
+
+        items.RemoveAt(currentIndex);
+
+        if (items.Count == 0)
+        {
+            currentIndex = 0;
+            RefreshUI();
+            HideSelectionTextImmediate();
+            return null;
+        }
+
+        if (currentIndex >= items.Count)
+        {
+            currentIndex = 0;
+        }
+
+        RefreshUI();
+        return Equipped;
+    }
+
+    public void SetUIVisible(bool visible)
+    {
+        if (useBuiltInUI) EnsureBuiltInUI();
+
+        uiVisible = visible;
+
+        if (builtInCanvas != null)
+        {
+            builtInCanvas.SetActive(visible);
+        }
+
+        if (customSlotContainer != null)
+        {
+            customSlotContainer.gameObject.SetActive(visible);
+        }
+
+        if (!visible)
+        {
+            HideSelectionTextImmediate();
+        }
     }
 
     // ---------------------------------------------------------------
-    //  UI
+    //  REFRESH & CENTER SLOTS INSIDE THE INVENTORY BOX
+    // ---------------------------------------------------------------
+    private void RefreshUI()
+    {
+        if (useBuiltInUI)
+        {
+            EnsureBuiltInUI();
+            RefreshBuiltInSlots();
+        }
+
+        if (customSlotContainer != null)
+        {
+            RefreshCustomSlots();
+        }
+    }
+
+    private void RefreshBuiltInSlots()
+    {
+        if (builtInBoxRect == null) return;
+
+        while (builtInSlots.Count < items.Count)
+        {
+            builtInSlots.Add(CreateBuiltInSlot());
+        }
+
+        int count = items.Count;
+        builtInBoxRect.gameObject.SetActive(uiVisible && count > 0);
+        if (count == 0) return;
+
+        float[] effectiveWidths = new float[count];
+        float totalContentWidth = 0f;
+        float maxContentHeight = 0f;
+
+        for (int i = 0; i < count; i++)
+        {
+            bool isSelected = (i == currentIndex);
+            float scale = isSelected ? selectedSlotScale : unselectedSlotScale;
+            effectiveWidths[i] = slotSize.x * scale;
+            totalContentWidth += effectiveWidths[i];
+            maxContentHeight = Mathf.Max(maxContentHeight, slotSize.y * scale);
+        }
+
+        totalContentWidth += slotSpacing * (count - 1);
+
+        float boxWidth = totalContentWidth + (boxPadding.x * 2f);
+        float boxHeight = maxContentHeight + (boxPadding.y * 2f);
+        builtInBoxRect.anchoredPosition = boxAnchoredPosition;
+        builtInBoxRect.sizeDelta = new Vector2(boxWidth, boxHeight);
+
+        float cursorX = -totalContentWidth * 0.5f;
+
+        for (int i = 0; i < builtInSlots.Count; i++)
+        {
+            SlotView slot = builtInSlots[i];
+            bool active = i < count;
+            slot.root.SetActive(active);
+
+            if (!active) continue;
+
+            JolenItem item = items[i];
+            bool isSelected = (i == currentIndex);
+            float scale = isSelected ? selectedSlotScale : unselectedSlotScale;
+
+            slot.rect.sizeDelta = slotSize;
+            slot.rect.localScale = new Vector3(scale, scale, 1f);
+            slot.rect.anchoredPosition = new Vector2(cursorX + (effectiveWidths[i] * 0.5f), 0f);
+            cursorX += effectiveWidths[i] + slotSpacing;
+
+            slot.cardImage.color = isSelected ? selectedCardColor : unselectedCardColor;
+
+            Sprite sprite = GetSpriteForItem(item);
+            slot.iconImage.sprite = sprite;
+            slot.iconImage.color = UsesTintedMarble(item)
+                ? Color.Lerp(item.color, Color.white, 0.15f)
+                : (isSelected ? Color.white : new Color(0.85f, 0.85f, 0.85f, 0.85f));
+
+            if (uiFont != null) slot.label.font = uiFont;
+            slot.label.text = GetSlotShortLabel(item);
+            slot.label.color = isSelected ? Color.white : new Color(0.9f, 0.9f, 0.9f, 0.85f);
+        }
+    }
+
+    private void RefreshCustomSlots()
+    {
+        while (customSlots.Count < items.Count)
+        {
+            GameObject slotObj = (customSlotPrefab != null)
+                ? Instantiate(customSlotPrefab, customSlotContainer, false)
+                : new GameObject("JolenSlot", typeof(RectTransform), typeof(Image));
+
+            if (customSlotPrefab == null)
+            {
+                slotObj.transform.SetParent(customSlotContainer, false);
+            }
+            customSlots.Add(slotObj);
+        }
+
+        for (int i = 0; i < customSlots.Count; i++)
+        {
+            bool active = i < items.Count;
+            customSlots[i].SetActive(active);
+            if (!active) continue;
+
+            JolenItem item = items[i];
+            bool isSelected = (i == currentIndex);
+
+            RectTransform rt = customSlots[i].GetComponent<RectTransform>();
+            if (rt != null)
+            {
+                float scale = isSelected ? selectedSlotScale : unselectedSlotScale;
+                rt.localScale = new Vector3(scale, scale, 1f);
+            }
+
+            TextMeshProUGUI label = customSlots[i].GetComponentInChildren<TextMeshProUGUI>(true);
+            if (label != null)
+            {
+                if (uiFont != null) label.font = uiFont;
+                label.text = GetSlotShortLabel(item);
+            }
+        }
+
+        if (customSlotContainer.TryGetComponent<HorizontalLayoutGroup>(out var layout))
+        {
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(customSlotContainer);
+        }
+    }
+
+    private string GetSlotShortLabel(JolenItem item)
+    {
+        if (item.isStarter)
+        {
+            return (item.weight == JolenWeightClass.Heavy) ? "SH" : "S";
+        }
+        return (item.weight == JolenWeightClass.Heavy) ? $"H{item.sourceIndex + 1}" : $"#{item.sourceIndex + 1}";
+    }
+
+    private bool UsesTintedMarble(JolenItem item)
+    {
+        if (!item.isStarter)
+        {
+            return (item.weight == JolenWeightClass.Heavy && collectedHeavySprite == null) ||
+                   (item.weight != JolenWeightClass.Heavy && collectedLightSprite == null);
+        }
+        return false;
+    }
+
+    private Sprite GetSpriteForItem(JolenItem item)
+    {
+        if (item.isStarter)
+        {
+            if (item.weight == JolenWeightClass.Heavy)
+            {
+                return (starterHeavySprite != null) ? starterHeavySprite : GetOrCreateHeartSprite();
+            }
+            return (starterLightSprite != null) ? starterLightSprite : GetOrCreateStarSprite();
+        }
+
+        if (item.weight == JolenWeightClass.Heavy)
+        {
+            return (collectedHeavySprite != null) ? collectedHeavySprite : GetOrCreateMarbleSprite();
+        }
+        return (collectedLightSprite != null) ? collectedLightSprite : GetOrCreateMarbleSprite();
+    }
+
+    // ---------------------------------------------------------------
+    //  SELECTION TEXT (APPEARS ONLY WHEN CHANGING, THEN FADES OUT)
+    // ---------------------------------------------------------------
+    private void TriggerSelectionText()
+    {
+        if (!uiVisible || items.Count == 0) return;
+
+        JolenItem current = Equipped;
+        if (current == null) return;
+
+        string weightStr = (current.weight == JolenWeightClass.Heavy) ? "Heavy" : "Light";
+        string typeStr = current.isStarter
+            ? "starting jolen"
+            : $"knocked-out jolen #{current.sourceIndex + 1}";
+
+        string message = $"Selected: {weightStr} {typeStr} ({currentIndex + 1}/{items.Count})";
+
+        TextMeshProUGUI activeText = (customSelectedText != null) ? customSelectedText : builtInSelectedText;
+        if (activeText == null) return;
+
+        if (uiFont != null) activeText.font = uiFont;
+        activeText.text = message;
+
+        Color c = activeText.color;
+        c.a = 1f;
+        activeText.color = c;
+        activeText.gameObject.SetActive(true);
+
+        if (fadeRoutine != null)
+        {
+            StopCoroutine(fadeRoutine);
+        }
+        fadeRoutine = StartCoroutine(FadeOutSelectionTextRoutine(activeText));
+    }
+
+    private IEnumerator FadeOutSelectionTextRoutine(TextMeshProUGUI targetText)
+    {
+        float visibleTimer = 0f;
+        while (visibleTimer < textVisibleDuration)
+        {
+            if (Time.timeScale > 0f)
+            {
+                visibleTimer += Time.deltaTime;
+            }
+            yield return null;
+        }
+
+        float fadeTimer = 0f;
+        float duration = Mathf.Max(0.05f, textFadeDuration);
+        Color startColor = targetText.color;
+
+        while (fadeTimer < duration)
+        {
+            if (Time.timeScale > 0f)
+            {
+                fadeTimer += Time.deltaTime;
+                float alpha = Mathf.Lerp(1f, 0f, fadeTimer / duration);
+                targetText.color = new Color(startColor.r, startColor.g, startColor.b, alpha);
+            }
+            yield return null;
+        }
+
+        HideSelectionTextImmediate();
+    }
+
+    private void HideSelectionTextImmediate()
+    {
+        if (fadeRoutine != null)
+        {
+            StopCoroutine(fadeRoutine);
+            fadeRoutine = null;
+        }
+
+        if (builtInSelectedText != null)
+        {
+            Color c = builtInSelectedText.color;
+            c.a = 0f;
+            builtInSelectedText.color = c;
+            builtInSelectedText.gameObject.SetActive(false);
+        }
+
+        if (customSelectedText != null)
+        {
+            Color c = customSelectedText.color;
+            c.a = 0f;
+            customSelectedText.color = c;
+            customSelectedText.gameObject.SetActive(false);
+        }
+    }
+
+    // ---------------------------------------------------------------
+    //  BUILT-IN CANVAS & PROCEDURAL ICON GENERATION
     // ---------------------------------------------------------------
     private void EnsureBuiltInUI()
     {
@@ -179,239 +496,252 @@ public class JolenInventory : MonoBehaviour
 
         Canvas canvas = builtInCanvas.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 20;
+        canvas.sortingOrder = 22;
 
         CanvasScaler scaler = builtInCanvas.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
 
-        GameObject panelObj = new GameObject("Hotbar", typeof(RectTransform));
-        panelObj.transform.SetParent(builtInCanvas.transform, false);
+        GameObject boxObj = new GameObject("InventoryBox", typeof(RectTransform), typeof(Image));
+        boxObj.transform.SetParent(builtInCanvas.transform, false);
 
-        builtInPanel = panelObj.GetComponent<RectTransform>();
-        builtInPanel.anchorMin = new Vector2(0.5f, 0f);
-        builtInPanel.anchorMax = new Vector2(0.5f, 0f);
-        builtInPanel.pivot = new Vector2(0.5f, 0f);
-        builtInPanel.anchoredPosition = new Vector2(0f, bottomMargin);
-        builtInPanel.sizeDelta = Vector2.zero;
+        builtInBoxRect = boxObj.GetComponent<RectTransform>();
+        builtInBoxRect.anchorMin = new Vector2(0.5f, 0f);
+        builtInBoxRect.anchorMax = new Vector2(0.5f, 0f);
+        builtInBoxRect.pivot = new Vector2(0.5f, 0f);
+        builtInBoxRect.anchoredPosition = boxAnchoredPosition;
+        builtInBoxRect.sizeDelta = new Vector2(180f, 88f);
 
-        // Optional background image behind the slots
-        GameObject bgObj = new GameObject("Background", typeof(RectTransform), typeof(Image));
-        bgObj.transform.SetParent(builtInPanel, false);
-        bgObj.transform.SetAsFirstSibling();
+        Image boxBg = boxObj.GetComponent<Image>();
+        boxBg.color = boxBackgroundColor;
+        boxBg.raycastTarget = false;
 
-        RectTransform bgRt = bgObj.GetComponent<RectTransform>();
-        bgRt.anchorMin = new Vector2(0.5f, 0f);
-        bgRt.anchorMax = new Vector2(0.5f, 0f);
-        bgRt.pivot = new Vector2(0.5f, 0f);
+        Outline boxBorder = boxObj.AddComponent<Outline>();
+        boxBorder.effectColor = boxBorderColor;
+        boxBorder.effectDistance = new Vector2(2.5f, -2.5f);
 
-        backgroundImage = bgObj.GetComponent<Image>();
-        backgroundImage.raycastTarget = false;
-        backgroundImage.gameObject.SetActive(false);
+        GameObject textObj = new GameObject("SelectedJolenText", typeof(RectTransform));
+        textObj.transform.SetParent(builtInCanvas.transform, false);
+
+        RectTransform textRt = textObj.GetComponent<RectTransform>();
+        textRt.anchorMin = new Vector2(0f, 0f);
+        textRt.anchorMax = new Vector2(0f, 0f);
+        textRt.pivot = new Vector2(0f, 0f);
+        textRt.anchoredPosition = selectionTextPosition;
+        textRt.sizeDelta = new Vector2(540f, 70f);
+
+        builtInSelectedText = textObj.AddComponent<TextMeshProUGUI>();
+        if (uiFont != null) builtInSelectedText.font = uiFont;
+        builtInSelectedText.fontSize = selectionTextFontSize;
+        builtInSelectedText.fontStyle = FontStyles.Bold;
+        builtInSelectedText.alignment = TextAlignmentOptions.BottomLeft;
+        builtInSelectedText.color = Color.white;
+        builtInSelectedText.outlineWidth = 0.28f;
+        builtInSelectedText.outlineColor = Color.black;
+        builtInSelectedText.raycastTarget = false;
+        textObj.SetActive(false);
 
         builtInCanvas.SetActive(uiVisible);
     }
 
-    private GameObject CreateBuiltInSlot(int index, int totalCount, JolenItem item)
+    private SlotView CreateBuiltInSlot()
     {
-        GameObject slot = new GameObject("Slot_" + index, typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
-        slot.transform.SetParent(builtInPanel, false);
+        GameObject slotObj = new GameObject("BuiltInJolenSlot", typeof(RectTransform), typeof(Image));
+        slotObj.transform.SetParent(builtInBoxRect, false);
 
-        RectTransform rt = slot.GetComponent<RectTransform>();
-        rt.anchorMin = new Vector2(0.5f, 0f);
-        rt.anchorMax = new Vector2(0.5f, 0f);
-        rt.pivot = new Vector2(0.5f, 0f);
+        RectTransform rt = slotObj.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0.5f, 0.5f);
+        rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = slotSize;
 
-        // Centered row
-        float step = slotSize.x + slotSpacing;
-        float x = (index - (totalCount - 1) * 0.5f) * step;
-        rt.anchoredPosition = new Vector2(x, 0f);
+        Image cardImg = slotObj.GetComponent<Image>();
+        cardImg.color = unselectedCardColor;
+        cardImg.raycastTarget = false;
 
-        Image frame = slot.GetComponent<Image>();
-        frame.raycastTarget = false;
-        if (slotSprite != null)
+        GameObject iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+        iconObj.transform.SetParent(slotObj.transform, false);
+
+        RectTransform iconRt = iconObj.GetComponent<RectTransform>();
+        iconRt.anchorMin = new Vector2(0.5f, 0.5f);
+        iconRt.anchorMax = new Vector2(0.5f, 0.5f);
+        iconRt.pivot = new Vector2(0.5f, 0.5f);
+        iconRt.anchoredPosition = new Vector2(0f, 4f);
+        iconRt.sizeDelta = new Vector2(slotSize.x * 0.68f, slotSize.y * 0.68f);
+
+        Image iconImg = iconObj.GetComponent<Image>();
+        iconImg.preserveAspect = true;
+        iconImg.raycastTarget = false;
+
+        GameObject labelObj = new GameObject("CodeLabel", typeof(RectTransform));
+        labelObj.transform.SetParent(slotObj.transform, false);
+
+        RectTransform labelRt = labelObj.GetComponent<RectTransform>();
+        labelRt.anchorMin = new Vector2(0f, 0f);
+        labelRt.anchorMax = new Vector2(1f, 0f);
+        labelRt.pivot = new Vector2(0.5f, 0f);
+        labelRt.anchoredPosition = new Vector2(0f, 2f);
+        labelRt.sizeDelta = new Vector2(0f, 22f);
+
+        TextMeshProUGUI tmp = labelObj.AddComponent<TextMeshProUGUI>();
+        if (uiFont != null) tmp.font = uiFont;
+        tmp.fontSize = 18f;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.color = Color.white;
+        tmp.outlineWidth = 0.3f;
+        tmp.outlineColor = Color.black;
+        tmp.raycastTarget = false;
+
+        return new SlotView
         {
-            frame.sprite = slotSprite;
-            frame.type = (slotSprite.border != Vector4.zero) ? Image.Type.Sliced : Image.Type.Simple;
-            frame.preserveAspect = false;
-        }
-
-        // Optional jolen picture drawn inside the frame
-        Sprite iconSprite = (item.weight == JolenWeightClass.Heavy && heavyJolenIconSprite != null)
-            ? heavyJolenIconSprite
-            : jolenIconSprite;
-
-        if (iconSprite != null)
-        {
-            GameObject iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
-            iconObj.transform.SetParent(slot.transform, false);
-
-            RectTransform iconRt = iconObj.GetComponent<RectTransform>();
-            iconRt.anchorMin = Vector2.zero;
-            iconRt.anchorMax = Vector2.one;
-            iconRt.pivot = new Vector2(0.5f, 0.5f);
-            iconRt.offsetMin = new Vector2(iconPadding, iconPadding);
-            iconRt.offsetMax = new Vector2(-iconPadding, -iconPadding);
-            iconRt.anchoredPosition += iconOffset;
-            iconRt.localScale = Vector3.one * iconScale;
-            iconRt.localEulerAngles = new Vector3(0f, 0f, iconRotation);
-
-            Image icon = iconObj.GetComponent<Image>();
-            icon.sprite = iconSprite;
-            icon.preserveAspect = iconPreserveAspect;
-            icon.raycastTarget = false;
-        }
-
-        if (showSlotLabel)
-        {
-            GameObject labelObj = new GameObject("Label", typeof(RectTransform));
-            labelObj.transform.SetParent(slot.transform, false);
-
-            RectTransform labelRt = labelObj.GetComponent<RectTransform>();
-            labelRt.anchorMin = Vector2.zero;
-            labelRt.anchorMax = Vector2.one;
-            labelRt.offsetMin = new Vector2(4f, 2f);
-            labelRt.offsetMax = new Vector2(-4f, -2f);
-
-            TextMeshProUGUI label = labelObj.AddComponent<TextMeshProUGUI>();
-            label.fontSize = labelFontSize;
-            label.fontStyle = FontStyles.Bold;
-            label.color = Color.white;
-            label.raycastTarget = false;
-
-            switch (labelPosition)
-            {
-                case SlotLabelPosition.Bottom: label.alignment = TextAlignmentOptions.Bottom; break;
-                case SlotLabelPosition.TopLeft: label.alignment = TextAlignmentOptions.TopLeft; break;
-                case SlotLabelPosition.TopRight: label.alignment = TextAlignmentOptions.TopRight; break;
-                default: label.alignment = TextAlignmentOptions.Center; break;
-            }
-        }
-
-        return slot;
+            root = slotObj,
+            rect = rt,
+            cardImage = cardImg,
+            iconImage = iconImg,
+            label = tmp
+        };
     }
 
-    private void RebuildUI()
+    private Sprite GetOrCreateStarSprite()
     {
-        foreach (GameObject slot in slotObjects)
+        if (starSprite != null) return starSprite;
+
+        int size = 128;
+        starTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        starTexture.filterMode = FilterMode.Bilinear;
+
+        Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
+        float outerCoinR = size * 0.44f;
+        float borderR = size * 0.48f;
+
+        Color clear = new Color(0f, 0f, 0f, 0f);
+        Color darkRim = new Color(0.28f, 0.20f, 0.05f, 1f);
+        Color goldBase = new Color(0.95f, 0.76f, 0.22f, 1f);
+        Color goldHighlight = new Color(1f, 0.93f, 0.55f, 1f);
+        Color starFill = new Color(0.76f, 0.56f, 0.10f, 1f);
+
+        for (int y = 0; y < size; y++)
         {
-            if (slot != null) Destroy(slot);
-        }
-        slotObjects.Clear();
-
-        bool custom = !useBuiltInUI && slotPrefab != null && slotContainer != null;
-
-        if (!custom) EnsureBuiltInUI();
-
-        for (int i = 0; i < items.Count; i++)
-        {
-            JolenItem item = items[i];
-
-            GameObject slotObj = custom
-                ? Instantiate(slotPrefab, slotContainer)
-                : CreateBuiltInSlot(i, items.Count, item);
-
-            slotObjects.Add(slotObj);
-
-            Image img = slotObj.GetComponent<Image>();
-            TextMeshProUGUI txt = slotObj.GetComponentInChildren<TextMeshProUGUI>();
-
-            Color jolenColor = JolenWeightSettings.DisplayColor(item.color, item.weight);
-
-            Transform iconTransform = slotObj.transform.Find("Icon");
-            if (!custom && iconTransform != null)
+            for (int x = 0; x < size; x++)
             {
-                // Frame keeps its own look, the jolen picture carries the jolen's color
-                Image icon = iconTransform.GetComponent<Image>();
-                if (icon != null) icon.color = tintIcon ? jolenColor : Color.white;
-                if (img != null) img.color = (slotSprite != null) ? Color.white : new Color(0f, 0f, 0f, 0.45f);
-            }
-            else if (img != null)
-            {
-                bool keepSpriteColors = !custom && slotSprite != null && !tintSlotSprite;
-                img.color = keepSpriteColors ? Color.white : jolenColor;
-            }
+                Vector2 p = new Vector2(x + 0.5f, y + 0.5f) - center;
+                float dist = p.magnitude;
 
-            if (txt != null)
-            {
-                string label = item.isStarter ? "S" : i.ToString();
-                txt.text = (item.weight == JolenWeightClass.Heavy) ? label + "H" : label;
-
-                // Keep the label readable: dark text on light slots, white text on dark slots
-                if (!custom)
+                if (dist > borderR)
                 {
-                    Color slotColor = (img != null) ? img.color : jolenColor;
-                    float brightness = 0.299f * slotColor.r + 0.587f * slotColor.g + 0.114f * slotColor.b;
-                    txt.color = (brightness > 0.65f) ? new Color(0.1f, 0.1f, 0.1f) : Color.white;
+                    starTexture.SetPixel(x, y, clear);
+                }
+                else if (dist > outerCoinR)
+                {
+                    starTexture.SetPixel(x, y, darkRim);
+                }
+                else
+                {
+                    float angle = Mathf.Atan2(p.y, p.x) - (Mathf.PI * 0.5f);
+                    float sector = Mathf.Repeat(angle, Mathf.PI * 0.4f) - (Mathf.PI * 0.2f);
+                    float starEdge = Mathf.Lerp(size * 0.34f, size * 0.14f, Mathf.Abs(sector) / (Mathf.PI * 0.2f));
+
+                    if (dist <= starEdge)
+                    {
+                        starTexture.SetPixel(x, y, starFill);
+                    }
+                    else
+                    {
+                        float grad = Mathf.Clamp01((p.y / outerCoinR) * 0.5f + 0.5f);
+                        starTexture.SetPixel(x, y, Color.Lerp(goldBase, goldHighlight, grad));
+                    }
                 }
             }
         }
 
-        UpdateBackground();
-        RefreshUI();
+        starTexture.Apply();
+        starSprite = Sprite.Create(starTexture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
+        return starSprite;
     }
 
-    private void UpdateBackground()
+    private Sprite GetOrCreateHeartSprite()
     {
-        if (backgroundImage == null) return;
+        if (heartSprite != null) return heartSprite;
 
-        bool show = !(!useBuiltInUI && slotPrefab != null && slotContainer != null) && panelBackgroundSprite != null;
-        backgroundImage.gameObject.SetActive(show);
+        int size = 128;
+        heartTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        heartTexture.filterMode = FilterMode.Bilinear;
 
-        if (!show)
+        Color clear = new Color(0f, 0f, 0f, 0f);
+        Color fill = new Color(0.62f, 0.46f, 0.42f, 1f);
+        Color rim = new Color(0.32f, 0.22f, 0.20f, 1f);
+
+        for (int y = 0; y < size; y++)
         {
-            builtInPanel.anchoredPosition = new Vector2(0f, bottomMargin);
-            return;
+            for (int x = 0; x < size; x++)
+            {
+                float nx = ((x + 0.5f) / size - 0.5f) * 2.5f;
+                float ny = ((y + 0.5f) / size - 0.45f) * 2.5f;
+
+                float a = nx * nx + ny * ny - 1f;
+                float val = a * a * a - nx * nx * ny * ny * ny;
+
+                if (val <= 0f)
+                {
+                    heartTexture.SetPixel(x, y, val > -0.18f ? rim : fill);
+                }
+                else
+                {
+                    heartTexture.SetPixel(x, y, clear);
+                }
+            }
         }
 
-        backgroundImage.sprite = panelBackgroundSprite;
-        backgroundImage.color = panelBackgroundColor;
-        backgroundImage.type = (panelBackgroundSprite.border != Vector4.zero) ? Image.Type.Sliced : Image.Type.Simple;
-
-        int count = Mathf.Max(1, items.Count);
-        float rowWidth = count * slotSize.x + (count - 1) * slotSpacing;
-        float extraForSelected = slotSize.x * (selectedScale - 1f);
-        float width = rowWidth + extraForSelected + panelPadding * 2f;
-        float height = slotSize.y * selectedScale + panelPadding * 2f;
-
-        RectTransform bgRt = backgroundImage.rectTransform;
-        bgRt.sizeDelta = new Vector2(width, height);
-        bgRt.anchoredPosition = new Vector2(0f, -panelPadding);
-
-        // Lift the row so the background (which extends below it) stays above the bottom margin
-        builtInPanel.anchoredPosition = new Vector2(0f, bottomMargin + panelPadding);
+        heartTexture.Apply();
+        heartSprite = Sprite.Create(heartTexture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
+        return heartSprite;
     }
 
-    private void RefreshUI()
+    private Sprite GetOrCreateMarbleSprite()
     {
-        for (int i = 0; i < slotObjects.Count; i++)
+        if (marbleSprite != null) return marbleSprite;
+
+        int size = 128;
+        marbleTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        marbleTexture.filterMode = FilterMode.Bilinear;
+
+        Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
+        float radius = size * 0.43f;
+        float borderR = size * 0.47f;
+        Vector2 gleamPos = new Vector2(size * 0.36f, size * 0.66f);
+
+        Color clear = new Color(0f, 0f, 0f, 0f);
+        Color rim = new Color(0.12f, 0.12f, 0.14f, 1f);
+
+        for (int y = 0; y < size; y++)
         {
-            if (slotObjects[i] == null) continue;
+            for (int x = 0; x < size; x++)
+            {
+                Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
+                float dist = Vector2.Distance(p, center);
 
-            bool selected = (i == equippedIndex);
-
-            CanvasGroup cg = slotObjects[i].GetComponent<CanvasGroup>();
-            if (cg == null) cg = slotObjects[i].AddComponent<CanvasGroup>();
-
-            cg.alpha = selected ? selectedAlpha : unselectedAlpha;
-            slotObjects[i].transform.localScale = Vector3.one * (selected ? selectedScale : 1f);
+                if (dist > borderR)
+                {
+                    marbleTexture.SetPixel(x, y, clear);
+                }
+                else if (dist > radius)
+                {
+                    marbleTexture.SetPixel(x, y, rim);
+                }
+                else
+                {
+                    float shade = Mathf.Lerp(1f, 0.62f, dist / radius);
+                    float gleam = Mathf.Clamp01(1f - (Vector2.Distance(p, gleamPos) / (size * 0.14f)));
+                    Color c = Color.Lerp(new Color(shade, shade, shade, 1f), Color.white, gleam * 0.75f);
+                    marbleTexture.SetPixel(x, y, c);
+                }
+            }
         }
 
-        if (selectedInfoText != null)
-        {
-            JolenItem item = Equipped;
-            if (item == null)
-            {
-                selectedInfoText.text = "";
-            }
-            else
-            {
-                string type = (item.weight == JolenWeightClass.Heavy) ? "Heavy" : "Normal";
-                string source = item.isStarter ? "starting jolen" : $"knocked-out jolen #{item.sourceIndex}";
-                selectedInfoText.text = $"Selected: {type} {source} ({equippedIndex + 1}/{items.Count})";
-            }
-        }
+        marbleTexture.Apply();
+        marbleSprite = Sprite.Create(marbleTexture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
+        return marbleSprite;
     }
 }

@@ -23,19 +23,66 @@ public class GameManager : MonoBehaviour
     public GameObject gameOverPanel;
     public GameObject gameClearPanel;
 
-    [Header("Level Select")]
-    [Tooltip("Naka-check = lalabas muna ang Level Select bago magsimula ang laro.")]
+    [Header("Mode Select / Level Select")]
+    [Tooltip("Lalabas muna ang Mode Select (Solo o 2P) bago magsimula ang laro. Iwanang blangko kung ayaw.")]
+    public ModeSelectUI modeSelect;
+    [Tooltip("Naka-check = lalabas muna ang Level Select pagkapili ng Solo.")]
     public bool showLevelSelectFirst = true;
     public LevelSelectUI levelSelect;   // I-drag dito ang Canvas na may LevelSelectUI
 
-    // BAGO: para isang beses lang mabilang ang panalo sa bawat level
+    [Header("Mga Level ng 2P (optional)")]
+    [Tooltip("Kapag may laman, ito ang gagamitin sa 2P sa halip na ang Levels ng Solo. Iwanang walang laman kung pareho lang ang level design.")]
+    public GameObject[] twoPlayerLevels;
+
+    [Header("Level ng Pamano (optional)")]
+    [Tooltip("Hiwalay na level para sa pamano. HUWAG ilagay sa Levels o 2P Levels. Kapag blangko, gagamitin ang Pamano Level Index ng TwoPlayerManager.")]
+    public GameObject pamanoLevel;
+
+    // Ang mga level na gagamitin ngayon: pang-2P kung may laman at nasa 2P, kung hindi ay pang-Solo
+    public GameObject[] ActiveLevels
+    {
+        get
+        {
+            bool use2P = TwoPlayerManager.Active && twoPlayerLevels != null && twoPlayerLevels.Length > 0;
+            return use2P ? twoPlayerLevels : levels;
+        }
+    }
+
+    // para isang beses lang mabilang ang panalo sa bawat level
     private bool levelCompleted = false;
 
     void Start()
     {
-        // BAGO: siguraduhing nakikita at malaya ang cursor, kahit galing sa ibang scene na nagtago nito
+        // Siguraduhing nakikita at malaya ang cursor, kahit galing sa ibang scene na nagtago nito
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+
+        if (levelCompletePanel != null) levelCompletePanel.SetActive(false);
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
+        if (gameClearPanel != null) gameClearPanel.SetActive(false);
+
+        if (modeSelect != null)
+        {
+            // Walang level na ilo-load hanggang may mapiling mode
+            HideAllLevels();
+            currentRetries = maxRetries;
+            UpdateAttemptUI();
+            modeSelect.Show();
+        }
+        else
+        {
+            BeginSolo();
+        }
+    }
+
+    // Simula ng Solo mode (ito ang dating Start)
+    public void BeginSolo()
+    {
+        if (playerThrowScript != null)
+        {
+            playerThrowScript.twoPlayerMode = false;
+            playerThrowScript.inputLocked = false;
+        }
 
         currentRetries = maxRetries;
         UpdateAttemptUI();
@@ -48,12 +95,7 @@ public class GameManager : MonoBehaviour
 
         if (showLevelSelectFirst && levelSelect != null)
         {
-            // Walang level na ilo-load hanggang may mapili sa Level Select
-            for (int i = 0; i < levels.Length; i++)
-            {
-                if (levels[i] != null) levels[i].SetActive(false);
-            }
-
+            HideAllLevels();
             levelSelect.OpenPanel();
         }
         else
@@ -62,22 +104,40 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    public void LoadLevel(int levelIndex)
+    void HideAllLevels()
     {
-        levelCompleted = false; // BAGO: bagong level o retry, hindi pa tapos
-        if (levelSelect != null) levelSelect.NotifyLevelLoaded();
-
         for (int i = 0; i < levels.Length; i++)
         {
             if (levels[i] != null) levels[i].SetActive(false);
         }
 
-        if (levelIndex < levels.Length && levels[levelIndex] != null)
+        if (twoPlayerLevels != null)
         {
-            levels[levelIndex].SetActive(true);
+            for (int i = 0; i < twoPlayerLevels.Length; i++)
+            {
+                if (twoPlayerLevels[i] != null) twoPlayerLevels[i].SetActive(false);
+            }
+        }
+
+        // Laging nakatago ang pamano level kapag ibang level ang nilo-load
+        if (pamanoLevel != null) pamanoLevel.SetActive(false);
+    }
+
+    public void LoadLevel(int levelIndex)
+    {
+        levelCompleted = false; // bagong level o retry, hindi pa tapos
+        if (levelSelect != null) levelSelect.NotifyLevelLoaded();
+
+        HideAllLevels();
+
+        GameObject[] set = ActiveLevels;
+
+        if (levelIndex >= 0 && levelIndex < set.Length && set[levelIndex] != null)
+        {
+            set[levelIndex].SetActive(true);
             lataNatumba = 0;
 
-            LataDetector[] mgaLata = levels[levelIndex].GetComponentsInChildren<LataDetector>();
+            LataDetector[] mgaLata = set[levelIndex].GetComponentsInChildren<LataDetector>();
             totalLataSaLevel = mgaLata.Length;
 
             foreach (LataDetector lata in mgaLata)
@@ -99,6 +159,40 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Ilo-load ang hiwalay na level ng pamano. Ibinabalik ang root nito.
+    public GameObject LoadPamanoLevel()
+    {
+        levelCompleted = false;
+        if (levelSelect != null) levelSelect.NotifyLevelLoaded();
+
+        HideAllLevels();
+
+        pamanoLevel.SetActive(true);
+        lataNatumba = 0;
+
+        LataDetector[] mgaLata = pamanoLevel.GetComponentsInChildren<LataDetector>();
+        totalLataSaLevel = mgaLata.Length;
+
+        foreach (LataDetector lata in mgaLata)
+        {
+            lata.ResetLata();
+        }
+
+        if (playerThrowScript != null)
+        {
+            playerThrowScript.ResetPlayerForNewLevel();
+        }
+
+        if (levelTextUI != null)
+        {
+            levelTextUI.text = "PAMANO";
+        }
+
+        UpdateAttemptUI();
+
+        return pamanoLevel;
+    }
+
 
     void UpdateAttemptUI()
     {
@@ -110,6 +204,13 @@ public class GameManager : MonoBehaviour
 
     public void LataTumumba()
     {
+        // 2P mode: ang TwoPlayerManager ang nagbibilang ng puntos
+        if (TwoPlayerManager.Active && TwoPlayerManager.Instance != null)
+        {
+            TwoPlayerManager.Instance.OnCanFell();
+            return;
+        }
+
         lataNatumba++;
 
         if (lataNatumba >= totalLataSaLevel)
@@ -120,11 +221,14 @@ public class GameManager : MonoBehaviour
 
     public void LevelComplete()
     {
-        // BAGO: isang beses lang kada panalo
+        // 2P mode: walang epekto sa progress ng Solo
+        if (TwoPlayerManager.Active) return;
+
+        // isang beses lang kada panalo
         if (levelCompleted) return;
         levelCompleted = true;
 
-        // BAGO: sabihin sa Quest system na nanalo (bago tumaas ang level index)
+        // sabihin sa Quest system na nanalo (bago tumaas ang level index)
         if (QuestManager.Instance != null && playerThrowScript != null)
         {
             QuestManager.Instance.OnLevelWon(currentLevelIndex, playerThrowScript.TsinelasUsed);
@@ -134,6 +238,9 @@ public class GameManager : MonoBehaviour
 
         if (currentLevelIndex == levels.Length - 1)
         {
+            // Natapos ang huling level sa Solo: bukas na ang 2P (naka-save)
+            ModeSelectUI.UnlockTwoPlayer();
+
             if (gameClearPanel != null) gameClearPanel.SetActive(true);
         }
         else
@@ -154,6 +261,8 @@ public class GameManager : MonoBehaviour
 
     public void CheckGameOver()
     {
+        if (TwoPlayerManager.Active) return;
+
         if (lataNatumba < totalLataSaLevel)
         {
             currentRetries--;
@@ -174,12 +283,10 @@ public class GameManager : MonoBehaviour
 
         if (currentRetries > 0)
         {
-
             LoadLevel(currentLevelIndex);
         }
         else
         {
-
             currentLevelIndex = 0;
             currentRetries = maxRetries;
             UpdateAttemptUI();

@@ -36153,7 +36153,6 @@ RectTransform:
   - {fileID: 1571424979}
   - {fileID: 1652082896}
   - {fileID: 1860282432}
-  - {fileID: 2022721076}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -53616,28 +53615,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eaf4e961b046974083efba38f83caab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  forceScale: 1
-  windPrefab: {fileID: 1224466400}
-  windPrefabFollowsCamera: 1
-  windPrefabAnchor: {fileID: 0}
-  windPrefabOffset: {x: 0, y: 2, z: 0}
-  prefabRotationOffset: 0
-  scaleParticlesWithStrength: 1
-  useBuiltInArrow: 1
-  arrowSprite: {fileID: 21300000, guid: f5ce2ac1c016e424a84224e3aa06415f, type: 3}
-  arrowSize: 110
-  arrowCorner: 2
-  screenMargin: {x: 40, y: 40}
+  useBuiltInUI: 1
+  windLabelFont: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
+  windLabelFontSize: 35
+  hudAnchoredPosition: {x: 0, y: -16}
+  arrowSize: {x: 100, y: 60}
+  showDarkBackdrop: 1
+  backdropColor: {r: 0.22249903, g: 0.24758075, b: 0.31446534, a: 0.68}
+  customArrowSprite: {fileID: 21300000, guid: f5ce2ac1c016e424a84224e3aa06415f, type: 3}
+  spriteAngleOffset: 0
+  calmColor: {r: 0.8, g: 0.8, b: 0.8, a: 0.45}
   lightWindColor: {r: 0.6, g: 1, b: 0.6, a: 1}
   strongWindColor: {r: 1, g: 0.35, b: 0.2, a: 1}
-  strongWindStrength: 5
-  scaleArrowWithStrength: 1
-  showLabel: 1
-  labelFontSize: 26
-  windHudRoot: {fileID: 1224466400}
-  windArrow: {fileID: 0}
-  windText: {fileID: 2059106553}
-  viewCamera: {fileID: 0}
+  strongWindReference: 3
+  swayAmplitude: 6
+  swaySpeed: 4
+  customArrowRect: {fileID: 0}
+  customWindLabel: {fileID: 0}
+  referenceCamera: {fileID: 0}
 --- !u!4 &392313611
 Transform:
   m_ObjectHideFlags: 0
@@ -55125,11 +55120,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   targetPrefab: {fileID: 5704904574923290412, guid: 668c29c53551ad74ba44684bb8af08bd, type: 3}
   levelDataList:
+  - {fileID: 11400000, guid: 06f6ef1e802e45b4a831467deb4ca188, type: 2}
   - {fileID: 11400000, guid: 63c6b7a5500c5e34ea4480f6feea3047, type: 2}
   - {fileID: 11400000, guid: 06a5a4ad1f750894fb2abbf43bfd41e5, type: 2}
   - {fileID: 11400000, guid: 0aceeea19fdd8c0498394d352c6f9503, type: 2}
   - {fileID: 11400000, guid: b08b723e71e5c5b408b53916619c2aae, type: 2}
-  - {fileID: 11400000, guid: 4a86020678229904f93755cd5957f7bf, type: 2}
   - {fileID: 11400000, guid: 4a86020678229904f93755cd5957f7bf, type: 2}
   sceneObstacleGroup: {fileID: 1855200778}
   targetOrderUI: {fileID: -760336737925991595, guid: 58bb05914cddeb843bbbec6ea4ecdeea, type: 3}
@@ -62458,14 +62453,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b354ea889c8d22842af6258a7b8dd596, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  tutorialCanvas: {fileID: 1058766248}
-  tutorialInstructionText: {fileID: 1463941890}
-  tutorialSteps:
-  - Press and hold the Space bar to charge your shooting power.
-  - Use A/D or Mouse to adjust your aim and curve.
-  - Release the Space bar to launch the jolen.
-  - Hold the Left Shift key to view the targets from above.
-  - Knock down the targets according to the sequence.
+  enableTutorialLevel: 1
+  allowSkipTutorial: 1
+  skipKey: 9
+  stepAdvanceDelay: 0.45
+  tutorialFont: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
+  cardAnchoredPosition: {x: 0, y: -24}
+  cardSize: {x: 720, y: 195}
+  cardBackgroundColor: {r: 0.93, g: 0.85, b: 0.72, a: 0.96}
+  cardBorderColor: {r: 0.16, g: 0.11, b: 0.07, a: 1}
+  titleTextColor: {r: 0.18, g: 0.11, b: 0.05, a: 1}
+  bodyTextColor: {r: 0.15, g: 0.12, b: 0.09, a: 1}
+  highlightColor: {r: 1, g: 0.82, b: 0.18, a: 1}
+  highlightFillColor: {r: 1, g: 0.82, b: 0.18, a: 0.15}
+  highlightPadding: {x: 24, y: 18}
+  pulseSpeed: 4.5
+  pulseScaleAmount: 0.07
+  shootHighlightUI: {fileID: 0}
+  aimHighlightUI: {fileID: 0}
+  curveHighlightUI: {fileID: 0}
+  releaseHighlightUI: {fileID: 0}
+  overviewHighlightUI: {fileID: 0}
+  inventoryHighlightUI: {fileID: 0}
+  objectiveHighlightUI: {fileID: 0}
+  playerJolenTransform: {fileID: 0}
+  arenaCenterTransform: {fileID: 0}
 --- !u!4 &461395558
 Transform:
   m_ObjectHideFlags: 0
@@ -76651,6 +76663,7 @@ GameObject:
   - component: {fileID: 559562314}
   - component: {fileID: 559562313}
   - component: {fileID: 559562312}
+  - component: {fileID: 559562316}
   m_Layer: 0
   m_Name: Ground
   m_TagString: Floor
@@ -76738,12 +76751,45 @@ Transform:
   m_GameObject: {fileID: 559562311}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -49.09997, y: -0.113, z: -68.87}
+  m_LocalPosition: {x: -49.09997, y: -0.14, z: -68.87}
   m_LocalScale: {x: 43.619907, y: 0.30513498, z: 57.635075}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &559562316
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 559562311}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3429da5b134e9834aaad1089acb4eb42, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  randomizeIfNoLevelData: 1
+  highFrictionChance: 0.5
+  randomizeOnInterval: 0
+  changeIntervalSeconds: 20
+  highFrictionColor: {r: 0.78, g: 0.42, b: 0.2, a: 1}
+  lowFrictionColor: {r: 0.3215686, g: 0.92156863, b: 0.39701265, a: 1}
+  colorTransitionSpeed: 6
+  highFrictionTag: HighFriction
+  lowFrictionTag: LowFriction
+  preserveFloorTagWithChildTrigger: 1
+  triggerHeight: 0.5
+  useBuiltInUI: 1
+  startHiddenUntilGameplay: 1
+  hideWhenMenuOrPaused: 1
+  frictionLabelFont: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
+  fontSize: 30
+  hudAnchoredPosition: {x: -24, y: -24}
+  badgeSize: {x: 420.7, y: 111.2}
+  showDarkBackdrop: 1
+  backdropColor: {r: 0.22352941, g: 0.24705882, b: 0.3137255, a: 0.72}
+  customFrictionText: {fileID: 0}
 --- !u!1 &560227742
 GameObject:
   m_ObjectHideFlags: 0
@@ -142384,7 +142430,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1058766249
 RectTransform:
   m_ObjectHideFlags: 0
@@ -163342,11 +163388,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1224277727}
   m_Mesh: {fileID: 3899358580405773747, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
---- !u!1 &1224466400 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 2006623364017883943, guid: ab30de08977fd534cb5788ea21d426c4, type: 3}
-  m_PrefabInstance: {fileID: 280733556}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1224545640
 GameObject:
   m_ObjectHideFlags: 0
@@ -171586,6 +171627,7 @@ MonoBehaviour:
   roundScoreSummaryText: {fileID: 0}
   clearTimeText: {fileID: 94762770}
   nextLevelButton: {fileID: 1873832611}
+  useTimeLimit: 0
   timePowerUpPrefab: {fileID: 948643815884645221, guid: a413a8f073db4eb49a388a329ea2b121, type: 3}
   powerUpHoverHeight: 1
   levelButtons:
@@ -175306,31 +175348,28 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   useBuiltInUI: 1
-  slotSize: {x: 70, y: 70}
+  uiFont: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
+  boxAnchoredPosition: {x: 0, y: 22}
+  slotSize: {x: 64, y: 64}
   slotSpacing: 12
-  bottomMargin: 30
-  showSlotLabel: 1
-  labelPosition: 1
-  labelFontSize: 28
-  panelBackgroundSprite: {fileID: 21300000, guid: 448b8c32436a6d845b299e7c329f7d1c, type: 3}
-  panelBackgroundColor: {r: 0.8470589, g: 0.7411765, b: 0.6156863, a: 1}
-  panelPadding: 16
-  slotSprite: {fileID: 0}
-  tintSlotSprite: 1
-  jolenIconSprite: {fileID: 21300000, guid: 8d73c212596d0f34caa2bf834c2e11b8, type: 3}
-  heavyJolenIconSprite: {fileID: 21300000, guid: 51192f76cc18af94c9b91a220800bcd9, type: 3}
-  tintIcon: 1
-  iconPadding: 8
-  iconScale: 1
-  iconOffset: {x: 0, y: 0}
-  iconRotation: 0
-  iconPreserveAspect: 1
-  slotContainer: {fileID: 2022721076}
-  slotPrefab: {fileID: 5704904574923290412, guid: 668c29c53551ad74ba44684bb8af08bd, type: 3}
-  selectedInfoText: {fileID: 1310703475}
-  selectedScale: 1.3
-  selectedAlpha: 1
-  unselectedAlpha: 0.55
+  boxPadding: {x: 16, y: 12}
+  boxBackgroundColor: {r: 0.84, g: 0.73, b: 0.57, a: 0.94}
+  boxBorderColor: {r: 0.12, g: 0.09, b: 0.06, a: 1}
+  selectedSlotScale: 1.12
+  unselectedSlotScale: 0.9
+  selectedCardColor: {r: 0.2, g: 0.16, b: 0.12, a: 0.34}
+  unselectedCardColor: {r: 0.2, g: 0.16, b: 0.12, a: 0.14}
+  starterLightSprite: {fileID: 0}
+  starterHeavySprite: {fileID: 0}
+  collectedLightSprite: {fileID: 0}
+  collectedHeavySprite: {fileID: 0}
+  selectionTextPosition: {x: 28, y: 28}
+  selectionTextFontSize: 24
+  textVisibleDuration: 1.8
+  textFadeDuration: 0.5
+  customSlotContainer: {fileID: 0}
+  customSlotPrefab: {fileID: 0}
+  customSelectedText: {fileID: 0}
 --- !u!1 &1303571192
 GameObject:
   m_ObjectHideFlags: 0
@@ -176473,7 +176512,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1310703475
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -176521,8 +176560,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 25
-  m_fontSizeBase: 25
+  m_fontSize: 30
+  m_fontSizeBase: 30
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -176557,7 +176596,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 0, y: -41.45468, z: 0, w: -66.74905}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -176587,8 +176626,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -771, y: -440}
-  m_SizeDelta: {x: 295.3145, y: 78.7742}
+  m_AnchoredPosition: {x: -737.57007, y: -440}
+  m_SizeDelta: {x: 338.1744, y: 78.7742}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1311387606
 GameObject:
@@ -181985,7 +182024,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1348055294
 RectTransform:
   m_ObjectHideFlags: 0
@@ -215508,7 +215547,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: ce06a021b4bc27d4cb88144116c44e02, type: 3}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -249823,6 +249862,7 @@ RectTransform:
   - {fileID: 1058766249}
   - {fileID: 2059106555}
   - {fileID: 1310703477}
+  - {fileID: 2022721076}
   m_Father: {fileID: 263567491}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -269247,17 +269287,17 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2022721075}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 263567491}
+  m_Father: {fileID: 1860282432}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 7.5, y: -443}
-  m_SizeDelta: {x: -1214.9995, y: -929.9998}
+  m_SizeDelta: {x: 605.0005, y: 50.000183}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2022721077
 MonoBehaviour:
