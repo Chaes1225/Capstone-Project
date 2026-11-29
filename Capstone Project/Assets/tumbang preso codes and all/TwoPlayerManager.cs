@@ -44,7 +44,7 @@ public class TwoPlayerManager : MonoBehaviour
     public GameObject[] hideIn2P;
 
     [Header("Itatago habang PAMANO (ibabalik pagdating ng Level 1)")]
-    [Tooltip("I-drag dito ang ScoreText, RoundText, TsinelasCountText, at Attempts text para PAMANO lang ang kita.")]
+    [Tooltip("I-drag dito ang RoundText at TsinelasCountText para PAMANO lang ang kita.")]
     public GameObject[] hideInPamano;
 
     [Header("Habang may Panel: panel lang ang makikita (i-drag dito ang mga Panel)")]
@@ -54,16 +54,16 @@ public class TwoPlayerManager : MonoBehaviour
     public Behaviour[] pauseWhilePanelOpen;
 
     [Header("HUD ng 2P")]
-    public GameObject hudRoot;             // Optional: parent ng mga HUD ng 2P
-    public TextMeshProUGUI scoreText;      // P1: 0 | P2: 0
-    public TextMeshProUGUI tsinelasCountText; // P1: 3/3 | P2: 3/3
-    public TextMeshProUGUI roundText;      // ROUND 1
+    public GameObject hudRoot;                // Optional: parent ng mga HUD ng 2P
+    public TextMeshProUGUI tsinelasCountText; // PLAYER 1: 3/3
+    public TextMeshProUGUI roundText;         // PLAYER 1: LEVEL 1
+    [HideInInspector] public TextMeshProUGUI scoreText; // Tinanggal na sa HUD (kusang itatago)
 
     [Header("Turn Banner (PASS THE CONTROLS)")]
     public GameObject turnBanner;
     public TextMeshProUGUI turnHeaderText;    // HIWALAY NA MALAKING TITLE (hal. PAMANO)
     public TextMeshProUGUI turnBannerText;    // SUBTITLE (hal. PLAYER 1'S TURN)
-    public Button turnContinueButton;      // Dapat may text na CONTINUE
+    public Button turnContinueButton;         // Dapat may text na CONTINUE
 
     [Header("Pamano Mechanics & Pass Controls (sa loob ng TurnBanner)")]
     [Tooltip("Bagong Text (TMP) para sa gagawin sa Pamano. Kusang itatago kapag hindi Pamano.")]
@@ -85,7 +85,14 @@ public class TwoPlayerManager : MonoBehaviour
     public bool writeHeaderText = true;
 
     [Header("Sukat ng Pamano & Line Glow")]
-    public TextMeshProUGUI measureLabel;   // Lalabas malapit sa linya
+    [Tooltip("Parent UI Image/Panel na may background image para sa sukat.")]
+    public GameObject measureBox;
+    [Tooltip("Text (TMP) para sa 'PLAYER 1' / 'PLAYER 2' (ibang font).")]
+    public TextMeshProUGUI measurePlayerText;
+    [Tooltip("Text (TMP) para sa resulta ng sukat hal. '6.86 m' (ibang font).")]
+    public TextMeshProUGUI measureDistanceText;
+    [Tooltip("Optional fallback kung iisang text pa rin ang gamit.")]
+    public TextMeshProUGUI measureLabel;
     public LineRenderer measureLine;       // Optional: kung blangko, gagawa ng kusa
     public bool enableMeasureLineGlow = true;
     public Color measureLineGlowColor = new Color(1f, 0.85f, 0.15f, 1f);
@@ -177,6 +184,7 @@ public class TwoPlayerManager : MonoBehaviour
         if (gameHubButton != null) gameHubButton.onClick.AddListener(OnGameHub);
 
         HidePanels();
+        if (scoreText != null) scoreText.gameObject.SetActive(false);
         if (hudRoot != null) hudRoot.SetActive(false);
     }
 
@@ -312,6 +320,7 @@ public class TwoPlayerManager : MonoBehaviour
             }
         }
 
+        if (scoreText != null) scoreText.gameObject.SetActive(false);
         if (hudRoot != null) hudRoot.SetActive(true);
 
         if (isPamanoActive && hideInPamano != null)
@@ -389,6 +398,7 @@ public class TwoPlayerManager : MonoBehaviour
         resultNote = "";
         left = new int[] { tsinelasPerPlayer, tsinelasPerPlayer };
         round = 1;
+        currentPlayer = 0;
 
         // Itago ang mga UI na pang-Solo (kunin ang totoong state kahit may nakabukas na panel)
         if (hiddenWasActive == null || hiddenWasActive.Length != hideIn2P.Length)
@@ -402,6 +412,7 @@ public class TwoPlayerManager : MonoBehaviour
             hiddenWasActive[i] = realState;
             hideIn2P[i].SetActive(false);
         }
+        if (scoreText != null) scoreText.gameObject.SetActive(false);
         if (hudRoot != null) hudRoot.SetActive(true);
 
         player.twoPlayerMode = true;
@@ -471,6 +482,7 @@ public class TwoPlayerManager : MonoBehaviour
         // PAUNAHAN: bawat player ay may sariling level. Unang makatapos hanggang sa huling level ang panalo.
         int goal = Mathf.Clamp(roundsToWin, 1, gameManager.ActiveLevels.Length);
         currentPlayer = firstPlayer;
+        UpdateHud();
         int winner = -1;
 
         while (winner < 0)
@@ -490,7 +502,7 @@ public class TwoPlayerManager : MonoBehaviour
 
     IEnumerator PamanoRoutine()
     {
-        // Itago ang Score, Level, at Attempts habang nagpa-Pamano
+        // Itago ang Level at Tsinelas count habang nagpa-Pamano
         SetPamanoHidden(true);
 
         while (true)
@@ -525,7 +537,7 @@ public class TwoPlayerManager : MonoBehaviour
             break;
         }
 
-        // Ibalik ang Score, Level, at Attempts bago magsimula ang Level 1
+        // Ibalik ang Level at Tsinelas count bago magsimula ang Level 1
         SetPamanoHidden(false);
     }
 
@@ -745,6 +757,66 @@ public class TwoPlayerManager : MonoBehaviour
         return meters.ToString("0.00") + " m";
     }
 
+    // =====================================================
+    //  FLOATING MEASURE BOX (BACKGROUND + 2 TEXT TMP)
+    // =====================================================
+
+    void ShowMeasureUI(int playerIndex, string distanceStr)
+    {
+        if (measurePlayerText != null)
+            measurePlayerText.text = "PLAYER " + (playerIndex + 1);
+
+        if (measureDistanceText != null)
+            measureDistanceText.text = distanceStr;
+
+        if (measureBox != null)
+        {
+            measureBox.SetActive(true);
+            measureBox.transform.SetAsLastSibling();
+        }
+        else
+        {
+            if (measurePlayerText != null) measurePlayerText.gameObject.SetActive(true);
+            if (measureDistanceText != null) measureDistanceText.gameObject.SetActive(true);
+
+            if (measureLabel != null && measureLabel != measurePlayerText && measureLabel != measureDistanceText)
+            {
+                measureLabel.text = "PLAYER " + (playerIndex + 1) + ": " + distanceStr;
+                measureLabel.gameObject.SetActive(true);
+            }
+        }
+    }
+
+    void UpdateMeasureUIPosition(Vector3 screenPos)
+    {
+        if (measureBox != null)
+        {
+            measureBox.transform.position = screenPos;
+        }
+        else if (measureLabel != null)
+        {
+            measureLabel.transform.position = screenPos;
+        }
+    }
+
+    void HideMeasureUI()
+    {
+        if (measureBox != null)
+        {
+            measureBox.SetActive(false);
+        }
+        else
+        {
+            if (measurePlayerText != null) measurePlayerText.gameObject.SetActive(false);
+            if (measureDistanceText != null) measureDistanceText.gameObject.SetActive(false);
+        }
+
+        if (measureLabel != null && measureLabel != measurePlayerText && measureLabel != measureDistanceText)
+        {
+            measureLabel.gameObject.SetActive(false);
+        }
+    }
+
     IEnumerator ShowMeasurement(int p, float meters, bool outOfCourt, Vector3 tsinelasPos)
     {
         Vector3 canPos = singleCan != null ? singleCan.transform.position : tsinelasPos + Vector3.forward;
@@ -752,11 +824,11 @@ public class TwoPlayerManager : MonoBehaviour
         // Itago ang player capsule habang naka-zoom out ang camera
         SetPlayerCapsuleHidden(true);
 
-        // Itago muna ang linya at distance text habang lumalapit ang camera sa tsinelas
+        // Itago muna ang linya at distance box habang lumalapit ang camera sa tsinelas
         if (measureLine == null) measureLine = CreateLine();
         SetupMeasureLineGlow();
         SetMeasureLineActive(false);
-        if (measureLabel != null) measureLabel.gameObject.SetActive(false);
+        HideMeasureUI();
 
         // Direksyon at gilid (side) para laging kita nang malinaw ang pagitan ng tsinelas at lata
         Vector3 mid = (tsinelasPos + canPos) * 0.5f;
@@ -858,29 +930,24 @@ public class TwoPlayerManager : MonoBehaviour
             activeCam.transform.rotation = zoomOutRot;
         }
 
-        // 4. PAGKATAPOS MAG-ZOOM OUT: SAKA LALABAS ANG DISTANCE UI
-        string text = "PLAYER " + (p + 1) + ": " + FormatDistance(meters, outOfCourt);
-        if (measureLabel != null)
-        {
-            measureLabel.text = text;
-            measureLabel.gameObject.SetActive(true);
-        }
+        // 4. PAGKATAPOS MAG-ZOOM OUT: SAKA LALABAS ANG BACKGROUND BOX + 2 TEXTS
+        ShowMeasureUI(p, FormatDistance(meters, outOfCourt));
 
         float t = 0f;
         while (t < measureSeconds)
         {
             t += Time.deltaTime;
 
-            if (measureLabel != null && activeCam != null)
+            if (activeCam != null)
             {
-                Vector3 screen = activeCam.WorldToScreenPoint(mid + Vector3.up * 0.6f);
-                measureLabel.transform.position = screen;
+                Vector3 screen = activeCam.WorldToScreenPoint(mid + Vector3.up * 0.75f);
+                UpdateMeasureUIPosition(screen);
             }
             yield return null;
         }
 
         // 5. IBALIK ANG CAMERA AT CAPSULE NG PLAYER
-        if (measureLabel != null) measureLabel.gameObject.SetActive(false);
+        HideMeasureUI();
         SetMeasureLineActive(false);
         SetPlayerCapsuleHidden(false);
 
@@ -1283,15 +1350,15 @@ public class TwoPlayerManager : MonoBehaviour
         int goal = Mathf.Clamp(roundsToWin, 1, gameManager.ActiveLevels.Length);
 
         if (scoreText != null)
-            scoreText.text = "P1: " + progress[0] + "/" + goal + " | P2: " + progress[1] + "/" + goal;
+            scoreText.gameObject.SetActive(false);
 
         if (tsinelasCountText != null)
-            tsinelasCountText.text = "P1: " + left[0] + "/" + tsinelasPerPlayer + " | P2: " + left[1] + "/" + tsinelasPerPlayer;
+            tsinelasCountText.text = "PLAYER " + (currentPlayer + 1) + ": " + left[currentPlayer] + "/" + tsinelasPerPlayer;
 
         if (roundText != null)
         {
             int shownLevel = Mathf.Min(progress[currentPlayer], goal - 1) + 1;
-            roundText.text = "PLAYER " + (currentPlayer + 1) + " \u2014 LEVEL " + shownLevel;
+            roundText.text = "PLAYER " + (currentPlayer + 1) + ": LEVEL " + shownLevel;
         }
     }
 
@@ -1301,7 +1368,7 @@ public class TwoPlayerManager : MonoBehaviour
         if (turnBanner != null) turnBanner.SetActive(false);
         if (pamanoResultPanel != null) pamanoResultPanel.SetActive(false);
         if (winPanel != null) winPanel.SetActive(false);
-        if (measureLabel != null) measureLabel.gameObject.SetActive(false);
+        HideMeasureUI();
         SetMeasureLineActive(false);
     }
 
