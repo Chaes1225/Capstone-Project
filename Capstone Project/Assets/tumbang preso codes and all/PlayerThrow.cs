@@ -239,6 +239,9 @@ public class PlayerThrow : MonoBehaviour
         Vector3 throwDirection = transform.forward * Mathf.Cos(angleRad) + transform.up * Mathf.Sin(angleRad);
         tsinelasRb.AddForce(throwDirection.normalized * currentPower * speedMultiplier, ForceMode.Impulse);
 
+        if (GameAudioManager.Instance != null)
+            GameAudioManager.Instance.PlayThrow();
+
         if (QuestManager.Instance != null) QuestManager.Instance.NotifyThrow();
 
         StartCoroutine(ResetTsinelasTimer());

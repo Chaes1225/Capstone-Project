@@ -76,7 +76,6 @@ public class InteractiveTutorial : MonoBehaviour
                 tutorialPanel = this.gameObject;
         }
 
-        // Siguraduhing may CanvasGroup para maitago ang visuals nang hindi pinapatay ang Update()
         if (tutorialPanel != null && tutorialPanelCanvasGroup == null)
         {
             tutorialPanelCanvasGroup = tutorialPanel.GetComponent<CanvasGroup>();
@@ -101,8 +100,6 @@ public class InteractiveTutorial : MonoBehaviour
         HideAllStepObjects();
         ResetKeyFlags();
 
-        // Itago muna via CanvasGroup (alpha = 0) habang nakabukas pa ang ModeSelect / LevelSelect / 2P Banner
-        // IMPORTANTE: Huwag mag-SetActive(false) dito para hindi mamatay ang Update() ng script na ito!
         if (ModeSelectUI.IsOpen || LevelSelectUI.IsOpen || IsTwoPlayerBannerOpen())
         {
             SetPanelVisualsVisible(false);
@@ -172,7 +169,6 @@ public class InteractiveTutorial : MonoBehaviour
 
     void Update()
     {
-        // Kung lumipat ng mode (hal. nag-Multiplayer tapos bumalik sa Solo), i-reset para gumana sa pareho
         if (hasStartedTutorial && TwoPlayerManager.Active != startedInTwoPlayer)
         {
             hasStartedTutorial = false;
@@ -184,7 +180,6 @@ public class InteractiveTutorial : MonoBehaviour
             HideAllStepObjects();
         }
 
-        // Kung tapos na talaga ang tutorial, saka lang pwedeng patayin ang panel
         if (tutorialComplete)
         {
             ResetBreathingDefaults();
@@ -197,12 +192,6 @@ public class InteractiveTutorial : MonoBehaviour
         bool allowedInCurrentMode = TwoPlayerManager.Active
             ? playInTwoPlayerMode
             : (gameManager != null && gameManager.currentLevelIndex == 0);
-
-        // ==========================================
-        // HABANG NASA MENU / IBANG LEVEL / 2P BANNER:
-        // Itago lang ang visuals (alpha = 0), HUWAG SetActive(false)
-        // para tuloy-tuloy pa rin ang Update()!
-        // ==========================================
 
         if (gameManager == null ||
             !allowedInCurrentMode ||
@@ -219,19 +208,11 @@ public class InteractiveTutorial : MonoBehaviour
             return;
         }
 
-        // ==========================================
-        // COUNTDOWN O GREEN FLASH TRANSITION
-        // ==========================================
-
         if (isCountingDown || isTransitioningStep)
         {
             LockAllControls();
             return;
         }
-
-        // ==========================================
-        // STEP 4 - HANDOFF SA SOLO IN-GAME TUTORIAL
-        // ==========================================
 
         if (currentStep == 4)
         {
@@ -249,10 +230,6 @@ public class InteractiveTutorial : MonoBehaviour
 
             return;
         }
-
-        // ==========================================
-        // IPAKITA ANG TUTORIAL PANEL AT CURRENT STEP
-        // ==========================================
 
         hasStartedTutorial = true;
         startedInTwoPlayer = TwoPlayerManager.Active;
@@ -276,10 +253,6 @@ public class InteractiveTutorial : MonoBehaviour
 
         UpdateBreathingEffect();
         LockAllControls();
-
-        // ==========================================
-        // TUTORIAL STEPS (1 PRESS LANG + GREEN FLASH)
-        // ==========================================
 
         switch (currentStep)
         {
@@ -355,10 +328,6 @@ public class InteractiveTutorial : MonoBehaviour
         }
     }
 
-    // ==========================================
-    // GREEN FLASH ROUTINE PAGKATAPOS NG STEP
-    // ==========================================
-
     IEnumerator CompleteStepWithGreenFlash(bool startCountdownAfter)
     {
         isTransitioningStep = true;
@@ -394,7 +363,6 @@ public class InteractiveTutorial : MonoBehaviour
         ResetPanelVisualAppearance();
         isTransitioningStep = false;
 
-        // Sa 2-Player mode: tapos na ang controls tutorial pagkatapos ng Enter -> diretso laro na sa Pamano
         if (currentStep == 3 && TwoPlayerManager.Active)
         {
             HideAllStepObjects();
@@ -424,10 +392,6 @@ public class InteractiveTutorial : MonoBehaviour
             NextStep();
         }
     }
-
-    // ==========================================
-    // BREATHING EFFECT NG MGA KEY ICONS
-    // ==========================================
 
     void CacheBreathingDefaults()
     {
@@ -495,10 +459,6 @@ public class InteractiveTutorial : MonoBehaviour
         }
     }
 
-    // ==========================================
-    // FALLBACK COUNTDOWN ROUTINE
-    // ==========================================
-
     IEnumerator StartCountdownRoutine()
     {
         isCountingDown = true;
@@ -506,6 +466,9 @@ public class InteractiveTutorial : MonoBehaviour
         ResetPanelVisualAppearance();
         HideAllStepObjects();
         SetPanelVisualsVisible(false);
+
+        if (GameAudioManager.Instance != null)
+            GameAudioManager.Instance.PlayCountdown();
 
         if (countdownText != null)
         {
@@ -537,10 +500,6 @@ public class InteractiveTutorial : MonoBehaviour
         SetPanelVisualsVisible(true);
         UnlockAllControls();
     }
-
-    // ==========================================
-    // HELPERS
-    // ==========================================
 
     void SetPanelVisualsVisible(bool visible)
     {
@@ -606,10 +565,6 @@ public class InteractiveTutorial : MonoBehaviour
             }
         }
     }
-
-    // ==========================================
-    // LOCK / UNLOCK CONTROLS
-    // ==========================================
 
     void LockAllControls()
     {

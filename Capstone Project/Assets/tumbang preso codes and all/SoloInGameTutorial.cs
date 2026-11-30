@@ -470,6 +470,9 @@ public class SoloInGameTutorial : MonoBehaviour
         visibleColor.a = 1f;
         countdownText.color = visibleColor;
 
+        if (GameAudioManager.Instance != null)
+            GameAudioManager.Instance.PlayCountdown();
+
         string[] steps = { "3", "2", "1", "GO!" };
         foreach (string s in steps)
         {
