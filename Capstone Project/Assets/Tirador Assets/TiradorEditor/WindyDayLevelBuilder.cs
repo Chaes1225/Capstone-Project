@@ -16,7 +16,7 @@ using UnityEngine.SceneManagement;
 ///   - your existing WindArea (the object with the WindZoneTirador script) is MOVED into the new layout, resized to cover the range and set up:
 ///       Zone 1: steady wind, no gusts          the player learns to read the arrow and the drift number
 ///       Zone 2: gusts start                    the wind blows harder for a moment
-///       Zone 3: the wind also turns around     right, then left, every few seconds ("Wind turning!" warning)
+///       Zone 3: the wind also turns around     right, then left, every few seconds ("Wind turning!" warning), and the targets MOVE (rail targets)
 ///     If the scene has no WindArea, a new one is made.
 ///   - the Level 4 entry of the Game Manager: a TIMER (the pressure), 9 targets (3 per zone), the 5 m shot-distance rule,
 ///     the predict questions, explain lines, briefings (all under 15 words), the Physics Report lines and the teaser.
@@ -49,13 +49,13 @@ public static class WindyDayLevelBuilder
         new EnergyLevelBuilder.Pt("Z2_Center",  20f,  0.4f, 0f),
     };
 
-    // Zone 3: about 19 to 21 m. Gusts and the wind changes direction.
+    // Zone 3: about 19 to 21 m. Gusts, the wind changes direction, and the targets MOVE (they slide sideways on a rail).
+    // Three points for three targets, spaced so the sliding paths never cross.
     private static readonly EnergyLevelBuilder.Pt[] Zone3 =
     {
-        new EnergyLevelBuilder.Pt("Z3_NearLeft",  23f,  5f,   0f),
-        new EnergyLevelBuilder.Pt("Z3_NearRight", 23f, -5f,   0f),
-        new EnergyLevelBuilder.Pt("Z3_Mid",       24f, -1f,   0f),
-        new EnergyLevelBuilder.Pt("Z3_Far",       25f,  0.4f, 0f),
+        new EnergyLevelBuilder.Pt("Z3_Left",   23f,  5.5f, 0f),
+        new EnergyLevelBuilder.Pt("Z3_Center", 25f,  0.4f, 0f),
+        new EnergyLevelBuilder.Pt("Z3_Right",  23f, -5.5f, 0f),
     };
 
     // ---------------------------------------------------------------- settings (the pressure and the wind)
@@ -63,7 +63,7 @@ public static class WindyDayLevelBuilder
     private const string ToughLevelName = "Level_3(Tough_Targets)";
     private const string NewLayoutName = "Level_4_Windy_Layout";
     private const int TargetsPerZone = 3;                      // the level is won after 3 x 3 = 9 targets
-    private const float TimeLimitSeconds = 150f;               // the pressure. Change it in Game Manager > Levels > Time Limit In Seconds
+    private const float TimeLimitSeconds = 180f;               // the pressure. Change it in Game Manager > Levels > Time Limit In Seconds
 
     private const float WindStrength = 3f;                     // m/s^2 for a rock of the reference mass (the Wind Area's Wind Strength)
     private const float GustMultiplier = 1.8f;
@@ -141,6 +141,18 @@ public static class WindyDayLevelBuilder
         for (int i = 0; i < 3; i++)
             points[i] = EnergyLevelBuilder.BuildPoints(data[i], EnergyLevelBuilder.GeneratedPrefix + "Zone" + (i + 1), zones[i], origin, report, spot);
 
+        // The rail target prefab (Zone 3). Its track length is copied to the spawn points so the editor preview and the signs match.
+        GameObject railPrefab = EnergyLevelBuilder.FindPrefab("movingTargetRail", "TIRADOR TARGET PREFAB");
+        if (railPrefab == null)
+            Debug.LogWarning("[WindyDayLevelBuilder] The 'movingTargetRail' prefab was not found, so Zone 3 uses plain targets. Set the Zone 3 spawn rule's target prefab by hand.");
+        float railTravel = 4f;
+        MovingTargetRail railScript = railPrefab != null ? railPrefab.GetComponent<MovingTargetRail>() : null;
+        if (railScript != null)
+        {
+            SerializedProperty md = new SerializedObject(railScript).FindProperty("moveDistance");
+            if (md != null) railTravel = md.floatValue;
+        }
+
         for (int i = 0; i < 3; i++)
         {
             for (int j = 0; j < points[i].Count; j++)
@@ -148,6 +160,17 @@ public static class WindyDayLevelBuilder
                 TargetSpawnPointGizmo gizmo = points[i][j].GetComponent<TargetSpawnPointGizmo>();
                 if (gizmo == null) continue;
                 gizmo.MeasureFromPlayer = true;
+
+                if (i == 2 && railPrefab != null)
+                {
+                    // Rail target: it slides along the point's own left-right. Turned 90 degrees it slides sideways across the player's view.
+                    gizmo.PointKind = TargetSpawnPointGizmo.Kind.Rail;
+                    points[i][j].rotation = Quaternion.Euler(0f, 90f, 0f);
+                    SerializedObject gso = new SerializedObject(gizmo);
+                    SerializedProperty rt = gso.FindProperty("railTravel");
+                    if (rt != null) rt.floatValue = railTravel;
+                    gso.ApplyModifiedPropertiesWithoutUndo();
+                }
                 EditorUtility.SetDirty(gizmo);
             }
         }
@@ -172,7 +195,7 @@ public static class WindyDayLevelBuilder
         EnergyLevelBuilder.FindRocks(gm, out light, out medium, out heavy);
 
         // 6. Game Manager entry
-        int levelIndex = ConfigureGameManager(gm, layout, zones, points, spot, targetPrefab, light, heavy);
+        int levelIndex = ConfigureGameManager(gm, layout, zones, points, spot, targetPrefab, railPrefab, light, heavy);
         if (levelIndex < 0)
         {
             EditorUtility.DisplayDialog("Windy Day",
@@ -287,7 +310,7 @@ public static class WindyDayLevelBuilder
 
     // ---------------------------------------------------------------- game manager
     private static int ConfigureGameManager(GameManagerTirador gm, Transform layout, Transform[] zones, List<Transform>[] points,
-        Transform spot, GameObject targetPrefab, GameObject light, GameObject heavy)
+        Transform spot, GameObject targetPrefab, GameObject railPrefab, GameObject light, GameObject heavy)
     {
         SerializedObject so = new SerializedObject(gm);
         SerializedProperty levels = so.FindProperty("levels");
@@ -360,7 +383,7 @@ public static class WindyDayLevelBuilder
         EnergyLevelBuilder.SetString(level, "missionText", "Hit every target before time runs out.\nRead the wind arrow before each shot.");
 
         // Spawn rules: one plain target type per zone (a prefab you swapped by hand is kept)
-        string[] labels = { "Zone 1 - steady wind", "Zone 2 - gusts", "Zone 3 - changing wind" };
+        string[] labels = { "Zone 1 - steady wind", "Zone 2 - gusts", "Zone 3 - moving targets, changing wind" };
         SerializedProperty rules = level.FindPropertyRelative("spawnRules");
         Dictionary<string, Object> kept = new Dictionary<string, Object>();
         for (int i = 0; i < rules.arraySize; i++)
@@ -379,7 +402,7 @@ public static class WindyDayLevelBuilder
             el.FindPropertyRelative("label").stringValue = labels[i];
             Object keptPrefab;
             el.FindPropertyRelative("targetPrefab").objectReferenceValue =
-                kept.TryGetValue(labels[i], out keptPrefab) ? keptPrefab : targetPrefab;
+                kept.TryGetValue(labels[i], out keptPrefab) ? keptPrefab : ((i == 2 && railPrefab != null) ? railPrefab : targetPrefab);
             el.FindPropertyRelative("weight").intValue = 1;
             el.FindPropertyRelative("onlyInZone").intValue = i;
             List<Transform> pts = points[i];
@@ -396,7 +419,7 @@ public static class WindyDayLevelBuilder
             { "GUSTS",
               "Gusts blow harder for a moment. Aim into the wind." },
             { "CHANGING WIND",
-              "The wind turns around. Check the arrow before every shot." },
+              "Targets slide and the wind turns. Lead your shot, check the arrow." },
         };
         SerializedProperty ann = level.FindPropertyRelative("zoneAnnouncements");
         ann.arraySize = 3;
@@ -442,14 +465,14 @@ public static class WindyDayLevelBuilder
             z2.FindPropertyRelative("lockedPullPercent").floatValue = 0f;
             z2.FindPropertyRelative("clearRocksOnEnter").boolValue = false;
             EnergyLevelBuilder.SetArrayObjects(z2, "rockPrefabs", new List<Object>());
-            EnergyLevelBuilder.SetString(z2, "predictQuestion", "The wind pushes right. Where do you aim?");
+            EnergyLevelBuilder.SetString(z2, "predictQuestion", "If the wind arrow points right, where do you aim?");
             EnergyLevelBuilder.SetStringArray(z2, "predictChoices", new[] { "Left of the target", "Right of the target", "At the target" });
             EnergyLevelBuilder.SetInt(z2, "correctChoice", 0);
-            EnergyLevelBuilder.SetString(z2, "explainLine", "Aim into the wind. It pushes the rock back to the target.");
+            EnergyLevelBuilder.SetString(z2, "explainLine", "Aim into the wind. It pushes the rock back onto the target.");
             EnergyLevelBuilder.SetInt(z2, "explainAfterShots", 2);
 
             SerializedProperty z3 = setups.GetArrayElementAtIndex(2);
-            z3.FindPropertyRelative("label").stringValue = "Zone 3 - changing wind";
+            z3.FindPropertyRelative("label").stringValue = "Zone 3 - moving targets, changing wind";
             z3.FindPropertyRelative("lockedPullPercent").floatValue = 0f;
             z3.FindPropertyRelative("clearRocksOnEnter").boolValue = false;
             EnergyLevelBuilder.SetArrayObjects(z3, "rockPrefabs", new List<Object>());

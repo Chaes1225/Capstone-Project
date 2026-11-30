@@ -53,12 +53,21 @@ public class WindIndicatorHUD : MonoBehaviour
     [Tooltip("Width of the auto-built panel when the rock lines are shown.")]
     [SerializeField] private float rockPushPanelWidth = 300f;
 
+    [Header("Miss Hint")]
+    [Tooltip("After a rock lands without hitting, a short line under the panel says how the wind changed the shot and what to do. The wind area decides when (Miss Hints).")]
+    [SerializeField] private bool showMissHint = true;
+    [SerializeField] private float missHintSeconds = 4f;
+    [SerializeField] private float missHintFontSize = 22f;
+    [SerializeField] private float missHintWidth = 460f;
+
     [Header("Visibility")]
     [Tooltip("Hide the indicator while the game is paused or a menu is open (Time.timeScale = 0).")]
     [SerializeField] private bool hideWhenPaused = true;
     [Tooltip("ON: only show while the camera is inside a wind zone's box. OFF: show whenever any wind zone is active.")]
     [SerializeField] private bool onlyWhenInsideZone = false;
 
+    private TextMeshProUGUI hintLabel;
+    private float hintUntil;
     private Camera cam;
     private PlayerShoot shooter;
     private Graphic arrowGraphic;
@@ -80,8 +89,56 @@ public class WindIndicatorHUD : MonoBehaviour
         visible = false;
     }
 
+    private void OnEnable()
+    {
+        WindZoneTirador.MissHint += OnMissHint;
+    }
+
+    private void OnDisable()
+    {
+        WindZoneTirador.MissHint -= OnMissHint;
+        if (hintLabel != null) hintLabel.gameObject.SetActive(false);
+    }
+
+    private void OnMissHint(string message)
+    {
+        if (!showMissHint) return;
+        if (hintLabel == null) BuildHintLabel();
+        if (hintLabel == null) return;
+        hintLabel.text = message;
+        hintLabel.gameObject.SetActive(true);
+        hintUntil = Time.unscaledTime + missHintSeconds;
+    }
+
+    private void BuildHintLabel()
+    {
+        Transform parent = visualRoot != null ? visualRoot.transform : (windLabel != null ? windLabel.transform.parent : null);
+        if (parent == null) return;
+
+        GameObject go = new GameObject("MissHint", typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        RectTransform rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.anchoredPosition = new Vector2(0f, -8f);
+        rt.sizeDelta = new Vector2(missHintWidth, 64f);
+
+        hintLabel = go.AddComponent<TextMeshProUGUI>();
+        hintLabel.alignment = TextAlignmentOptions.Top;
+        hintLabel.fontSize = missHintFontSize;
+        hintLabel.enableWordWrapping = true;
+        hintLabel.raycastTarget = false;
+        hintLabel.color = gustColor;
+        TMP_FontAsset f = labelFont != null ? labelFont : (windLabel != null ? windLabel.font : null);
+        if (f != null) hintLabel.font = f;
+        go.SetActive(false);
+    }
+
     private void Update()
     {
+        if (hintLabel != null && hintLabel.gameObject.activeSelf && Time.unscaledTime > hintUntil)
+            hintLabel.gameObject.SetActive(false);
+
         WindZoneTirador zone = PickZone();
         bool show = zone != null && (!hideWhenPaused || Time.timeScale > 0f);
 

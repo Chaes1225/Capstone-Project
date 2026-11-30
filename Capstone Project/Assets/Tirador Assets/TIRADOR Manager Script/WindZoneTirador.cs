@@ -38,6 +38,18 @@ public class WindZoneTirador : MonoBehaviour
     [Tooltip("Seconds the arrow and the wind take to swing around.")]
     [SerializeField] private float directionTurnSeconds = 1f;
 
+    [Header("Miss Hints (shown after a rock lands without hitting)")]
+    [Tooltip("After a rock lands, the wind HUD says in one short line how the wind changed the shot, and what to do next time.")]
+    [SerializeField] private bool showMissHints = true;
+    [Tooltip("A rock counts as 'landed' when it slows down below this speed (m/s).")]
+    [SerializeField] private float landedSpeed = 3f;
+    [Tooltip("No hint if the wind pushed that rock less than this (m/s^2), or if the rock flew less than 'Min Flight For Hint'.")]
+    [SerializeField] private float minWindForHint = 0.5f;
+    [SerializeField] private float minFlightForHint = 4f;
+
+    /// <summary>Raised with a short sentence when a rock lands after being pushed by the wind. The wind HUD shows it.</summary>
+    public static event System.Action<string> MissHint;
+
     [Header("What The Wind Affects")]
     [Tooltip("ON: only fired projectiles (objects with a Bullet script) are pushed. " +
              "OFF: any other loose Rigidbody is pushed too. Ammo pickups and the player are NEVER pushed.")]
@@ -52,6 +64,14 @@ public class WindZoneTirador : MonoBehaviour
     [Header("Visual Indicator (Optional)")]
     public ParticleSystem windParticles;
 
+    [Header("Wind Visuals In The World (your VFX)")]
+    [Tooltip("Drag your wind VFX objects here (wind trails, leaves, a flag). Each one is turned by this script to blow the SAME way as the real wind, and it swings around when the wind turns. Place them wherever you like in the map; do not rotate them by hand.")]
+    [SerializeField] private Transform[] windVisuals = new Transform[0];
+    [Tooltip("If your VFX blows along its own forward (blue arrow), leave 0. If it blows along its right (red arrow) use -90, along its left use 90, backwards use 180.")]
+    [SerializeField] private float visualYawOffset = 0f;
+    [Tooltip("How fast the visuals swing around when the wind turns (degrees per second).")]
+    [SerializeField] private float visualTurnSpeed = 180f;
+
     private bool isGusting = false;
     private float gustTimer = 0f;
     private float shiftTimer = 0f;
@@ -65,6 +85,9 @@ public class WindZoneTirador : MonoBehaviour
         public float lastSeen;
         public float lastForceStep = -1f;
         public bool eligible;
+        public Vector3 shotDir;      // flat direction of the shot when it entered the zone
+        public Vector3 startPos;
+        public bool reported;
     }
 
     private readonly Dictionary<Rigidbody, Tracked> tracked = new Dictionary<Rigidbody, Tracked>();
@@ -136,6 +159,7 @@ public class WindZoneTirador : MonoBehaviour
     private static void ResetStatics()
     {
         ActiveZones.Clear();
+        MissHint = null;
     }
 
     private void Awake()
@@ -165,8 +189,75 @@ public class WindZoneTirador : MonoBehaviour
     private void Update()
     {
         HandleDirectionCycle();
+        TurnVisuals();
         HandleGustCycle();
+        CheckLandings();
         PruneTracked();
+    }
+
+    // Points every wind visual the way the wind blows (flat on the ground), so the world shows the real direction
+    private void TurnVisuals()
+    {
+        if (windVisuals == null || windVisuals.Length == 0) return;
+
+        Vector3 dir = WindDirectionNormalized;
+        dir.y = 0f;
+        if (dir.sqrMagnitude < 0.0001f) return;
+
+        Quaternion target = Quaternion.LookRotation(dir.normalized, Vector3.up) * Quaternion.Euler(0f, visualYawOffset, 0f);
+        for (int i = 0; i < windVisuals.Length; i++)
+        {
+            Transform v = windVisuals[i];
+            if (v == null) continue;
+            v.rotation = Quaternion.RotateTowards(v.rotation, target, visualTurnSpeed * Time.deltaTime);
+        }
+    }
+
+    // A rock that slows down to a stop inside the zone has missed (a rock that hits a target is destroyed). Say how the wind changed the shot.
+    private void CheckLandings()
+    {
+        if (!showMissHints || MissHint == null) return;
+
+        foreach (KeyValuePair<Rigidbody, Tracked> pair in tracked)
+        {
+            Rigidbody rb = pair.Key;
+            Tracked t = pair.Value;
+            if (rb == null || t == null || !t.eligible || t.reported) continue;
+            if (Time.time - t.firstSeen < 0.6f) continue;
+            if (rb.velocity.sqrMagnitude > landedSpeed * landedSpeed) continue;
+
+            t.reported = true;
+            ReportMiss(rb, t);
+        }
+    }
+
+    private void ReportMiss(Rigidbody rb, Tracked t)
+    {
+        Vector3 wind = WindDirectionNormalized;
+        wind.y = 0f;
+        if (wind.sqrMagnitude < 0.0001f) return;
+        wind.Normalize();
+
+        if (AccelerationFor(rb.mass) < minWindForHint) return;
+
+        Vector3 moved = rb.position - t.startPos;
+        moved.y = 0f;
+        if (moved.magnitude < minFlightForHint || t.shotDir.sqrMagnitude < 0.0001f) return;
+
+        // Wind seen from the shot: sideways part (right of the shot) and the part along the shot
+        Vector3 right = Vector3.Cross(Vector3.up, t.shotDir);
+        float side = Vector3.Dot(wind, right);
+        float along = Vector3.Dot(wind, t.shotDir);
+
+        string msg;
+        if (Mathf.Abs(side) >= Mathf.Abs(along))
+            msg = "Wind pushed your rock " + (side > 0f ? "RIGHT" : "LEFT") + ". Aim more " + (side > 0f ? "LEFT" : "RIGHT") + ".";
+        else if (along > 0f)
+            msg = "Wind was behind you and carried the rock farther. Use less pull.";
+        else
+            msg = "Wind was against you and slowed the rock. Pull more.";
+
+        MissHint?.Invoke(msg);
     }
 
     private float AngleAt(int index)
@@ -271,7 +362,8 @@ public class WindZoneTirador : MonoBehaviour
 
         if (!tracked.TryGetValue(rb, out Tracked t))
         {
-            t = new Tracked { firstSeen = Time.time, eligible = IsEligible(rb) };
+            Vector3 flatVel = rb.velocity; flatVel.y = 0f;
+            t = new Tracked { firstSeen = Time.time, eligible = IsEligible(rb), shotDir = flatVel.normalized, startPos = rb.position };
             tracked[rb] = t;
         }
 
