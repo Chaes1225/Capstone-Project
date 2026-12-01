@@ -136,6 +136,11 @@ public class TutorialManagerTirador : MonoBehaviour
     [Tooltip("Layer order of the STEP COMPLETE banner. It must be ABOVE the Step Panel Order, so the banner is not hidden behind the text panel. Default 480.")]
     [SerializeField] private int doneBannerOrder = 480;
     [SerializeField] private Color spotlightColor = new Color(1f, 0.85f, 0.2f, 1f);
+    [Tooltip("While the player HOLDS the pull, the dark layer fades to this lighter value (so aiming is not dark). It darkens again when the pull ends. Set it equal to Spotlight Dim to turn this off.")]
+    [SerializeField, Range(0f, 0.9f)] private float spotlightDimWhilePulling = 0.1f;
+    [Tooltip("How fast the dark layer lightens and darkens (higher = faster).")]
+    [SerializeField] private float spotlightDimFadeSpeed = 3f;
+    private float shownDim = -1f;
     [Tooltip("Space between the HUD object and the frame, in pixels.")]
     [SerializeField] private float spotlightPadding = 12f;
     [SerializeField] private float spotlightThickness = 6f;
@@ -474,6 +479,10 @@ public class TutorialManagerTirador : MonoBehaviour
             }
 
             if (spot != null) UpdateSpotlight(spot); else HideSpotlight();
+
+            // If this step points at the battery panel, the battery shows a slow demo fill until the player really pulls
+            if (AmmoHUDManager.Instance != null)
+                AmmoHUDManager.Instance.SetDemo(spot != null && spot == AmmoHUDManager.Instance.PanelRect);
 
             // A shot is counted when a rock really leaves the sling (the rock count drops by one).
             // This does not count the click that finished the previous step, or a click with no rock.
@@ -1079,7 +1088,11 @@ public class TutorialManagerTirador : MonoBehaviour
         dimRoot.GetComponent<Canvas>().sortingOrder = suspended ? spotlightDimOrderWhilePaused : spotlightDimOrder;   // live edits in the Inspector
 
         // Dark layer with a hole
-        Color dim = new Color(0f, 0f, 0f, spotlightDim);
+        // Lighter while the player holds the pull
+        float wantDim = (playerShoot != null && playerShoot.IsPulling) ? spotlightDimWhilePulling : spotlightDim;
+        if (shownDim < 0f) shownDim = spotlightDim;
+        shownDim = Mathf.MoveTowards(shownDim, wantDim, spotlightDimFadeSpeed * Time.unscaledDeltaTime);
+        Color dim = new Color(0f, 0f, 0f, shownDim);
         PlaceBar(dimBars[0], 0f, yMax, W, H - yMax);          // above
         PlaceBar(dimBars[1], 0f, 0f, W, yMin);                // below
         PlaceBar(dimBars[2], 0f, yMin, xMin, yMax - yMin);    // left
@@ -1102,6 +1115,8 @@ public class TutorialManagerTirador : MonoBehaviour
 
     private void HideSpotlight()
     {
+        shownDim = -1f;
+        if (AmmoHUDManager.Instance != null) AmmoHUDManager.Instance.SetDemo(false);
         if (spotRoot != null && spotRoot.activeSelf) spotRoot.SetActive(false);
         if (dimRoot != null && dimRoot.activeSelf) dimRoot.SetActive(false);
     }

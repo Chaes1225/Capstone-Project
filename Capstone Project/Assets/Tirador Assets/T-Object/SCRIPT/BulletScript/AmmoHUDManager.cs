@@ -2,6 +2,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using System.Collections.Generic;
 using TMPro;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 public class AmmoHUDManager : MonoBehaviour
 {
@@ -41,7 +44,8 @@ public class AmmoHUDManager : MonoBehaviour
     [SerializeField] private bool showEnergyPanel = true;
     [Tooltip("Where the panel sits, measured from the bottom-left corner of the screen.")]
     [SerializeField] private Vector2 energyPanelPosition = new Vector2(330f, 62f);
-    [SerializeField] private Vector2 energyPanelSize = new Vector2(380f, 112f);
+    [Tooltip("Size of the whole panel (battery bars + text).")]
+    [SerializeField] private Vector2 panelSize = new Vector2(400f, 150f);
     [SerializeField] private float energyFontSize = 19f;
     [SerializeField] private Color energyPanelColor = new Color(0.1f, 0.08f, 0.06f, 0.55f);
     [SerializeField] private Color storedEnergyColor = new Color(1f, 0.55f, 0.1f, 1f);
@@ -51,10 +55,50 @@ public class AmmoHUDManager : MonoBehaviour
     [Tooltip("Optional. Leave empty to use the Weight Font, or the Chalk font if it is found.")]
     [SerializeField] private TMP_FontAsset energyFont;
 
+    [Tooltip("How visible the empty battery panel is while the player is NOT pulling (0 = hidden, 0.4 = a faint empty battery always on screen).")]
+    [SerializeField, Range(0f, 1f)] private float idleAlpha = 0f;
+    [Tooltip("Optional. The panel you built in the scene (right-click this component > Build Energy Panel In Scene). Move and resize that object in the Scene window. Leave empty and the game builds one by itself.")]
+    [SerializeField] private RectTransform energyPanelObject;
+    private bool panelShown;
+    private bool demoOn;
+    private float demoTime;
+
+    /// <summary>The battery panel's rectangle (the tutorial uses it to know when it is being pointed at).</summary>
+    public RectTransform PanelRect { get { return energyPanelObject; } }
+
+    /// <summary>Tutorial: show a slow demo fill so the player sees the battery before pulling. A real pull takes over.</summary>
+    public void SetDemo(bool on)
+    {
+        if (demoOn == on) return;
+        demoOn = on;
+        demoTime = 0f;
+        if (!on && !panelShown)
+        {
+            ClearBatteries();
+            if (energyGroup != null) energyGroup.alpha = idleAlpha;
+        }
+    }
     private GameObject energyRoot;
     private CanvasGroup energyGroup;
-    private RectTransform storedFill, motionFill;
+    private Battery storedBattery, motionBattery;
     private TextMeshProUGUI storedLabel, motionLabel, infoLabel;
+
+    [Header("Battery Bar (the power meter)")]
+    [Tooltip("How many cells the battery has.")]
+    [SerializeField, Range(8, 40)] private int batteryCells = 20;
+    [Tooltip("Space between the cells (pixels).")]
+    [SerializeField] private float cellGap = 3f;
+    [Tooltip("Height of the STORED ENERGY battery (pixels).")]
+    [SerializeField] private float storedBatteryHeight = 30f;
+    [Tooltip("Height of the MOTION ENERGY battery (pixels).")]
+    [SerializeField] private float motionBatteryHeight = 22f;
+    [Tooltip("The first cells of a pull. The cells blend to the Stored Energy Color, then to the End Color at a full pull.")]
+    [SerializeField] private Color storedStartColor = new Color(1f, 0.88f, 0.25f, 1f);
+    [SerializeField] private Color storedEndColor = new Color(1f, 0.2f, 0.1f, 1f);
+    [SerializeField] private Color batteryFrameColor = new Color(0.95f, 0.9f, 0.8f, 1f);
+    [SerializeField] private Color batteryBodyColor = new Color(0.07f, 0.055f, 0.045f, 0.9f);
+    [SerializeField] private Color emptyCellColor = new Color(1f, 1f, 1f, 0.07f);
+
     [Header("Out of Rocks Hint")]
     [Tooltip("Shown when the ammo panel is empty. The Game Manager decides when (Show Empty Hint).")]
     [SerializeField] private string emptyHintText = "Out of rocks!\nRoam around to find some.";
@@ -126,10 +170,16 @@ public class AmmoHUDManager : MonoBehaviour
     private float storedShown, storedTarget, motionShown, motionTarget, energyMax = 1f;
     private float showUntil;       // time (unscaled) until which the panel stays visible after a shot
     private bool pulling;
+    private bool pullLocked;       // teaching station: the pull is locked on a line
 
     // This list keeps track of all the UI icons currently on screen (same order as PlayerShoot's inventory)
     private List<GameObject> spawnedIcons = new List<GameObject>();
     private int selectedIndex = 0;
+
+    void Start()
+    {
+        if (showEnergyPanel) BuildEnergyPanel();   // so the panel (and its place on screen) exists before the first pull
+    }
 
     void Awake()
     {
@@ -140,20 +190,21 @@ public class AmmoHUDManager : MonoBehaviour
     // ================= ENERGY PANEL =================
 
     /// <summary>Called every frame while pulling: shows the stored (potential) energy.</summary>
-    public void ShowPull(float energy, float maxEnergy, float mass, float speed, float goal = 0f)
+    public void ShowPull(float energy, float maxEnergy, float mass, float speed, float goal = 0f, bool locked = false)
     {
         if (!showEnergyPanel) return;
         BuildEnergyPanel();
         if (energyRoot == null) return;
 
         goalEnergy = goal;
+        pullLocked = locked;
         pulling = true;
         energyMax = Mathf.Max(0.01f, maxEnergy);
         storedTarget = energy;
         motionTarget = 0f;
         motionShown = 0f;
         energyGroup.alpha = 1f;
-        energyRoot.SetActive(true);
+        panelShown = true;
         infoLabel.text = "Rock " + mass.ToString("0.0") + " kg    Speed " + speed.ToString("0.0") + " m/s";
     }
 
@@ -165,6 +216,7 @@ public class AmmoHUDManager : MonoBehaviour
         if (energyRoot == null) return;
 
         pulling = false;
+        pullLocked = false;
         goalEnergy = 0f;
         energyMax = Mathf.Max(0.01f, maxEnergy);
         storedShown = energy;      // start from what was stored...
@@ -173,7 +225,7 @@ public class AmmoHUDManager : MonoBehaviour
         motionTarget = energy;     // ...into motion energy
         showUntil = Time.unscaledTime + motionEnergyHoldSeconds;
         energyGroup.alpha = 1f;
-        energyRoot.SetActive(true);
+        panelShown = true;
         infoLabel.text = "Rock " + mass.ToString("0.0") + " kg    Speed " + speed.ToString("0.0") + " m/s";
     }
 
@@ -183,20 +235,40 @@ public class AmmoHUDManager : MonoBehaviour
         pulling = false;
         storedShown = storedTarget = motionShown = motionTarget = 0f;
         showUntil = 0f;
-        if (energyRoot != null) energyRoot.SetActive(false);
+        panelShown = false;
+        if (energyGroup != null) energyGroup.alpha = idleAlpha;
+        ClearBatteries();
     }
 
     void Update()
     {
         PulseEmptyHint();
-        if (energyRoot == null || !energyRoot.activeSelf) return;
+        if (energyRoot == null) return;
+        if (!panelShown)
+        {
+            if (demoOn && storedBattery != null)
+            {
+                demoTime += Time.unscaledDeltaTime;
+                float f = 0.5f - 0.5f * Mathf.Cos(demoTime * 2.2f);          // slowly fills and empties
+                energyGroup.alpha = 1f;
+                storedBattery.Set(f * 0.85f, storedStartColor, storedEnergyColor, storedEndColor, 0f, emptyCellColor);
+                if (storedLabel != null) storedLabel.text = "HOLD LEFT CLICK TO FILL IT";
+                if (motionLabel != null) motionLabel.text = "MOTION ENERGY   0 J";
+                if (infoLabel != null) infoLabel.text = "";
+                return;
+            }
+            if (energyGroup != null) energyGroup.alpha = idleAlpha;   // live edits in the Inspector
+            return;
+        }
 
         float dt = Time.unscaledDeltaTime;
         storedShown = pulling ? storedTarget : Mathf.MoveTowards(storedShown, storedTarget, energyMax * 2.5f * dt);
         motionShown = Mathf.MoveTowards(motionShown, motionTarget, energyMax * 2.5f * dt);
 
-        SetFill(storedFill, storedShown / energyMax);
-        SetFill(motionFill, motionShown / energyMax);
+        // The batteries: cells light up one by one. At a full pull the lit cells flash.
+        float flash = (pulling && storedShown >= energyMax * 0.98f) ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 14f) : 0f;
+        if (storedBattery != null) storedBattery.Set(storedShown / energyMax, storedStartColor, storedEnergyColor, storedEndColor, flash, emptyCellColor);
+        if (motionBattery != null) motionBattery.Set(motionShown / energyMax, motionEnergyColor, motionEnergyColor, Color.Lerp(motionEnergyColor, Color.white, 0.4f), 0f, emptyCellColor);
         bool hasGoal = pulling && goalEnergy > 0f;
         if (goalMarker != null)
         {
@@ -210,23 +282,17 @@ public class AmmoHUDManager : MonoBehaviour
             }
         }
         if (hasGoal)
-            storedLabel.text = "YOUR PULL " + Mathf.RoundToInt(storedShown) + " J   /   NEEDS " + Mathf.RoundToInt(goalEnergy) + " J" + (storedShown >= goalEnergy ? "  OK!" : "");
+            storedLabel.text = (pullLocked ? "LOCKED PULL " : "YOUR PULL ") + Mathf.RoundToInt(storedShown) + " J   /   NEEDS " + Mathf.RoundToInt(goalEnergy) + " J" + (storedShown >= goalEnergy ? "  OK!" : "");
         else
-            storedLabel.text = "STORED ENERGY   " + Mathf.RoundToInt(storedShown) + " J";
+            storedLabel.text = (pullLocked ? "PULL LOCKED   " : "STORED ENERGY   ") + Mathf.RoundToInt(storedShown) + " J";
         motionLabel.text = "MOTION ENERGY   " + Mathf.RoundToInt(motionShown) + " J";
 
         if (!pulling)
         {
             float left = showUntil - Time.unscaledTime;
-            if (left <= 0f) energyRoot.SetActive(false);
+            if (left <= 0f) { panelShown = false; energyGroup.alpha = idleAlpha; ClearBatteries(); }
             else energyGroup.alpha = Mathf.Clamp01(left / 0.6f);   // fades during the last 0.6 s
         }
-    }
-
-    private static void SetFill(RectTransform fill, float fraction)
-    {
-        if (fill == null) return;
-        fill.anchorMax = new Vector2(Mathf.Clamp01(fraction), 1f);
     }
 
     private void BuildEnergyPanel()
@@ -234,90 +300,278 @@ public class AmmoHUDManager : MonoBehaviour
         if (energyRoot != null) return;
         if (hudPanelContainer == null) return;
 
+        // A panel built in the scene (so you can place it in the Scene window): just use it
+        if (energyPanelObject == null)
+        {
+            Canvas c0 = hudPanelContainer.GetComponentInParent<Canvas>();
+            if (c0 != null)
+            {
+                Transform found = c0.rootCanvas.transform.Find("EnergyPanel");
+                if (found != null) energyPanelObject = found as RectTransform;
+            }
+        }
+        if (energyPanelObject != null)
+        {
+            BindPanel(energyPanelObject);
+            return;
+        }
+
         Canvas canvas = hudPanelContainer.GetComponentInParent<Canvas>();
         if (canvas == null) return;
-        Transform parent = canvas.rootCanvas.transform;
+        RectTransform made = ConstructPanel(canvas.rootCanvas.transform);
+        BindPanel(made);
+    }
 
-        energyRoot = new GameObject("EnergyPanel", typeof(RectTransform), typeof(CanvasGroup));
-        energyRoot.transform.SetParent(parent, false);
-        energyGroup = energyRoot.GetComponent<CanvasGroup>();
-        energyGroup.blocksRaycasts = false;
-        energyGroup.interactable = false;
+    /// <summary>Builds the panel objects (frame, two batteries, labels) under a parent. Used by the game and by the editor button.</summary>
+    private RectTransform ConstructPanel(Transform parent)
+    {
+        GameObject root = new GameObject("EnergyPanel", typeof(RectTransform), typeof(CanvasGroup));
+        root.layer = parent.gameObject.layer;
+        root.transform.SetParent(parent, false);
+        CanvasGroup g = root.GetComponent<CanvasGroup>();
+        g.blocksRaycasts = false;
+        g.interactable = false;
 
-        RectTransform rect = energyRoot.GetComponent<RectTransform>();
+        RectTransform rect = root.GetComponent<RectTransform>();
         rect.anchorMin = rect.anchorMax = Vector2.zero;
         rect.pivot = Vector2.zero;
         rect.anchoredPosition = energyPanelPosition;
-        rect.sizeDelta = energyPanelSize;
+        rect.sizeDelta = panelSize;
 
-        Image bg = energyRoot.AddComponent<Image>();
+        Image bg = root.AddComponent<Image>();
         bg.color = energyPanelColor;
         bg.raycastTarget = false;
 
-        // three rows, top to bottom: stored bar, motion bar, rock info
-        CreateEnergyRow(energyRoot.transform, 0.64f, 1f, storedEnergyColor, out storedFill, out storedLabel);
-        CreateEnergyRow(energyRoot.transform, 0.32f, 0.64f, motionEnergyColor, out motionFill, out motionLabel);
+        // top to bottom: stored label, stored battery, motion label, motion battery, rock info
+        float y = 6f;
+        TextMeshProUGUI sl = CreateEnergyText("StoredLabel", root.transform);
+        PlaceLine(sl, y, 24f);
+        y += 24f;
+        Battery sb = CreateBattery(root.transform, "StoredBattery", y, storedBatteryHeight);
+        y += storedBatteryHeight + 6f;
+        TextMeshProUGUI ml = CreateEnergyText("MotionLabel", root.transform);
+        PlaceLine(ml, y, 22f);
+        y += 22f;
+        CreateBattery(root.transform, "MotionBattery", y, motionBatteryHeight);
+        y += motionBatteryHeight + 4f;
+        TextMeshProUGUI il = CreateEnergyText("InfoLabel", root.transform);
+        PlaceLine(il, y, 24f);
 
-        // The goal marker: a thin line on the stored bar at the energy the aimed target needs
+        sl.text = "STORED ENERGY   0 J";
+        ml.text = "MOTION ENERGY   0 J";
+        il.text = "Rock 1.0 kg    Speed 0.0 m/s";
+
+        // The goal marker: a thin line across the stored battery at the energy the aimed target needs
         GameObject markerGO = new GameObject("GoalMarker", typeof(RectTransform));
-        markerGO.transform.SetParent(storedFill.parent, false);
-        goalMarker = markerGO.GetComponent<RectTransform>();
-        goalMarker.pivot = new Vector2(0.5f, 0.5f);
-        goalMarker.sizeDelta = new Vector2(goalMarkerWidth, 0f);
-        goalMarker.anchoredPosition = Vector2.zero;
-        goalMarkerImage = markerGO.AddComponent<Image>();
-        goalMarkerImage.color = goalMarkerColor;
-        goalMarkerImage.raycastTarget = false;
-        goalMarker.SetSiblingIndex(storedFill.GetSiblingIndex() + 1);   // above the fill, under the text
+        markerGO.layer = root.layer;
+        markerGO.transform.SetParent(sb.cellArea, false);
+        RectTransform gm = markerGO.GetComponent<RectTransform>();
+        gm.pivot = new Vector2(0.5f, 0.5f);
+        gm.sizeDelta = new Vector2(goalMarkerWidth, 14f);   // a little taller than the cells
+        gm.anchoredPosition = Vector2.zero;
+        Image gi = markerGO.AddComponent<Image>();
+        gi.color = goalMarkerColor;
+        gi.raycastTarget = false;
         markerGO.SetActive(false);
 
-        infoLabel = CreateEnergyText("InfoLabel", energyRoot.transform);
-        RectTransform ir = infoLabel.rectTransform;
-        ir.anchorMin = new Vector2(0f, 0f);
-        ir.anchorMax = new Vector2(1f, 0.32f);
-        ir.offsetMin = new Vector2(10f, 2f);
-        ir.offsetMax = new Vector2(-10f, 0f);
-        infoLabel.alignment = TextAlignmentOptions.MidlineLeft;
-
-        energyRoot.SetActive(false);
+        return rect;
     }
 
-    private void CreateEnergyRow(Transform parent, float yMin, float yMax, Color color, out RectTransform fill, out TextMeshProUGUI label)
+    /// <summary>Finds the panel's parts by name (works for a panel built in the scene or by the game).</summary>
+    private void BindPanel(RectTransform root)
     {
-        GameObject row = new GameObject("EnergyRow", typeof(RectTransform));
-        row.transform.SetParent(parent, false);
-        RectTransform rr = row.GetComponent<RectTransform>();
-        rr.anchorMin = new Vector2(0f, yMin);
-        rr.anchorMax = new Vector2(1f, yMax);
-        rr.offsetMin = new Vector2(8f, 3f);
-        rr.offsetMax = new Vector2(-8f, -3f);
+        energyPanelObject = root;
+        energyRoot = root.gameObject;
+        energyGroup = energyRoot.GetComponent<CanvasGroup>();
+        if (energyGroup == null) energyGroup = energyRoot.AddComponent<CanvasGroup>();
+        energyGroup.blocksRaycasts = false;
+        energyGroup.interactable = false;
 
-        Image track = row.AddComponent<Image>();
-        track.color = new Color(0f, 0f, 0f, 0.35f);
-        track.raycastTarget = false;
+        storedLabel = root.Find("StoredLabel").GetComponent<TextMeshProUGUI>();
+        motionLabel = root.Find("MotionLabel").GetComponent<TextMeshProUGUI>();
+        infoLabel = root.Find("InfoLabel").GetComponent<TextMeshProUGUI>();
+        storedBattery = BindBattery(root.Find("StoredBattery"));
+        motionBattery = BindBattery(root.Find("MotionBattery"));
 
-        GameObject fillGO = new GameObject("Fill", typeof(RectTransform));
-        fillGO.transform.SetParent(row.transform, false);
-        fill = fillGO.GetComponent<RectTransform>();
-        fill.anchorMin = Vector2.zero;
-        fill.anchorMax = new Vector2(0f, 1f);
-        fill.offsetMin = fill.offsetMax = Vector2.zero;
-        Image fillImg = fillGO.AddComponent<Image>();
-        fillImg.color = color;
-        fillImg.raycastTarget = false;
+        Transform gm = storedBattery.cellArea.Find("GoalMarker");
+        if (gm != null)
+        {
+            goalMarker = gm as RectTransform;
+            goalMarkerImage = gm.GetComponent<Image>();
+        }
 
-        label = CreateEnergyText("Label", row.transform);
-        RectTransform lr = label.rectTransform;
-        lr.anchorMin = Vector2.zero;
-        lr.anchorMax = Vector2.one;
-        lr.offsetMin = new Vector2(6f, 0f);
-        lr.offsetMax = new Vector2(-6f, 0f);
+        panelShown = false;
+        energyGroup.alpha = idleAlpha;
+        ClearBatteries();
+    }
+
+    private static Battery BindBattery(Transform battery)
+    {
+        Battery b = new Battery();
+        b.cellArea = battery.Find("Cells") as RectTransform;
+        List<Image> cells = new List<Image>();
+        List<Image> shines = new List<Image>();
+        for (int i = 0; ; i++)
+        {
+            Transform c = b.cellArea.Find("Cell" + i);
+            if (c == null) break;
+            cells.Add(c.GetComponent<Image>());
+            Transform sh = c.Find("Shine");
+            shines.Add(sh != null ? sh.GetComponent<Image>() : null);
+        }
+        b.cells = cells.ToArray();
+        b.shines = shines.ToArray();
+        return b;
+    }
+
+    private void ClearBatteries()
+    {
+        if (storedBattery != null) storedBattery.Set(0f, storedStartColor, storedEnergyColor, storedEndColor, 0f, emptyCellColor);
+        if (motionBattery != null) motionBattery.Set(0f, motionEnergyColor, motionEnergyColor, motionEnergyColor, 0f, emptyCellColor);
+    }
+
+#if UNITY_EDITOR
+    /// <summary>Right-click this component's title > Build Energy Panel In Scene. Makes the panel a real object you can move and resize in the Scene window.</summary>
+    [ContextMenu("Build Energy Panel In Scene")]
+    private void BuildEnergyPanelInScene()
+    {
+        if (hudPanelContainer == null) { Debug.LogWarning("[AmmoHUDManager] Assign the Hud Panel Container first."); return; }
+        Canvas canvas = hudPanelContainer.GetComponentInParent<Canvas>();
+        if (canvas == null) { Debug.LogWarning("[AmmoHUDManager] The Hud Panel Container is not inside a Canvas."); return; }
+
+        Transform existing = canvas.rootCanvas.transform.Find("EnergyPanel");
+        if (existing != null)
+        {
+            Debug.LogWarning("[AmmoHUDManager] An 'EnergyPanel' already exists in the canvas, so nothing was changed. Delete it first to rebuild it.");
+            Selection.activeGameObject = existing.gameObject;
+            return;
+        }
+
+        RectTransform made = ConstructPanel(canvas.rootCanvas.transform);
+        Undo.RegisterCreatedObjectUndo(made.gameObject, "Build Energy Panel");
+
+        // show some energy so you can see how it looks
+        Battery sb = BindBattery(made.Find("StoredBattery"));
+        sb.Set(0.65f, storedStartColor, storedEnergyColor, storedEndColor, 0f, emptyCellColor);
+        Battery mb = BindBattery(made.Find("MotionBattery"));
+        mb.Set(0.3f, motionEnergyColor, motionEnergyColor, Color.Lerp(motionEnergyColor, Color.white, 0.4f), 0f, emptyCellColor);
+
+        Undo.RecordObject(this, "Build Energy Panel");
+        energyPanelObject = made;
+        EditorUtility.SetDirty(this);
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
+        Selection.activeGameObject = made.gameObject;
+        EditorGUIUtility.PingObject(made.gameObject);
+    }
+#endif
+
+    // A line of text across the panel, 'top' pixels from the top
+    private static void PlaceLine(TextMeshProUGUI label, float top, float height)
+    {
+        RectTransform r = label.rectTransform;
+        r.anchorMin = new Vector2(0f, 1f);
+        r.anchorMax = new Vector2(1f, 1f);
+        r.pivot = new Vector2(0.5f, 1f);
+        r.anchoredPosition = new Vector2(0f, -top);
+        r.sizeDelta = new Vector2(-20f, height);
         label.alignment = TextAlignmentOptions.MidlineLeft;
+    }
+
+    // A battery: a light frame, a dark body, a little terminal on the right, and a row of separate cells inside
+    private class Battery
+    {
+        public RectTransform cellArea;
+        public Image[] cells;
+        public Image[] shines;
+
+        public void Set(float fraction, Color start, Color mid, Color end, float flash, Color empty)
+        {
+            int n = cells.Length;
+            float f = Mathf.Clamp01(fraction);
+            for (int i = 0; i < n; i++)
+            {
+                float lit = Mathf.Clamp01(f * n - i);
+                float t = n > 1 ? i / (n - 1f) : 0f;
+                Color c = t < 0.5f ? Color.Lerp(start, mid, t * 2f) : Color.Lerp(mid, end, (t - 0.5f) * 2f);
+                if (flash > 0f) c = Color.Lerp(c, Color.white, 0.45f * flash);
+                cells[i].color = Color.Lerp(empty, c, lit);
+                if (shines[i] != null) shines[i].color = new Color(1f, 1f, 1f, 0.3f * lit);
+            }
+        }
+    }
+
+    private Battery CreateBattery(Transform parent, string objectName, float top, float height)
+    {
+        const float capWidth = 8f;
+        const float sidePad = 8f;
+
+        GameObject root = new GameObject(objectName, typeof(RectTransform));
+        root.layer = parent.gameObject.layer;
+        root.transform.SetParent(parent, false);
+        RectTransform rt = (RectTransform)root.transform;
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(1f, 1f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.anchoredPosition = new Vector2((sidePad - (sidePad + capWidth + 2f)) * 0.5f, -top);
+        rt.sizeDelta = new Vector2(-(sidePad + sidePad + capWidth + 2f), height);
+        Image frame = root.AddComponent<Image>();
+        frame.color = batteryFrameColor;
+        frame.raycastTarget = false;
+
+        // dark body inside the frame
+        RectTransform body = NewRect("Body", rt, Vector2.zero, Vector2.one, new Vector2(2f, 2f), new Vector2(-2f, -2f));
+        Image bodyImg = body.gameObject.AddComponent<Image>();
+        bodyImg.color = batteryBodyColor;
+        bodyImg.raycastTarget = false;
+
+        // the little terminal on the right (like a real battery)
+        RectTransform cap = NewRect("Terminal", rt, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, Vector2.zero);
+        cap.pivot = new Vector2(0f, 0.5f);
+        cap.anchoredPosition = new Vector2(1f, 0f);
+        cap.sizeDelta = new Vector2(capWidth, height * 0.45f);
+        Image capImg = cap.gameObject.AddComponent<Image>();
+        capImg.color = batteryFrameColor;
+        capImg.raycastTarget = false;
+
+        Battery b = new Battery();
+        b.cellArea = NewRect("Cells", rt, Vector2.zero, Vector2.one, new Vector2(5f, 5f), new Vector2(-5f, -5f));
+        int n = Mathf.Max(2, batteryCells);
+        b.cells = new Image[n];
+        b.shines = new Image[n];
+        for (int i = 0; i < n; i++)
+        {
+            RectTransform c = NewRect("Cell" + i, b.cellArea, new Vector2(i / (float)n, 0f), new Vector2((i + 1) / (float)n, 1f),
+                                      new Vector2(cellGap * 0.5f, 0f), new Vector2(-cellGap * 0.5f, 0f));
+            b.cells[i] = c.gameObject.AddComponent<Image>();
+            b.cells[i].color = emptyCellColor;
+            b.cells[i].raycastTarget = false;
+
+            // a light strip along the top of every cell, so lit cells look glossy
+            RectTransform sh = NewRect("Shine", c, new Vector2(0f, 0.55f), Vector2.one, Vector2.zero, Vector2.zero);
+            b.shines[i] = sh.gameObject.AddComponent<Image>();
+            b.shines[i].color = new Color(1f, 1f, 1f, 0f);
+            b.shines[i].raycastTarget = false;
+        }
+        return b;
+    }
+
+    private static RectTransform NewRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform));
+        go.layer = parent.gameObject.layer;
+        go.transform.SetParent(parent, false);
+        RectTransform r = (RectTransform)go.transform;
+        r.anchorMin = anchorMin;
+        r.anchorMax = anchorMax;
+        r.offsetMin = offsetMin;
+        r.offsetMax = offsetMax;
+        return r;
     }
 
     private TextMeshProUGUI CreateEnergyText(string objectName, Transform parent)
     {
         GameObject go = new GameObject(objectName, typeof(RectTransform));
+        go.layer = parent.gameObject.layer;
         go.transform.SetParent(parent, false);
         TextMeshProUGUI t = go.AddComponent<TextMeshProUGUI>();
         t.fontSize = energyFontSize;

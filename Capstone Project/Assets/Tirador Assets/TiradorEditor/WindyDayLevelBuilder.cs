@@ -250,7 +250,17 @@ public static class WindyDayLevelBuilder
     // makes its box cover the whole range and sets the numbers. Returns the layout it was taken from (or null).
     private static Transform SetupWindArea(Transform layout, Vector3 origin, StringBuilder report)
     {
-        WindZoneTirador wind = Object.FindObjectOfType<WindZoneTirador>(true);
+        // Use the wind area already in the Level 4 layout; otherwise the first one that is not the Level 5 copy
+        WindZoneTirador wind = null;
+        WindZoneTirador[] allWinds = Object.FindObjectsOfType<WindZoneTirador>(true);
+        for (int i = 0; i < allWinds.Length; i++)
+        {
+            if (allWinds[i].transform.IsChildOf(layout)) { wind = allWinds[i]; break; }
+        }
+        for (int i = 0; wind == null && i < allWinds.Length; i++)
+        {
+            if (!allWinds[i].name.StartsWith("WindArea_Level5")) wind = allWinds[i];
+        }
 
         if (wind == null)
         {
