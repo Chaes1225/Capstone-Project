@@ -20,7 +20,7 @@ MonoBehaviour:
   heavyTargetCount: 0
   showObstacles: 0
   enableMovingObstacles: 0
-  timeLimitSeconds: 15
+  timeLimitSeconds: 12
   groundFrictionMode: 2
   windStrength: 15
   windSide: 0

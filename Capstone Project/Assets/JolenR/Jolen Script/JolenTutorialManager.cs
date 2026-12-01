@@ -17,18 +17,19 @@ public class JolenTutorialManager : MonoBehaviour
     [Header("Tutorial Card Layout & Styling")]
     [Tooltip("Optional: assign your TextMeshPro Font Asset. If left empty, auto-detects your HUD font")]
     [SerializeField] private TMP_FontAsset tutorialFont;
-    [SerializeField] private Vector2 cardAnchoredPosition = new Vector2(40f, -190f);
-    [SerializeField] private Vector2 cardSize = new Vector2(720f, 248f);
-    [SerializeField] private Color cardBackgroundColor = new Color(0.93f, 0.87f, 0.77f, 0.96f);
+    [SerializeField] private Vector2 cardAnchoredPosition = new Vector2(36f, -195f);
+    [SerializeField] private Vector2 cardSize = new Vector2(760f, 290f);
+    [SerializeField] private Color cardBackgroundColor = new Color(0.93f, 0.87f, 0.77f, 0.97f);
     [SerializeField] private Color cardBorderColor = new Color(0.14f, 0.10f, 0.06f, 1f);
     [SerializeField] private Color progressBarColor = new Color(0.21f, 0.73f, 0.18f, 1f);
     [SerializeField] private Color titleTextColor = new Color(0.14f, 0.09f, 0.05f, 1f);
-    [SerializeField] private Color bodyTextColor = new Color(0.16f, 0.12f, 0.08f, 1f);
-    [SerializeField] private Color highlightFooterColor = new Color(0.66f, 0.28f, 0.03f, 1f);
+    [SerializeField] private Color bodyTextColor = new Color(0.14f, 0.10f, 0.07f, 1f);
+    [SerializeField] private Color highlightFooterColor = new Color(0.66f, 0.27f, 0.02f, 1f);
 
-    [Header("Highlight Frame Styling")]
-    [SerializeField] private Color highlightColor = new Color(1f, 0.82f, 0.18f, 1f);
-    [SerializeField] private Color highlightFillColor = new Color(1f, 0.82f, 0.18f, 0.15f);
+    [Header("Highlight Outline Styling")]
+    [SerializeField] private Color outlineColor = new Color(1f, 0.84f, 0.16f, 1f);
+    [SerializeField] private Color outlineShadowColor = new Color(0.12f, 0.08f, 0.03f, 0.95f);
+    [SerializeField] private float outlineThickness = 4.5f;
     [SerializeField] private Vector2 highlightPadding = new Vector2(24f, 18f);
     [SerializeField] private float pulseSpeed = 4.5f;
     [SerializeField] private float pulseScaleAmount = 0.07f;
@@ -58,17 +59,19 @@ public class JolenTutorialManager : MonoBehaviour
     private GameObject tutorialCanvasObj;
     private RectTransform canvasRect;
     private GameObject cardRoot;
+    private RectTransform cardRt;
+    private RectTransform footerDividerRt;
     private TextMeshProUGUI stepCounterText;
     private TextMeshProUGUI titleText;
     private TextMeshProUGUI descriptionText;
     private TextMeshProUGUI hintStatusText;
+    private TextMeshProUGUI skipLabelText;
     private Image progressFillImage;
     private Button skipButton;
 
-    // Highlight Frame & Pointer Arrow
+    // Hollow Outline Frame & Pointer Arrow
     private RectTransform highlightBoxRect;
-    private Image highlightFillImage;
-    private Outline highlightOutline;
+    private readonly Image[] outlineEdges = new Image[4];
     private RectTransform pointerArrowRect;
     private TextMeshProUGUI pointerArrowText;
 
@@ -92,6 +95,17 @@ public class JolenTutorialManager : MonoBehaviour
         }
 
         Instance = this;
+
+        // Migrate older Inspector coordinates so the card sits cleanly below the Wind & Ground panels
+        if (cardAnchoredPosition.y > -160f)
+        {
+            cardAnchoredPosition = new Vector2(36f, -195f);
+        }
+        if (cardSize.x > 800f)
+        {
+            cardSize.x = 760f;
+        }
+
         mainCam = Camera.main;
         AutoDetectSceneReferences();
         EnsureBuiltInTutorialUI();
@@ -201,11 +215,7 @@ public class JolenTutorialManager : MonoBehaviour
     private IEnumerator AdvanceAfterDelayRoutine(int completedStep)
     {
         isAdvancingStep = true;
-
-        if (hintStatusText != null)
-        {
-            hintStatusText.text = "<color=#1D7A2E>Nice! Advancing to next step...</color>";
-        }
+        SetHintStatus("<color=#1D7A2E>Nice! Advancing to next step...</color>");
 
         if (SoundManager.Instance != null)
         {
@@ -235,10 +245,7 @@ public class JolenTutorialManager : MonoBehaviour
     private IEnumerator CompleteAfterFinalStepRoutine()
     {
         isAdvancingStep = true;
-        if (hintStatusText != null)
-        {
-            hintStatusText.text = "<color=#1D7A2E>Target knocked out! Tutorial Complete!</color>";
-        }
+        SetHintStatus("<color=#1D7A2E>Target knocked out! Tutorial Complete!</color>");
         yield return new WaitForSeconds(0.85f);
         CompleteTutorial();
     }
@@ -264,9 +271,9 @@ public class JolenTutorialManager : MonoBehaviour
                     TryAdvanceStep(1);
                 }
             }
-            else if (hintStatusText != null)
+            else
             {
-                hintStatusText.text = "<color=#B34700>Hold SPACE, then move the Mouse or press W / S!</color>";
+                SetHintStatus("<color=#B34700>Hold SPACE, then move the Mouse or press W / S!</color>");
             }
         }
         // Step 2: Curve the ball with A/D or Left/Right arrows while charging
@@ -279,9 +286,9 @@ public class JolenTutorialManager : MonoBehaviour
                     TryAdvanceStep(2);
                 }
             }
-            else if (hintStatusText != null)
+            else
             {
-                hintStatusText.text = "<color=#B34700>Hold SPACE first, then press A or D to curve!</color>";
+                SetHintStatus("<color=#B34700>Hold SPACE first, then press A or D to curve!</color>");
             }
         }
         // Step 3: Release Space to shoot
@@ -304,15 +311,22 @@ public class JolenTutorialManager : MonoBehaviour
         // Step 5: Scroll Mouse Wheel to switch jolens in the inventory box
         else if (currentStep == 5)
         {
-            if (Input.GetKey(KeyCode.Space) && hintStatusText != null)
+            if (Input.GetKey(KeyCode.Space))
             {
-                hintStatusText.text = "<color=#B34700>Release SPACE first, then scroll the Mouse Wheel!</color>";
+                SetHintStatus("<color=#B34700>Release SPACE first, then scroll the Mouse Wheel!</color>");
             }
             else if (Mathf.Abs(Input.mouseScrollDelta.y) >= 0.1f)
             {
                 TryAdvanceStep(5);
             }
         }
+    }
+
+    private void SetHintStatus(string message)
+    {
+        if (hintStatusText == null || hintStatusText.text == message) return;
+        hintStatusText.text = message;
+        UpdateCardLayout();
     }
 
     private void RefreshStepUI()
@@ -337,7 +351,7 @@ public class JolenTutorialManager : MonoBehaviour
 
             case 1:
                 titleText.text = "2. HOW TO AIM & ADJUST ARC";
-                descriptionText.text = "While holding <b><color=#B84A00>[SPACE]</color></b>, move the <b><color=#B84A00>[MOUSE]</color></b> left/right to aim, pull down/up for shot power, and press <b><color=#B84A00>[W] / [S]</color></b> to raise or lower your launch angle.";
+                descriptionText.text = "While holding <b><color=#B84A00>[SPACE]</color></b>, move the <b><color=#B84A00>[MOUSE]</color></b> left/right to aim, pull down/up for power, and press <b><color=#B84A00>[W] / [S]</color></b> to adjust your launch angle.";
                 hintStatusText.text = "Highlighted: Angle & Power HUD — Adjust your aim now!";
                 break;
 
@@ -356,45 +370,93 @@ public class JolenTutorialManager : MonoBehaviour
             case 4:
                 titleText.text = "5. HOW TO VIEW FROM ABOVE";
                 descriptionText.text = "Between shots, hold <b><color=#B84A00>[LEFT SHIFT]</color></b> to zoom out into an overhead bird's-eye view of the entire arena.";
-                hintStatusText.text = "Highlighted: Top-Down Arena View — Hold LEFT SHIFT to look from above!";
+                hintStatusText.text = "Highlighted: Top-Down Arena View — Hold LEFT SHIFT!";
                 break;
 
             case 5:
                 titleText.text = "6. YOUR JOLEN INVENTORY";
-                descriptionText.text = "The box at the bottom holds your jolens: <b><color=#B84A00>[S]</color></b> (Light), <b><color=#B84A00>[SH]</color></b> (Heavy), plus any target jolens you knock out! Scroll the <b><color=#B84A00>[MOUSE WHEEL]</color></b> to switch between them.";
-                hintStatusText.text = "Highlighted: Inventory Box — Scroll the Mouse Wheel to switch jolens!";
+                descriptionText.text = "The bottom box holds your jolens: <b><color=#B84A00>[S]</color></b> (Light), <b><color=#B84A00>[SH]</color></b> (Heavy), plus knocked-out targets! Scroll the <b><color=#B84A00>[MOUSE WHEEL]</color></b> to switch.";
+                hintStatusText.text = "Highlighted: Inventory Box — Scroll Mouse Wheel to switch!";
                 break;
 
             case 6:
                 titleText.text = "7. CLEAR THE TARGET CIRCLE";
                 descriptionText.text = "Use everything you learned—aim, curve, and pick the right jolen—to knock a target jolen out of the ring!";
-                hintStatusText.text = "Highlighted: Target Objective — Knock a jolen out of the circle!";
+                hintStatusText.text = "Highlighted: Target Objective — Knock a jolen out!";
                 break;
         }
+
+        UpdateCardLayout();
     }
 
     // ---------------------------------------------------------------
-    //  DYNAMIC HIGHLIGHT BOX & POINTER ARROW
+    //  AUTO-FIT CARD HEIGHT SO ALL TEXT STAYS INSIDE THE BOX
+    // ---------------------------------------------------------------
+    private void UpdateCardLayout()
+    {
+        if (cardRt == null || descriptionText == null || hintStatusText == null || titleText == null) return;
+
+        float width = Mathf.Max(cardSize.x, 720f);
+        float sidePadding = 26f;
+        float contentWidth = width - (sidePadding * 2f);
+
+        cardRt.anchoredPosition = cardAnchoredPosition;
+
+        float cursorY = -80f;
+        SetTopAnchoredRect(titleText.rectTransform, sidePadding, -sidePadding, cursorY, cursorY - 36f);
+        cursorY -= 44f;
+
+        float descHeight = Mathf.Max(52f, descriptionText.GetPreferredValues(descriptionText.text, contentWidth, 0f).y + 6f);
+        SetTopAnchoredRect(descriptionText.rectTransform, sidePadding, -sidePadding, cursorY, cursorY - descHeight);
+        cursorY -= (descHeight + 14f);
+
+        if (footerDividerRt != null)
+        {
+            SetTopAnchoredRect(footerDividerRt, sidePadding, -sidePadding, cursorY, cursorY - 2f);
+            cursorY -= 12f;
+        }
+
+        float hintHeight = Mathf.Max(28f, hintStatusText.GetPreferredValues(hintStatusText.text, contentWidth, 0f).y + 6f);
+        SetTopAnchoredRect(hintStatusText.rectTransform, sidePadding, -sidePadding, cursorY, cursorY - hintHeight);
+        cursorY -= (hintHeight + 22f);
+
+        float finalHeight = Mathf.Max(cardSize.y, Mathf.Abs(cursorY));
+        cardRt.sizeDelta = new Vector2(width, finalHeight);
+    }
+
+    private void SetTopAnchoredRect(RectTransform rt, float left, float right, float top, float bottom)
+    {
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(1f, 1f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.offsetMin = new Vector2(left, bottom);
+        rt.offsetMax = new Vector2(right, top);
+    }
+
+    // ---------------------------------------------------------------
+    //  HOLLOW OUTLINE FRAME & POINTER ARROW
     // ---------------------------------------------------------------
     private void UpdateHighlightVisuals()
     {
         if (highlightBoxRect == null || canvasRect == null) return;
 
         float pulse = 1f + Mathf.Sin(Time.unscaledTime * pulseSpeed) * pulseScaleAmount;
-        float alphaPulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * pulseSpeed);
+        float alphaPulse = 0.78f + 0.22f * Mathf.Sin(Time.unscaledTime * pulseSpeed);
 
-        if (highlightOutline != null)
+        Color pulsedOutline = outlineColor;
+        pulsedOutline.a = outlineColor.a * alphaPulse;
+
+        for (int i = 0; i < outlineEdges.Length; i++)
         {
-            Color c = highlightColor;
-            c.a = alphaPulse;
-            highlightOutline.effectColor = c;
+            if (outlineEdges[i] != null)
+            {
+                outlineEdges[i].color = pulsedOutline;
+            }
         }
 
-        if (highlightFillImage != null)
+        if (pointerArrowText != null)
         {
-            Color f = highlightFillColor;
-            f.a = highlightFillColor.a * alphaPulse;
-            highlightFillImage.color = f;
+            pointerArrowText.color = pulsedOutline;
         }
 
         RectTransform targetUI = GetCurrentUIHighlightTarget();
@@ -564,7 +626,6 @@ public class JolenTutorialManager : MonoBehaviour
             {
                 if (t == null) continue;
 
-                // Inherit the game's HUD font if no font was manually assigned
                 if (tutorialFont == null && t.font != null &&
                     (t.text.Contains("Ground:") || t.text.Contains("Wind") || t.text.Contains("Angle:") || t.text.Contains("Jolens in circle:")))
                 {
@@ -596,10 +657,11 @@ public class JolenTutorialManager : MonoBehaviour
         if (titleText != null) titleText.font = tutorialFont;
         if (descriptionText != null) descriptionText.font = tutorialFont;
         if (hintStatusText != null) hintStatusText.font = tutorialFont;
+        if (skipLabelText != null) skipLabelText.font = tutorialFont;
     }
 
     // ---------------------------------------------------------------
-    //  BUILT-IN TUTORIAL CARD & HIGHLIGHT OVERLAY UI
+    //  BUILT-IN TUTORIAL CARD & HOLLOW OUTLINE OVERLAY UI
     // ---------------------------------------------------------------
     private void EnsureBuiltInTutorialUI()
     {
@@ -620,8 +682,8 @@ public class JolenTutorialManager : MonoBehaviour
         tutorialCanvasObj.AddComponent<GraphicRaycaster>();
         canvasRect = tutorialCanvasObj.GetComponent<RectTransform>();
 
-        // 1. Pulsing Highlight Frame
-        GameObject hlObj = new GameObject("TutorialHighlightFrame", typeof(RectTransform), typeof(Image));
+        // 1. Hollow 4-Edge Highlight Outline Frame (No Center Fill)
+        GameObject hlObj = new GameObject("TutorialHighlightOutline", typeof(RectTransform));
         hlObj.transform.SetParent(tutorialCanvasObj.transform, false);
 
         highlightBoxRect = hlObj.GetComponent<RectTransform>();
@@ -630,15 +692,13 @@ public class JolenTutorialManager : MonoBehaviour
         highlightBoxRect.pivot = new Vector2(0.5f, 0.5f);
         highlightBoxRect.sizeDelta = new Vector2(160f, 80f);
 
-        highlightFillImage = hlObj.GetComponent<Image>();
-        highlightFillImage.color = highlightFillColor;
-        highlightFillImage.raycastTarget = false;
+        float thickness = Mathf.Max(2f, outlineThickness);
+        outlineEdges[0] = CreateOutlineEdge("TopEdge", highlightBoxRect, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, thickness));
+        outlineEdges[1] = CreateOutlineEdge("BottomEdge", highlightBoxRect, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, thickness));
+        outlineEdges[2] = CreateOutlineEdge("LeftEdge", highlightBoxRect, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(thickness, 0f));
+        outlineEdges[3] = CreateOutlineEdge("RightEdge", highlightBoxRect, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(thickness, 0f));
 
-        highlightOutline = hlObj.AddComponent<Outline>();
-        highlightOutline.effectColor = highlightColor;
-        highlightOutline.effectDistance = new Vector2(4f, -4f);
-
-        // Bouncing Pointer Arrow attached to the highlight box
+        // Bouncing Pointer Arrow attached to the highlight outline
         GameObject arrowObj = new GameObject("HighlightPointerArrow", typeof(RectTransform));
         arrowObj.transform.SetParent(hlObj.transform, false);
 
@@ -653,16 +713,16 @@ public class JolenTutorialManager : MonoBehaviour
         pointerArrowText.fontSize = 34f;
         pointerArrowText.fontStyle = FontStyles.Bold;
         pointerArrowText.alignment = TextAlignmentOptions.Center;
-        pointerArrowText.color = highlightColor;
-        pointerArrowText.outlineWidth = 0.3f;
-        pointerArrowText.outlineColor = Color.black;
+        pointerArrowText.color = outlineColor;
+        pointerArrowText.outlineWidth = 0.35f;
+        pointerArrowText.outlineColor = outlineShadowColor;
         pointerArrowText.raycastTarget = false;
 
-        // 2. Left-Aligned Tutorial Instruction Card (Below Ground HUD)
+        // 2. Left-Aligned Tutorial Instruction Card (Below Ground & Wind Panels)
         cardRoot = new GameObject("TutorialCard", typeof(RectTransform), typeof(Image));
         cardRoot.transform.SetParent(tutorialCanvasObj.transform, false);
 
-        RectTransform cardRt = cardRoot.GetComponent<RectTransform>();
+        cardRt = cardRoot.GetComponent<RectTransform>();
         cardRt.anchorMin = new Vector2(0f, 1f);
         cardRt.anchorMax = new Vector2(0f, 1f);
         cardRt.pivot = new Vector2(0f, 1f);
@@ -675,7 +735,7 @@ public class JolenTutorialManager : MonoBehaviour
 
         Outline cardBorder = cardRoot.AddComponent<Outline>();
         cardBorder.effectColor = cardBorderColor;
-        cardBorder.effectDistance = new Vector2(3f, -3f);
+        cardBorder.effectDistance = new Vector2(3.5f, -3.5f);
 
         // Progress Bar flush along the top edge of the card
         GameObject progBgObj = new GameObject("ProgressBarBg", typeof(RectTransform), typeof(Image));
@@ -685,7 +745,7 @@ public class JolenTutorialManager : MonoBehaviour
         progBgRt.anchorMax = new Vector2(1f, 1f);
         progBgRt.pivot = new Vector2(0.5f, 1f);
         progBgRt.anchoredPosition = Vector2.zero;
-        progBgRt.sizeDelta = new Vector2(0f, 12f);
+        progBgRt.sizeDelta = new Vector2(0f, 14f);
         progBgObj.GetComponent<Image>().color = new Color(0.20f, 0.15f, 0.10f, 0.22f);
 
         GameObject progFillObj = new GameObject("ProgressBarFill", typeof(RectTransform), typeof(Image));
@@ -700,26 +760,34 @@ public class JolenTutorialManager : MonoBehaviour
         progressFillImage.type = Image.Type.Filled;
         progressFillImage.fillMethod = Image.FillMethod.Horizontal;
 
-        // Step Counter Header ("TUTORIAL LEVEL • STEP 1 OF 7")
+        // Step Counter Header
         stepCounterText = CreateCardText("StepCounter", cardRoot.transform,
-            new Vector2(22f, -26f), new Vector2(-180f, -50f),
-            15f, FontStyles.Bold, TextAlignmentOptions.Left, new Color(0.36f, 0.27f, 0.18f, 1f));
+            new Vector2(26f, -28f), new Vector2(-210f, -64f),
+            18f, FontStyles.Bold, TextAlignmentOptions.Left, new Color(0.36f, 0.27f, 0.18f, 1f));
 
-        // Step Title ("1. HOW TO SHOOT (CHARGE)")
+        // Step Title
         titleText = CreateCardText("StepTitle", cardRoot.transform,
-            new Vector2(22f, -62f), new Vector2(-180f, -94f),
-            21f, FontStyles.Bold, TextAlignmentOptions.Left, titleTextColor);
+            new Vector2(26f, -80f), new Vector2(-26f, -116f),
+            25f, FontStyles.Bold, TextAlignmentOptions.Left, titleTextColor);
 
         // Step Description
         descriptionText = CreateCardText("StepDescription", cardRoot.transform,
-            new Vector2(22f, -98f), new Vector2(-22f, -186f),
-            19.5f, FontStyles.Normal, TextAlignmentOptions.TopLeft, bodyTextColor);
-        descriptionText.lineSpacing = 4f;
+            new Vector2(26f, -124f), new Vector2(-26f, -202f),
+            21f, FontStyles.Normal, TextAlignmentOptions.TopLeft, bodyTextColor);
+        descriptionText.lineSpacing = 6f;
 
-        // Highlight Callout Footer ("Highlighted: Your Jolen — Hold SPACE to start!")
+        // Subtle Divider Line above Footer
+        GameObject divObj = new GameObject("FooterDivider", typeof(RectTransform), typeof(Image));
+        divObj.transform.SetParent(cardRoot.transform, false);
+        footerDividerRt = divObj.GetComponent<RectTransform>();
+        Image divImg = divObj.GetComponent<Image>();
+        divImg.color = new Color(0.25f, 0.18f, 0.12f, 0.25f);
+        divImg.raycastTarget = false;
+
+        // Highlight Callout Footer
         hintStatusText = CreateCardText("HighlightStatus", cardRoot.transform,
-            new Vector2(22f, -196f), new Vector2(-22f, -232f),
-            17.5f, FontStyles.Bold, TextAlignmentOptions.Left, highlightFooterColor);
+            new Vector2(26f, -218f), new Vector2(-26f, -258f),
+            19f, FontStyles.Bold, TextAlignmentOptions.Left, highlightFooterColor);
 
         // Skip Button (Top-Right inside the Card)
         if (allowSkipTutorial)
@@ -731,20 +799,60 @@ public class JolenTutorialManager : MonoBehaviour
             skipRt.anchorMin = new Vector2(1f, 1f);
             skipRt.anchorMax = new Vector2(1f, 1f);
             skipRt.pivot = new Vector2(1f, 1f);
-            skipRt.anchoredPosition = new Vector2(-18f, -34f);
-            skipRt.sizeDelta = new Vector2(148f, 38f);
+            skipRt.anchoredPosition = new Vector2(-22f, -24f);
+            skipRt.sizeDelta = new Vector2(166f, 42f);
 
             Image skipImg = skipObj.GetComponent<Image>();
-            skipImg.color = new Color(0.28f, 0.25f, 0.22f, 0.95f);
+            skipImg.color = new Color(0.26f, 0.23f, 0.20f, 0.96f);
+
+            Outline skipOutline = skipObj.AddComponent<Outline>();
+            skipOutline.effectColor = new Color(0.12f, 0.09f, 0.06f, 1f);
+            skipOutline.effectDistance = new Vector2(2f, -2f);
 
             skipButton = skipObj.GetComponent<Button>();
             skipButton.onClick.AddListener(SkipTutorial);
 
-            TextMeshProUGUI skipLabel = CreateCardText("SkipLabel", skipObj.transform,
-                Vector2.zero, Vector2.zero,
-                15f, FontStyles.Bold, TextAlignmentOptions.Center, Color.white);
-            skipLabel.text = "SKIP [TAB]";
+            GameObject skipLabelObj = new GameObject("SkipLabel", typeof(RectTransform));
+            skipLabelObj.transform.SetParent(skipObj.transform, false);
+
+            RectTransform skipLabelRt = skipLabelObj.GetComponent<RectTransform>();
+            skipLabelRt.anchorMin = Vector2.zero;
+            skipLabelRt.anchorMax = Vector2.one;
+            skipLabelRt.offsetMin = Vector2.zero;
+            skipLabelRt.offsetMax = Vector2.zero;
+
+            skipLabelText = skipLabelObj.AddComponent<TextMeshProUGUI>();
+            if (tutorialFont != null) skipLabelText.font = tutorialFont;
+            skipLabelText.fontSize = 17f;
+            skipLabelText.fontStyle = FontStyles.Bold;
+            skipLabelText.alignment = TextAlignmentOptions.Center;
+            skipLabelText.color = Color.white;
+            skipLabelText.raycastTarget = false;
+            skipLabelText.text = "SKIP [TAB]";
         }
+    }
+
+    private Image CreateOutlineEdge(string edgeName, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 sizeDelta)
+    {
+        GameObject edgeObj = new GameObject(edgeName, typeof(RectTransform), typeof(Image));
+        edgeObj.transform.SetParent(parent, false);
+
+        RectTransform rt = edgeObj.GetComponent<RectTransform>();
+        rt.anchorMin = anchorMin;
+        rt.anchorMax = anchorMax;
+        rt.pivot = pivot;
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = sizeDelta;
+
+        Image img = edgeObj.GetComponent<Image>();
+        img.color = outlineColor;
+        img.raycastTarget = false;
+
+        Outline contrastRim = edgeObj.AddComponent<Outline>();
+        contrastRim.effectColor = outlineShadowColor;
+        contrastRim.effectDistance = new Vector2(1.5f, -1.5f);
+
+        return img;
     }
 
     private TextMeshProUGUI CreateCardText(string objName, Transform parent, Vector2 offsetMinFromTopLeft, Vector2 offsetMaxFromTopRight, float size, FontStyles style, TextAlignmentOptions align, Color color)
