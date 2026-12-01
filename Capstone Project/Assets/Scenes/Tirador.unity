@@ -13109,7 +13109,7 @@ MonoBehaviour:
   spawnOnAwake: 1
   characterVisualPrefabs:
   - {fileID: 483214190198706225, guid: b563232b137b14543b11206e3b08028c, type: 3}
-  - {fileID: 6584555444265024811, guid: 20604c9e5b994fb4fb2210850763cfc2, type: 3}
+  - {fileID: 6221440893113667303, guid: cffbf13c7a0871847ba61e90a7ffb16d, type: 3}
   - {fileID: 4937432330683488785, guid: 51a5f13d7bd33a6469a1f0b2c9ee8daa, type: 3}
 --- !u!4 &26305938
 Transform:
