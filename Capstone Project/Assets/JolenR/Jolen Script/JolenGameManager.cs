@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
@@ -89,6 +90,145 @@ public class JolenGameManager : MonoBehaviour
         return false;
     }
 
+    // ---------------------------------------------------------------
+    //  LEVEL SELECT MENU: find it by itself and hide it for real
+    // ---------------------------------------------------------------
+    private readonly List<GameObject> levelSelectPanels = new List<GameObject>();
+    private bool isLevelSelectHidden = false;
+
+    private static bool IsRelated(Transform t, GameObject other)
+    {
+        return other != null && (t == other.transform || other.transform.IsChildOf(t));
+    }
+
+    // Never hide a root canvas, or anything that holds the win / game over / pause panels or the gameplay HUD
+    private bool IsProtectedPanel(Transform t)
+    {
+        if (t == null) return true;
+
+        Canvas ownCanvas = t.GetComponent<Canvas>();
+        if (ownCanvas != null && ownCanvas.isRootCanvas) return true;
+
+        return IsRelated(t, winLevelPanel) || IsRelated(t, gameOverPanel) ||
+               IsRelated(t, pausePanel) || IsRelated(t, gameplayHUDParent);
+    }
+
+    private void AddLevelSelectPanel(GameObject go)
+    {
+        if (go == null || !go.scene.IsValid()) return;
+        if (IsProtectedPanel(go.transform)) return;
+        if (!levelSelectPanels.Contains(go)) levelSelectPanels.Add(go);
+    }
+
+    // The top-level panel (a direct child of the ROOT canvas) that contains this button
+    private void AddPanelContaining(Transform leaf)
+    {
+        if (leaf == null) return;
+
+        Canvas parentCanvas = leaf.GetComponentInParent<Canvas>(true);
+        if (parentCanvas == null) return;
+
+        Transform rootCanvasTransform = parentCanvas.rootCanvas.transform;
+        Transform current = leaf;
+
+        while (current.parent != null && current.parent != rootCanvasTransform)
+        {
+            current = current.parent;
+        }
+
+        if (current.parent == rootCanvasTransform)
+        {
+            AddLevelSelectPanel(current.gameObject);
+        }
+    }
+
+    private void ResolveLevelSelectPanels()
+    {
+        levelSelectPanels.Clear();
+
+        // 1. The panel you assigned in the Inspector
+        AddLevelSelectPanel(levelSelectPanel);
+
+        // 2. The panels that hold your level buttons (finds the menu even if the field above is empty or wrong)
+        if (levelButtons != null)
+        {
+            for (int i = 0; i < levelButtons.Length; i++)
+            {
+                if (levelButtons[i] != null) AddPanelContaining(levelButtons[i].transform);
+            }
+        }
+
+        // 3. Any button that starts a level (Tutorial play button, Level play buttons...)
+        Button[] sceneButtons = FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < sceneButtons.Length; i++)
+        {
+            Button btn = sceneButtons[i];
+            if (btn == null || !btn.gameObject.scene.IsValid()) continue;
+
+            int count = btn.onClick.GetPersistentEventCount();
+            for (int e = 0; e < count; e++)
+            {
+                string method = btn.onClick.GetPersistentMethodName(e);
+                if (string.IsNullOrEmpty(method)) continue;
+
+                if (method == "PlayTutorial" || method.StartsWith("PlayLevel") ||
+                    method == "LoadSelectedLevel" || method == "OnLevelButtonClicked")
+                {
+                    AddPanelContaining(btn.transform);
+                    break;
+                }
+            }
+        }
+    }
+
+    private void SetLevelSelectVisible(bool visible)
+    {
+        isLevelSelectHidden = !visible;
+
+        // Look again every time, so nothing is missed because of the order objects were created in
+        ResolveLevelSelectPanels();
+
+        if (levelSelectPanels.Count == 0)
+        {
+            Debug.LogWarning("JolenGameManager: could not find the Level Select panel. Drag it into the 'Level Select Panel' field of the GameManager.");
+            return;
+        }
+
+        string names = "";
+        for (int i = 0; i < levelSelectPanels.Count; i++)
+        {
+            if (levelSelectPanels[i] == null) continue;
+            levelSelectPanels[i].SetActive(visible);
+            names += levelSelectPanels[i].name + "  ";
+        }
+
+        Debug.Log("JolenGameManager: level select " + (visible ? "shown" : "hidden") + " -> " + names);
+    }
+
+    private bool IsLevelSelectVisible()
+    {
+        for (int i = 0; i < levelSelectPanels.Count; i++)
+        {
+            if (levelSelectPanels[i] != null && levelSelectPanels[i].activeInHierarchy) return true;
+        }
+
+        return levelSelectPanel != null && levelSelectPanel.activeInHierarchy;
+    }
+
+    // If anything switches the menu back on while a level is being played, switch it off again
+    private void LateUpdate()
+    {
+        if (!isLevelSelectHidden) return;
+
+        for (int i = 0; i < levelSelectPanels.Count; i++)
+        {
+            if (levelSelectPanels[i] != null && levelSelectPanels[i].activeSelf)
+            {
+                levelSelectPanels[i].SetActive(false);
+            }
+        }
+    }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -102,7 +242,9 @@ public class JolenGameManager : MonoBehaviour
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
 
-        highestUnlockedLevel = PlayerPrefs.GetInt("HighestUnlockedLevel", 1);
+        highestUnlockedLevel = Mathf.Max(
+            PlayerPrefs.GetInt("HighestUnlockedLevel", 1),
+            PlayerPrefs.GetInt("Jolen_HighestUnlockedIndex", 1));
 
         if (playerShoot == null)
         {
@@ -139,7 +281,7 @@ public class JolenGameManager : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            bool isMainUIOpen = (levelSelectPanel != null && levelSelectPanel.activeInHierarchy) ||
+            bool isMainUIOpen = IsLevelSelectVisible() ||
                                (winLevelPanel != null && winLevelPanel.activeInHierarchy) ||
                                (gameOverPanel != null && gameOverPanel.activeInHierarchy);
 
@@ -300,7 +442,7 @@ public class JolenGameManager : MonoBehaviour
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
-        if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
+        SetLevelSelectVisible(false);
 
         if (gameplayHUDParent != null) gameplayHUDParent.SetActive(true);
         if (jolenInventory != null) jolenInventory.SetUIVisible(true);
@@ -420,7 +562,7 @@ public class JolenGameManager : MonoBehaviour
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
-        if (levelSelectPanel != null) levelSelectPanel.SetActive(true);
+        SetLevelSelectVisible(true);
 
         UpdateLevelButtonsState();
         Cursor.lockState = CursorLockMode.None;
@@ -548,7 +690,7 @@ public class JolenGameManager : MonoBehaviour
         if (winLevelPanel != null) winLevelPanel.SetActive(true);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
-        if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
+        SetLevelSelectVisible(false);
 
         if (powerUpSpawnRoutine != null) StopCoroutine(powerUpSpawnRoutine);
         if (activePowerUpInstance != null) Destroy(activePowerUpInstance);
@@ -560,6 +702,9 @@ public class JolenGameManager : MonoBehaviour
             PlayerPrefs.SetInt("HighestUnlockedLevel", highestUnlockedLevel);
             PlayerPrefs.Save();
         }
+
+        // Tell the Level Select script too, so it does not re-lock the level you just unlocked
+        LevelSelectManager.UnlockButtonIndex(highestUnlockedLevel);
 
         UpdateLevelButtonsState();
         if (nextLevelButton != null) nextLevelButton.interactable = (currentLevel < maxLevels);
@@ -604,6 +749,8 @@ public class JolenGameManager : MonoBehaviour
 
     private void UpdateLevelButtonsState()
     {
+        LevelSelectManager.UnlockButtonIndex(highestUnlockedLevel);
+
         if (levelButtons == null) return;
         for (int i = 0; i < levelButtons.Length; i++)
         {
