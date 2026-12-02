@@ -22,7 +22,7 @@ MonoBehaviour:
   enableMovingObstacles: 1
   timeLimitSeconds: 40
   groundFrictionMode: 2
-  windStrength: 10
+  windStrength: 7
   windSide: 0
   startingJolens: 2
   startingHeavyJolens: 1
