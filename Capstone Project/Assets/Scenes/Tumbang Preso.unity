@@ -6949,6 +6949,7 @@ MonoBehaviour:
   gameManager: {fileID: 389614078}
   twoPlayer: {fileID: 1604672750}
   panel: {fileID: 1552172153}
+  panelAnimator: {fileID: 0}
   soloButton: {fileID: 2087384040}
   twoPlayerButton: {fileID: 1832718794}
   lockIcon: {fileID: 1454097988}
@@ -41675,6 +41676,7 @@ GameObject:
   - component: {fileID: 813871855}
   - component: {fileID: 813871857}
   - component: {fileID: 813871856}
+  - component: {fileID: 813871858}
   m_Layer: 5
   m_Name: Image
   m_TagString: Untagged
@@ -41693,7 +41695,10 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1496497607}
+  - {fileID: 2087384039}
+  - {fileID: 1832718793}
   m_Father: {fileID: 1552172154}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -41739,6 +41744,23 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 813871854}
   m_CullTransparentMesh: 1
+--- !u!114 &813871858
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 813871854}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c647d8efae42654fbff15df399abbd6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  topOffsetY: 900
+  dropDuration: 1
+  riseDuration: 1
+  bounceStrength: 1.6
+  playDropOnEnable: 1
 --- !u!1001 &814273278
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -80841,11 +80863,11 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1552172154}
+  m_Father: {fileID: 813871855}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.0043755, y: 198.31}
+  m_AnchoredPosition: {x: -0.000019031111, y: 198.30994}
   m_SizeDelta: {x: 1374.5215, y: 226.9}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1496497608
@@ -83941,7 +83963,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1552172154
 RectTransform:
   m_ObjectHideFlags: 0
@@ -83955,9 +83977,6 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 813871855}
-  - {fileID: 1496497607}
-  - {fileID: 2087384039}
-  - {fileID: 1832718793}
   m_Father: {fileID: 134277395}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -97669,18 +97688,18 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1832718792}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1817781378}
   - {fileID: 1454097989}
-  m_Father: {fileID: 1552172154}
+  m_Father: {fileID: 813871855}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.000026674, y: -167}
+  m_AnchoredPosition: {x: -0.0044288924, y: -167.00003}
   m_SizeDelta: {x: 484.88, y: 150.05}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1832718794
@@ -111498,17 +111517,17 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2087384038}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1962644188}
-  m_Father: {fileID: 1552172154}
+  m_Father: {fileID: 813871855}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.0043659, y: -8}
+  m_AnchoredPosition: {x: -0.000028631184, y: -8}
   m_SizeDelta: {x: 484.8781, y: 150.049}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2087384040
