@@ -69,12 +69,10 @@ public class JolenInventory : MonoBehaviour
     private bool uiVisible = true;
     private Coroutine fadeRoutine;
 
-    // Built-in UI objects
     private GameObject builtInCanvas;
     private RectTransform builtInBoxRect;
     private TextMeshProUGUI builtInSelectedText;
 
-    // Auto-generated sprites when no custom sprites are assigned
     private Texture2D starTexture;
     private Sprite starSprite;
     private Texture2D heartTexture;
@@ -206,6 +204,11 @@ public class JolenInventory : MonoBehaviour
         return Equipped;
     }
 
+    public void NotifyCurrentSelection(string prefix = "Next jolen:")
+    {
+        TriggerSelectionText(prefix);
+    }
+
     public void SetUIVisible(bool visible)
     {
         if (useBuiltInUI) EnsureBuiltInUI();
@@ -228,9 +231,6 @@ public class JolenInventory : MonoBehaviour
         }
     }
 
-    // ---------------------------------------------------------------
-    //  REFRESH & CENTER SLOTS INSIDE THE INVENTORY BOX
-    // ---------------------------------------------------------------
     private void RefreshUI()
     {
         if (useBuiltInUI)
@@ -394,10 +394,7 @@ public class JolenInventory : MonoBehaviour
         return (collectedLightSprite != null) ? collectedLightSprite : GetOrCreateMarbleSprite();
     }
 
-    // ---------------------------------------------------------------
-    //  SELECTION TEXT (APPEARS ONLY WHEN CHANGING, THEN FADES OUT)
-    // ---------------------------------------------------------------
-    private void TriggerSelectionText()
+    private void TriggerSelectionText(string prefix = "Selected:")
     {
         if (!uiVisible || items.Count == 0) return;
 
@@ -409,7 +406,7 @@ public class JolenInventory : MonoBehaviour
             ? "starting jolen"
             : $"knocked-out jolen #{current.sourceIndex + 1}";
 
-        string message = $"Selected: {weightStr} {typeStr} ({currentIndex + 1}/{items.Count})";
+        string message = $"{prefix} {weightStr} {typeStr} ({currentIndex + 1}/{items.Count})";
 
         TextMeshProUGUI activeText = (customSelectedText != null) ? customSelectedText : builtInSelectedText;
         if (activeText == null) return;
@@ -484,9 +481,6 @@ public class JolenInventory : MonoBehaviour
         }
     }
 
-    // ---------------------------------------------------------------
-    //  BUILT-IN CANVAS & PROCEDURAL ICON GENERATION
-    // ---------------------------------------------------------------
     private void EnsureBuiltInUI()
     {
         if (builtInCanvas != null) return;

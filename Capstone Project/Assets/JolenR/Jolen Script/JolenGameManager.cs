@@ -90,6 +90,24 @@ public class JolenGameManager : MonoBehaviour
         return false;
     }
 
+    private JolenEnvironmentIntroManager EnsureEnvironmentIntroManager()
+    {
+        if (JolenEnvironmentIntroManager.Instance != null)
+        {
+            return JolenEnvironmentIntroManager.Instance;
+        }
+
+        JolenEnvironmentIntroManager existing = FindFirstObjectByType<JolenEnvironmentIntroManager>();
+        if (existing != null)
+        {
+            return existing;
+        }
+
+        GameObject introObj = new GameObject("JolenEnvironmentIntroManager");
+        introObj.transform.SetParent(transform, false);
+        return introObj.AddComponent<JolenEnvironmentIntroManager>();
+    }
+
     // ---------------------------------------------------------------
     //  LEVEL SELECT MENU: find it by itself and hide it for real
     // ---------------------------------------------------------------
@@ -101,7 +119,6 @@ public class JolenGameManager : MonoBehaviour
         return other != null && (t == other.transform || other.transform.IsChildOf(t));
     }
 
-    // Never hide a root canvas, or anything that holds the win / game over / pause panels or the gameplay HUD
     private bool IsProtectedPanel(Transform t)
     {
         if (t == null) return true;
@@ -120,7 +137,6 @@ public class JolenGameManager : MonoBehaviour
         if (!levelSelectPanels.Contains(go)) levelSelectPanels.Add(go);
     }
 
-    // The top-level panel (a direct child of the ROOT canvas) that contains this button
     private void AddPanelContaining(Transform leaf)
     {
         if (leaf == null) return;
@@ -146,10 +162,8 @@ public class JolenGameManager : MonoBehaviour
     {
         levelSelectPanels.Clear();
 
-        // 1. The panel you assigned in the Inspector
         AddLevelSelectPanel(levelSelectPanel);
 
-        // 2. The panels that hold your level buttons (finds the menu even if the field above is empty or wrong)
         if (levelButtons != null)
         {
             for (int i = 0; i < levelButtons.Length; i++)
@@ -158,7 +172,6 @@ public class JolenGameManager : MonoBehaviour
             }
         }
 
-        // 3. Any button that starts a level (Tutorial play button, Level play buttons...)
         Button[] sceneButtons = FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         for (int i = 0; i < sceneButtons.Length; i++)
         {
@@ -185,7 +198,6 @@ public class JolenGameManager : MonoBehaviour
     {
         isLevelSelectHidden = !visible;
 
-        // Look again every time, so nothing is missed because of the order objects were created in
         ResolveLevelSelectPanels();
 
         if (levelSelectPanels.Count == 0)
@@ -194,15 +206,11 @@ public class JolenGameManager : MonoBehaviour
             return;
         }
 
-        string names = "";
         for (int i = 0; i < levelSelectPanels.Count; i++)
         {
             if (levelSelectPanels[i] == null) continue;
             levelSelectPanels[i].SetActive(visible);
-            names += levelSelectPanels[i].name + "  ";
         }
-
-        Debug.Log("JolenGameManager: level select " + (visible ? "shown" : "hidden") + " -> " + names);
     }
 
     private bool IsLevelSelectVisible()
@@ -215,7 +223,6 @@ public class JolenGameManager : MonoBehaviour
         return levelSelectPanel != null && levelSelectPanel.activeInHierarchy;
     }
 
-    // If anything switches the menu back on while a level is being played, switch it off again
     private void LateUpdate()
     {
         if (!isLevelSelectHidden) return;
@@ -255,6 +262,8 @@ public class JolenGameManager : MonoBehaviour
         {
             jolenInventory = FindFirstObjectByType<JolenInventory>();
         }
+
+        EnsureEnvironmentIntroManager();
     }
 
     private void Start()
@@ -279,6 +288,8 @@ public class JolenGameManager : MonoBehaviour
 
     private void Update()
     {
+        bool isIntroActive = (JolenEnvironmentIntroManager.Instance != null && JolenEnvironmentIntroManager.Instance.IsIntroActive);
+
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             bool isMainUIOpen = IsLevelSelectVisible() ||
@@ -287,14 +298,14 @@ public class JolenGameManager : MonoBehaviour
 
             bool isTutorialActive = (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive);
 
-            if (!isMainUIOpen && !isTransitioning && !isTutorialActive)
+            if (!isMainUIOpen && !isTransitioning && !isTutorialActive && !isIntroActive)
             {
                 if (isPaused) ResumeGame();
                 else PauseGame();
             }
         }
 
-        if (isTimerRunning && !isTransitioning && !isPaused && currentLevel > 1)
+        if (isTimerRunning && !isTransitioning && !isPaused && !isIntroActive && currentLevel > 1)
         {
             currentCountdownTimer -= Time.deltaTime;
 
@@ -330,7 +341,8 @@ public class JolenGameManager : MonoBehaviour
         {
             yield return new WaitForSeconds(10f);
 
-            if (!isTimerRunning || isPaused || isTransitioning) continue;
+            bool isIntroActive = (JolenEnvironmentIntroManager.Instance != null && JolenEnvironmentIntroManager.Instance.IsIntroActive);
+            if (!isTimerRunning || isPaused || isTransitioning || isIntroActive) continue;
 
             if (activePowerUpInstance != null)
             {
@@ -377,6 +389,7 @@ public class JolenGameManager : MonoBehaviour
     public void PauseGame()
     {
         if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive) return;
+        if (JolenEnvironmentIntroManager.Instance != null && JolenEnvironmentIntroManager.Instance.IsIntroActive) return;
 
         isPaused = true;
         Time.timeScale = 0f;
@@ -455,10 +468,20 @@ public class JolenGameManager : MonoBehaviour
         JolenLevelData levelData = (targetSpawner != null) ? targetSpawner.GetCurrentLevelData(levelNumber) : null;
         bool isTutorial = IsTutorialLevel(levelData);
 
+        if (JolenGroundFriction.Instance != null)
+        {
+            JolenGroundFriction.Instance.SetUIVisible(true);
+            JolenGroundFriction.Instance.SetupForLevel(levelData);
+        }
+
+        JolenEnvironmentIntroManager introManager = EnsureEnvironmentIntroManager();
+
         if (isTutorial)
         {
             isTimerRunning = false;
             if (timerText != null) timerText.gameObject.SetActive(false);
+
+            if (introManager != null) introManager.CloseIntroPanel();
 
             if (JolenTutorialManager.Instance != null)
             {
@@ -475,12 +498,15 @@ public class JolenGameManager : MonoBehaviour
             isTimerRunning = useTimeLimit;
             if (timerText != null) timerText.gameObject.SetActive(useTimeLimit);
             if (useTimeLimit) powerUpSpawnRoutine = StartCoroutine(PowerUpSpawnLoop());
-        }
 
-        if (JolenGroundFriction.Instance != null)
-        {
-            JolenGroundFriction.Instance.SetUIVisible(true);
-            JolenGroundFriction.Instance.SetupForLevel(levelData);
+            if (introManager != null && introManager.ShouldShowForLevel(levelNumber, levelData))
+            {
+                introManager.OpenIntroPanel();
+            }
+            else if (introManager != null)
+            {
+                introManager.CloseIntroPanel();
+            }
         }
 
         levelTimeLimit = (levelData != null && !isTutorial) ? levelData.timeLimitSeconds : 15f;
@@ -556,6 +582,7 @@ public class JolenGameManager : MonoBehaviour
         if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(false);
         if (JolenGroundFriction.Instance != null) JolenGroundFriction.Instance.SetUIVisible(false);
         if (JolenTutorialManager.Instance != null) JolenTutorialManager.Instance.CloseTutorialPanel();
+        if (JolenEnvironmentIntroManager.Instance != null) JolenEnvironmentIntroManager.Instance.CloseIntroPanel();
 
         if (playerShoot != null) playerShoot.ResetToOrigin();
         if (JolenWind.Instance != null) JolenWind.Instance.Clear();
@@ -664,6 +691,7 @@ public class JolenGameManager : MonoBehaviour
         if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(false);
         if (JolenGroundFriction.Instance != null) JolenGroundFriction.Instance.SetUIVisible(false);
         if (JolenTutorialManager.Instance != null) JolenTutorialManager.Instance.CloseTutorialPanel();
+        if (JolenEnvironmentIntroManager.Instance != null) JolenEnvironmentIntroManager.Instance.CloseIntroPanel();
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -687,6 +715,7 @@ public class JolenGameManager : MonoBehaviour
         if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(false);
         if (JolenGroundFriction.Instance != null) JolenGroundFriction.Instance.SetUIVisible(false);
         if (JolenTutorialManager.Instance != null) JolenTutorialManager.Instance.CloseTutorialPanel();
+        if (JolenEnvironmentIntroManager.Instance != null) JolenEnvironmentIntroManager.Instance.CloseIntroPanel();
         if (winLevelPanel != null) winLevelPanel.SetActive(true);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
@@ -703,7 +732,6 @@ public class JolenGameManager : MonoBehaviour
             PlayerPrefs.Save();
         }
 
-        // Tell the Level Select script too, so it does not re-lock the level you just unlocked
         LevelSelectManager.UnlockButtonIndex(highestUnlockedLevel);
 
         UpdateLevelButtonsState();

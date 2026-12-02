@@ -47,6 +47,7 @@ public class JolenWind : MonoBehaviour
 
     public bool IsActive => isActive && currentStrength > 0.001f;
     public float CurrentStrength => currentStrength;
+    public RectTransform IndicatorRect => (customWindLabel != null) ? customWindLabel.rectTransform : builtInContainerRect;
 
     // Direction the wind pushes the jolen
     public Vector3 WindBlowDirection => IsActive ? windBlowDirection : Vector3.zero;

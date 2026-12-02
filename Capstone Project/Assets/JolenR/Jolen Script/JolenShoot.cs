@@ -91,6 +91,12 @@ public class Shoot : MonoBehaviour
     [SerializeField] private float lowFrictionDrag = 0.01f;
     [SerializeField] private float lowFrictionAngularDrag = 0.01f;
 
+    [Header("High Friction Stuck Detection")]
+    [Tooltip("Speed below which a jolen on High Friction ground is considered stalling/stuck")]
+    [SerializeField] private float highFrictionStuckSpeed = 0.45f;
+    [Tooltip("Seconds spent below High Friction Stuck Speed before losing the jolen")]
+    [SerializeField] private float highFrictionStuckDuration = 0.75f;
+
     [Header("Weight Classes & Penalty")]
     [Tooltip("Mass of a Normal jolen. Heavy jolens multiply this (see JolenWeightSettings)")]
     [SerializeField] private float baseMass = 1.0f;
@@ -144,6 +150,8 @@ public class Shoot : MonoBehaviour
     private bool isCharging = false;
     private bool isShot = false;
     private float stopTimer = 0f;
+    private float highFrictionStuckTimer = 0f;
+    private bool wasStuckInHighFriction = false;
     private float focusTargetTimer = 0f;
     private bool shouldFocusTarget = true;
     private float initialOverviewTimer = 0f;
@@ -283,6 +291,14 @@ public class Shoot : MonoBehaviour
 
         if (Time.timeScale <= 0f) return;
 
+        if (JolenEnvironmentIntroManager.Instance != null && JolenEnvironmentIntroManager.Instance.IsIntroActive)
+        {
+            ballRigidbody.transform.position = lockedPosition;
+            isInitialOverview = true;
+            initialOverviewTimer = 0f;
+            return;
+        }
+
         if (isInitialOverview)
         {
             initialOverviewTimer += Time.deltaTime;
@@ -298,7 +314,11 @@ public class Shoot : MonoBehaviour
             RefreshActiveSurfaceFriction();
             ApplyPreciseSideCurvePhysics();
             ApplyGroundedFrictionDamping();
-            CheckIfBallStopped();
+            MonitorHighFrictionStuck();
+            if (isShot)
+            {
+                CheckIfBallStopped();
+            }
             return;
         }
 
@@ -506,7 +526,6 @@ public class Shoot : MonoBehaviour
         {
             EquipItem(item);
 
-            // Tutorial Step 5: Scroll Mouse Wheel to switch jolens in the inventory box
             if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.CurrentStep == 5)
             {
                 JolenTutorialManager.Instance.TryAdvanceStep(5);
@@ -514,12 +533,17 @@ public class Shoot : MonoBehaviour
         }
     }
 
-    private void EquipItem(JolenItem item)
+    private void EquipItem(JolenItem item, bool notifyInventory = false)
     {
         float floorY = (ballCollider != null) ? ballCollider.bounds.min.y : lockedPosition.y;
 
         SetJolenIdentity(item.weight, item.color);
         PlaceBallAt(lockedPosition, floorY);
+
+        if (notifyInventory && inventory != null)
+        {
+            inventory.NotifyCurrentSelection("Stuck in High Friction! Switched to:");
+        }
 
         if (SoundManager.Instance != null) SoundManager.Instance.PlayShiftOverviewSound();
     }
@@ -659,6 +683,12 @@ public class Shoot : MonoBehaviour
     // ---------------------------------------------------------------
     //  SURFACE FRICTION MECHANICS
     // ---------------------------------------------------------------
+    private bool IsOnHighFrictionGround()
+    {
+        if (currentSurfaceType == "High Friction") return true;
+        return JolenGroundFriction.Instance != null && JolenGroundFriction.Instance.IsHighFriction;
+    }
+
     private void OnTriggerStay(Collider other)
     {
         if (other.CompareTag("HighFriction")) triggerSurfaceType = "High Friction";
@@ -755,13 +785,42 @@ public class Shoot : MonoBehaviour
     private void ApplyGroundedFrictionDamping()
     {
         if (ballRigidbody == null || ballRigidbody.isKinematic) return;
-        if (currentSurfaceType != "High Friction") return;
+        if (!IsOnHighFrictionGround()) return;
         if (!IsGrounded(out _)) return;
 
         Vector3 horizontalVel = new Vector3(ballRigidbody.velocity.x, 0f, ballRigidbody.velocity.z);
         Vector3 dampedHorizontal = Vector3.Lerp(horizontalVel, Vector3.zero, highFrictionRollDamping * Time.deltaTime);
         ballRigidbody.velocity = new Vector3(dampedHorizontal.x, ballRigidbody.velocity.y, dampedHorizontal.z);
         ballRigidbody.angularVelocity = Vector3.Lerp(ballRigidbody.angularVelocity, Vector3.zero, highFrictionRollDamping * Time.deltaTime);
+    }
+
+    private void MonitorHighFrictionStuck()
+    {
+        if (!isShot || ballRigidbody == null || ballRigidbody.isKinematic)
+        {
+            highFrictionStuckTimer = 0f;
+            return;
+        }
+
+        if (!IsOnHighFrictionGround() || !IsGrounded(out float restY))
+        {
+            highFrictionStuckTimer = 0f;
+            return;
+        }
+
+        if (ballRigidbody.velocity.magnitude <= highFrictionStuckSpeed)
+        {
+            highFrictionStuckTimer += Time.deltaTime;
+            if (highFrictionStuckTimer >= highFrictionStuckDuration)
+            {
+                wasStuckInHighFriction = !knockedOutThisTurn;
+                FinalizeStoppedBall(restY);
+            }
+        }
+        else
+        {
+            highFrictionStuckTimer = 0f;
+        }
     }
 
     private void ResetSurfaceFriction()
@@ -783,18 +842,15 @@ public class Shoot : MonoBehaviour
     {
         if (frictionStatusText == null) return;
 
-        if (currentSurfaceType == "High Friction")
-        {
-            frictionStatusText.text = "<color=orange>Surface: High Friction</color>";
-        }
-        else if (currentSurfaceType == "Low Friction")
-        {
-            frictionStatusText.text = "<color=cyan>Surface: Low Friction</color>";
-        }
-        else
-        {
-            frictionStatusText.text = "Surface: Normal";
-        }
+        JolenFrictionMode mode = JolenFrictionMode.Normal;
+        if (currentSurfaceType == "High Friction") mode = JolenFrictionMode.HighFriction;
+        else if (currentSurfaceType == "Low Friction") mode = JolenFrictionMode.LowFriction;
+
+        string hex = (JolenGroundFriction.Instance != null)
+            ? JolenGroundFriction.Instance.GetHexForMode(mode, false)
+            : "FFFFFF";
+
+        frictionStatusText.text = $"<color=#{hex}>Surface: {currentSurfaceType}</color>";
     }
 
     public void FaceNearestTarget()
@@ -886,31 +942,41 @@ public class Shoot : MonoBehaviour
 
             if (stopTimer >= stopDuration)
             {
-                if (SoundManager.Instance != null) SoundManager.Instance.StopRollingSound();
-
-                lockedPosition = ballRigidbody.transform.position;
-                lockedPosition.y = restY;
-
-                ballRigidbody.velocity = Vector3.zero;
-                ballRigidbody.angularVelocity = Vector3.zero;
-
-                ballRigidbody.isKinematic = true;
-                ballRigidbody.constraints = RigidbodyConstraints.FreezeAll;
-
-                isShot = false;
-                stopTimer = 0f;
-
-                isResolvingShot = true;
-                StartCoroutine(ResolveShotRoutine(turnId));
-
-                shouldFocusTarget = false;
-                focusTargetTimer = 0f;
+                if (!knockedOutThisTurn && IsOnHighFrictionGround())
+                {
+                    wasStuckInHighFriction = true;
+                }
+                FinalizeStoppedBall(restY);
             }
         }
         else
         {
             stopTimer = 0f;
         }
+    }
+
+    private void FinalizeStoppedBall(float restY)
+    {
+        if (SoundManager.Instance != null) SoundManager.Instance.StopRollingSound();
+
+        lockedPosition = ballRigidbody.transform.position;
+        lockedPosition.y = restY;
+
+        ballRigidbody.velocity = Vector3.zero;
+        ballRigidbody.angularVelocity = Vector3.zero;
+
+        ballRigidbody.isKinematic = true;
+        ballRigidbody.constraints = RigidbodyConstraints.FreezeAll;
+
+        isShot = false;
+        stopTimer = 0f;
+        highFrictionStuckTimer = 0f;
+
+        isResolvingShot = true;
+        StartCoroutine(ResolveShotRoutine(turnId));
+
+        shouldFocusTarget = false;
+        focusTargetTimer = 0f;
     }
 
     private IEnumerator ResolveShotRoutine(int expectedTurn)
@@ -930,9 +996,12 @@ public class Shoot : MonoBehaviour
             yield break;
         }
 
-        if (!knockedOutThisTurn && loseJolenOnMiss)
+        bool stuckInHighFriction = !knockedOutThisTurn && (wasStuckInHighFriction || IsOnHighFrictionGround());
+        wasStuckInHighFriction = false;
+
+        if (!knockedOutThisTurn && (loseJolenOnMiss || stuckInHighFriction))
         {
-            LoseCurrentJolen();
+            LoseCurrentJolen(stuckInHighFriction);
 
             if (inventory == null || inventory.IsEmpty)
             {
@@ -949,7 +1018,7 @@ public class Shoot : MonoBehaviour
         isResolvingShot = false;
     }
 
-    private void LoseCurrentJolen()
+    private void LoseCurrentJolen(bool notifyStuckSwitch = false)
     {
         if (inventory == null) return;
 
@@ -957,7 +1026,7 @@ public class Shoot : MonoBehaviour
 
         if (next != null)
         {
-            EquipItem(next);
+            EquipItem(next, notifyStuckSwitch);
         }
         else if (JolenGameManager.Instance != null)
         {
@@ -1020,6 +1089,8 @@ public class Shoot : MonoBehaviour
 
         isShot = true;
         stopTimer = 0f;
+        highFrictionStuckTimer = 0f;
+        wasStuckInHighFriction = false;
         shouldFocusTarget = false;
 
         turnId++;
@@ -1032,6 +1103,7 @@ public class Shoot : MonoBehaviour
     public void NotifyKnockOut()
     {
         knockedOutThisTurn = true;
+        wasStuckInHighFriction = false;
 
         if (currentPenaltyLevel > 0)
         {
@@ -1364,6 +1436,8 @@ public class Shoot : MonoBehaviour
         isCharging = false;
         isShotFinishedCurving = false;
         stopTimer = 0f;
+        highFrictionStuckTimer = 0f;
+        wasStuckInHighFriction = false;
         shouldFocusTarget = true;
         isResolvingShot = false;
 
@@ -1428,7 +1502,7 @@ public class Shoot : MonoBehaviour
 
         if (isMiss)
         {
-            LoseCurrentJolen();
+            LoseCurrentJolen(false);
         }
 
         Cursor.lockState = CursorLockMode.None;

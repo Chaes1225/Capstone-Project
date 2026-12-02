@@ -47,7 +47,7 @@ public class JolenGroundFriction : MonoBehaviour
     private Material groundMaterialInstance;
     private BoxCollider childFrictionTrigger;
     private JolenFrictionMode currentMode = JolenFrictionMode.Normal;
-    private Color defaultNormalColor = Color.white;
+    private Color defaultNormalColor = new Color(0.28f, 0.68f, 0.24f, 1f);
     private Color targetGroundColor = Color.white;
     private float intervalTimer = 0f;
     private bool uiVisible = false;
@@ -61,6 +61,12 @@ public class JolenGroundFriction : MonoBehaviour
     public JolenFrictionMode CurrentMode => currentMode;
     public bool IsHighFriction => currentMode == JolenFrictionMode.HighFriction;
     public bool IsLowFriction => currentMode == JolenFrictionMode.LowFriction;
+    public RectTransform BadgeRect => (customFrictionText != null) ? customFrictionText.rectTransform : builtInBadgeRect;
+
+    public Color HighFrictionColor => highFrictionColor;
+    public Color LowFrictionColor => lowFrictionColor;
+    public Color NormalFrictionColor => defaultNormalColor;
+    public Color ActiveGroundColor => targetGroundColor;
 
     private void Awake()
     {
@@ -77,7 +83,14 @@ public class JolenGroundFriction : MonoBehaviour
         if (groundRenderer != null)
         {
             groundMaterialInstance = groundRenderer.material;
-            defaultNormalColor = groundMaterialInstance.color;
+            if (groundMaterialInstance.HasProperty("_BaseColor"))
+            {
+                defaultNormalColor = groundMaterialInstance.GetColor("_BaseColor");
+            }
+            else
+            {
+                defaultNormalColor = groundMaterialInstance.color;
+            }
             targetGroundColor = defaultNormalColor;
         }
 
@@ -100,7 +113,7 @@ public class JolenGroundFriction : MonoBehaviour
         {
             if (randomizeIfNoLevelData)
             {
-                RandomizeFriction();
+                RandomizeFriction(true);
             }
             else
             {
@@ -123,7 +136,10 @@ public class JolenGroundFriction : MonoBehaviour
 
         if (groundMaterialInstance != null)
         {
-            Color current = groundMaterialInstance.color;
+            Color current = groundMaterialInstance.HasProperty("_BaseColor")
+                ? groundMaterialInstance.GetColor("_BaseColor")
+                : groundMaterialInstance.color;
+
             Color next = Color.Lerp(current, targetGroundColor, colorTransitionSpeed * Time.deltaTime);
             groundMaterialInstance.color = next;
             if (groundMaterialInstance.HasProperty("_BaseColor"))
@@ -138,7 +154,7 @@ public class JolenGroundFriction : MonoBehaviour
             if (intervalTimer >= changeIntervalSeconds)
             {
                 intervalTimer = 0f;
-                RandomizeFriction();
+                RandomizeFriction(false);
             }
         }
     }
@@ -161,6 +177,8 @@ public class JolenGroundFriction : MonoBehaviour
         {
             customFrictionText.font = frictionLabelFont;
         }
+
+        UpdateFrictionText();
     }
 
     private void OnDestroy()
@@ -176,21 +194,21 @@ public class JolenGroundFriction : MonoBehaviour
 
         if (levelData == null || levelData.groundFrictionMode == JolenFrictionMode.Random)
         {
-            RandomizeFriction();
+            RandomizeFriction(true);
             return;
         }
 
-        ApplyFrictionMode(levelData.groundFrictionMode, false);
+        ApplyFrictionMode(levelData.groundFrictionMode, true);
     }
 
-    public void RandomizeFriction()
+    public void RandomizeFriction(bool instantColor = false)
     {
         intervalTimer = 0f;
         JolenFrictionMode chosen = (Random.value < highFrictionChance)
             ? JolenFrictionMode.HighFriction
             : JolenFrictionMode.LowFriction;
 
-        ApplyFrictionMode(chosen, false);
+        ApplyFrictionMode(chosen, instantColor);
     }
 
     public void SetNormalFriction()
@@ -212,7 +230,7 @@ public class JolenGroundFriction : MonoBehaviour
     {
         if (mode == JolenFrictionMode.Random)
         {
-            RandomizeFriction();
+            RandomizeFriction(instantColor);
             return;
         }
 
@@ -283,21 +301,35 @@ public class JolenGroundFriction : MonoBehaviour
         }
     }
 
-    private void UpdateFrictionText()
+    public string GetHexForMode(JolenFrictionMode mode, bool darkenForLightCard = false)
     {
-        string formatted;
-        if (currentMode == JolenFrictionMode.HighFriction)
+        Color src = defaultNormalColor;
+        if (mode == JolenFrictionMode.HighFriction) src = highFrictionColor;
+        else if (mode == JolenFrictionMode.LowFriction) src = lowFrictionColor;
+
+        Color.RGBToHSV(src, out float h, out float s, out float v);
+        if (darkenForLightCard)
         {
-            formatted = "Ground: <color=#FF9E44>HIGH FRICTION</color>";
-        }
-        else if (currentMode == JolenFrictionMode.LowFriction)
-        {
-            formatted = "Ground: <color=#4CE8FF>LOW FRICTION</color>";
+            v = Mathf.Clamp(v, 0.25f, 0.62f);
+            s = Mathf.Clamp01(s * 1.15f);
         }
         else
         {
-            formatted = "Ground: <color=#9EFF8A>NORMAL</color>";
+            v = Mathf.Max(v, 0.85f);
         }
+
+        Color adjusted = Color.HSVToRGB(h, s, v);
+        return ColorUtility.ToHtmlStringRGB(adjusted);
+    }
+
+    private void UpdateFrictionText()
+    {
+        string hex = GetHexForMode(currentMode, false);
+        string labelName = "NORMAL";
+        if (currentMode == JolenFrictionMode.HighFriction) labelName = "HIGH FRICTION";
+        else if (currentMode == JolenFrictionMode.LowFriction) labelName = "LOW FRICTION";
+
+        string formatted = $"Ground: <color=#{hex}>{labelName}</color>";
 
         if (builtInBadgeRect != null)
         {
