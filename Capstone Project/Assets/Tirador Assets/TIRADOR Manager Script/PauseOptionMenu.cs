@@ -158,6 +158,7 @@ public class PauseOptionsMenu : MonoBehaviour
             if (!(n.Contains("panel") || n.Contains("menu"))) continue;
             if (n.Contains("icon") || n.Contains("bg") || n.Contains("button")) continue;
             if (rt.GetComponent<PauseOptionsMarker>() != null) continue;
+            if (AlreadyHasSettings(rt)) continue;   // it has a SETTINGS button already: no second OPTIONS button
 
             try { Install(rt); }
             catch (System.Exception e) { Debug.LogWarning("[PauseOptionsMenu] Could not add the options page to '" + rt.name + "': " + e.Message); }
@@ -165,6 +166,21 @@ public class PauseOptionsMenu : MonoBehaviour
 
         // 3. Hide the buttons this scene should not show
         ApplyHideRules();
+    }
+
+    // True when this pause panel already has a SETTINGS / OPTIONS button (ours or yours), so we must not add another
+    private static bool AlreadyHasSettings(RectTransform panel)
+    {
+        if (panel.GetComponentInChildren<PauseOptionsMarker>(true) != null) return true;
+
+        Button[] buttons = panel.GetComponentsInChildren<Button>(true);
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            if (buttons[i] == null) continue;
+            if (buttons[i].name == "OptionsButton") return true;
+            if (LooksLikeSettingsButton(buttons[i])) return true;
+        }
+        return false;
     }
 
     private static void WireIfSettingsButton(Button b)

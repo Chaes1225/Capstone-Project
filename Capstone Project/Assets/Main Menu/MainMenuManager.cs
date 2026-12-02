@@ -7,6 +7,7 @@ public class MainMenuManager : MonoBehaviour
     [Header("UI Panels")]
     public GameObject titleScreenPanel;
     public GameObject characterSelectionPanel;
+    public GameObject creditsPanel;
 
     [Header("Character Carousel Settings")]
     [Tooltip("Drag your 3D character preview objects here (matching the character prefabs)")]
@@ -79,6 +80,7 @@ public class MainMenuManager : MonoBehaviour
 
         if (titleScreenPanel != null) titleScreenPanel.SetActive(true);
         if (characterSelectionPanel != null) characterSelectionPanel.SetActive(false);
+        if (creditsPanel != null) creditsPanel.SetActive(false);
 
         if (mapHubManager != null)
         {
@@ -97,6 +99,7 @@ public class MainMenuManager : MonoBehaviour
 
         if (titleScreenPanel != null) titleScreenPanel.SetActive(false);
         if (characterSelectionPanel != null) characterSelectionPanel.SetActive(true);
+        if (creditsPanel != null) creditsPanel.SetActive(false);
 
         if (mapHubManager != null)
         {
@@ -106,6 +109,23 @@ public class MainMenuManager : MonoBehaviour
         }
 
         UpdateCharacterDisplay();
+    }
+
+    // --- CREDITS FLOW ---
+
+    public void OpenCredits()
+    {
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        if (titleScreenPanel != null) titleScreenPanel.SetActive(false);
+        if (characterSelectionPanel != null) characterSelectionPanel.SetActive(false);
+        if (creditsPanel != null) creditsPanel.SetActive(true);
+    }
+
+    public void CloseCredits()
+    {
+        ShowTitleScreen();
     }
 
     // --- CAROUSEL LOGIC ---
@@ -181,6 +201,7 @@ public class MainMenuManager : MonoBehaviour
     {
         if (titleScreenPanel != null) titleScreenPanel.SetActive(false);
         if (characterSelectionPanel != null) characterSelectionPanel.SetActive(false);
+        if (creditsPanel != null) creditsPanel.SetActive(false);
 
         ToggleAllCharacters(false);
 

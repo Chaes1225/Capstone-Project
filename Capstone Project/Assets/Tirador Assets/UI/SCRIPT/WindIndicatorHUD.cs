@@ -43,13 +43,33 @@ public class WindIndicatorHUD : MonoBehaviour
     [Tooltip("How quickly the arrow turns as you move the camera. Higher = snappier.")]
     [SerializeField] private float turnSmoothing = 14f;
 
+    [Header("Rock Push (F = ma)")]
+    [Tooltip("Adds two lines: the sideways push on the selected rock (a = F / m) and how far it drifts at the distance below.")]
+    [SerializeField] private bool showRockPush = true;
+    [Tooltip("Distance (m) the drift number is worked out for.")]
+    [SerializeField] private float driftDistance = 20f;
+    [Tooltip("The pull (percent of the full pull) used for the drift number while the player is not pulling. While pulling, the real pull is used.")]
+    [SerializeField] private float driftPullPercent = 70f;
+    [Tooltip("Width of the auto-built panel when the rock lines are shown.")]
+    [SerializeField] private float rockPushPanelWidth = 300f;
+
+    [Header("Miss Hint")]
+    [Tooltip("After a rock lands without hitting, a short line under the panel says how the wind changed the shot and what to do. The wind area decides when (Miss Hints).")]
+    [SerializeField] private bool showMissHint = true;
+    [SerializeField] private float missHintSeconds = 4f;
+    [SerializeField] private float missHintFontSize = 22f;
+    [SerializeField] private float missHintWidth = 460f;
+
     [Header("Visibility")]
     [Tooltip("Hide the indicator while the game is paused or a menu is open (Time.timeScale = 0).")]
     [SerializeField] private bool hideWhenPaused = true;
     [Tooltip("ON: only show while the camera is inside a wind zone's box. OFF: show whenever any wind zone is active.")]
     [SerializeField] private bool onlyWhenInsideZone = false;
 
+    private TextMeshProUGUI hintLabel;
+    private float hintUntil;
     private Camera cam;
+    private PlayerShoot shooter;
     private Graphic arrowGraphic;
     private bool visible = true;
     private float currentAngle = 0f;
@@ -69,8 +89,56 @@ public class WindIndicatorHUD : MonoBehaviour
         visible = false;
     }
 
+    private void OnEnable()
+    {
+        WindZoneTirador.MissHint += OnMissHint;
+    }
+
+    private void OnDisable()
+    {
+        WindZoneTirador.MissHint -= OnMissHint;
+        if (hintLabel != null) hintLabel.gameObject.SetActive(false);
+    }
+
+    private void OnMissHint(string message)
+    {
+        if (!showMissHint) return;
+        if (hintLabel == null) BuildHintLabel();
+        if (hintLabel == null) return;
+        hintLabel.text = message;
+        hintLabel.gameObject.SetActive(true);
+        hintUntil = Time.unscaledTime + missHintSeconds;
+    }
+
+    private void BuildHintLabel()
+    {
+        Transform parent = visualRoot != null ? visualRoot.transform : (windLabel != null ? windLabel.transform.parent : null);
+        if (parent == null) return;
+
+        GameObject go = new GameObject("MissHint", typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        RectTransform rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.anchoredPosition = new Vector2(0f, -8f);
+        rt.sizeDelta = new Vector2(missHintWidth, 64f);
+
+        hintLabel = go.AddComponent<TextMeshProUGUI>();
+        hintLabel.alignment = TextAlignmentOptions.Top;
+        hintLabel.fontSize = missHintFontSize;
+        hintLabel.enableWordWrapping = true;
+        hintLabel.raycastTarget = false;
+        hintLabel.color = gustColor;
+        TMP_FontAsset f = labelFont != null ? labelFont : (windLabel != null ? windLabel.font : null);
+        if (f != null) hintLabel.font = f;
+        go.SetActive(false);
+    }
+
     private void Update()
     {
+        if (hintLabel != null && hintLabel.gameObject.activeSelf && Time.unscaledTime > hintUntil)
+            hintLabel.gameObject.SetActive(false);
+
         WindZoneTirador zone = PickZone();
         bool show = zone != null && (!hideWhenPaused || Time.timeScale > 0f);
 
@@ -153,7 +221,8 @@ public class WindIndicatorHUD : MonoBehaviour
         }
 
         bool gusting = zone.IsGusting;
-        bool warning = !gusting && zone.SecondsUntilGust <= gustWarningSeconds;
+        bool turning = zone.TurningSoon;
+        bool warning = !gusting && ((zone.GustsEnabled && zone.SecondsUntilGust <= gustWarningSeconds) || turning);
 
         if (arrowRect != null)
         {
@@ -175,12 +244,44 @@ public class WindIndicatorHUD : MonoBehaviour
 
             if (!hasSidewaysWind) line2 = "No sideways push";
             else if (gusting) line2 = "GUST! Pushes " + pushWord;
+            else if (turning) line2 = "Wind turning!";
             else if (warning) line2 = "Gust incoming";
             else line2 = "Pushes " + pushWord;
 
-            windLabel.text = line1 + "\n" + line2;
+            string text = line1 + "\n" + line2;
+            if (showRockPush && hasSidewaysWind) text += RockPushLines(zone, wind);
+            windLabel.text = text;
             windLabel.color = tint;
         }
+    }
+
+    // Two lines about the rock that will be fired: its mass with the sideways push (a = F / m), and the drift that gives
+    private string RockPushLines(WindZoneTirador zone, Vector3 wind)
+    {
+        if (shooter == null) shooter = FindObjectOfType<PlayerShoot>();
+        if (shooter == null || shooter.CurrentAmmo == null) return "\nPick up a rock";
+
+        float mass = shooter.CurrentAmmo.mass;
+        float accel = zone.AccelerationFor(mass);
+
+        // Speed of the rock: the real pull while pulling, else the reference pull
+        float speed = shooter.CurrentLaunchSpeed;
+        if (speed < 0.1f) speed = shooter.LaunchSpeedAtPullPercent(driftPullPercent, mass);
+
+        // Sideways part of the wind, seen from the player (positive = right)
+        Vector3 fwd = Vector3.ProjectOnPlane(cam != null ? cam.transform.forward : Vector3.forward, Vector3.up);
+        if (fwd.sqrMagnitude < 0.0001f) fwd = Vector3.forward;
+        fwd.Normalize();
+        float side = Vector3.Dot(wind, Vector3.Cross(Vector3.up, fwd));
+
+        float t = driftDistance / Mathf.Max(1f, speed);
+        float drift = 0.5f * accel * side * t * t;
+
+        string line3 = mass.ToString("0.#") + " kg rock: pushed " + accel.ToString("0.0") + " m/s\u00B2";
+        string line4 = Mathf.Abs(drift) < 0.05f
+            ? "No drift at " + driftDistance.ToString("0") + " m"
+            : "Drifts " + Mathf.Abs(drift).ToString("0.0") + " m " + (drift > 0f ? "RIGHT" : "LEFT") + " at " + driftDistance.ToString("0") + " m";
+        return "\n" + line3 + "\n" + line4;
     }
 
     private void SetVisible(bool show)
@@ -243,7 +344,8 @@ public class WindIndicatorHUD : MonoBehaviour
         panelRect.anchorMax = anchor;
         panelRect.pivot = new Vector2(0.5f, 0.5f);
         panelRect.anchoredPosition = anchoredPosition;
-        panelRect.sizeDelta = new Vector2(panelWidth, arrowSize + 80f);
+        float extraHeight = showRockPush ? 54f : 0f;
+        panelRect.sizeDelta = new Vector2(showRockPush ? Mathf.Max(panelWidth, rockPushPanelWidth) : panelWidth, arrowSize + 80f + extraHeight);
 
         Image panelImage = panel.AddComponent<Image>();
         panelImage.color = panelColor;
@@ -275,7 +377,7 @@ public class WindIndicatorHUD : MonoBehaviour
             labelRect.anchorMin = new Vector2(0f, 0f);
             labelRect.anchorMax = new Vector2(1f, 0f);
             labelRect.pivot = new Vector2(0.5f, 0f);
-            labelRect.sizeDelta = new Vector2(0f, 62f);
+            labelRect.sizeDelta = new Vector2(0f, 62f + extraHeight);
             labelRect.anchoredPosition = new Vector2(0f, 6f);
 
             windLabel = labelGO.AddComponent<TextMeshProUGUI>();
