@@ -3,15 +3,16 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-public class LevelSelectManager : MonoBehaviour
+public class JolenLevelSelectManager : MonoBehaviour
 {
-    public static LevelSelectManager Instance { get; private set; }
+    public static JolenLevelSelectManager Instance { get; private set; }
+    public static bool MenuDismissedForGameplay = false;
 
     private const string PrefKey = "Jolen_HighestUnlockedIndex";
     private const string LegacyPrefKey = "HighestUnlockedLevel";
 
-    [Header("Root Panel (Auto-Detected if Empty)")]
-    [Tooltip("Drag the parent UI Canvas or Panel that holds the Level Select UI.")]
+    [Header("Root UI Panel or Canvas")]
+    [Tooltip("Drag LevelSelectionPanel from the Hierarchy here.")]
     [SerializeField] private GameObject levelSelectRoot;
 
     [Header("Level Select Buttons (0 = Tutorial, 1 = Level 1 ... 5 = Level 5)")]
@@ -27,17 +28,20 @@ public class LevelSelectManager : MonoBehaviour
     private static int highestUnlockedIndex = 0;
     private GameObject[] resolvedLockIcons;
     private readonly List<GameObject> resolvedMenuContainers = new List<GameObject>();
+    private bool isMenuVisible = true;
 
     public static int HighestUnlockedIndex => highestUnlockedIndex;
 
-    public Transform GetFirstButtonTransform()
+    public GameObject GetLevelSelectRoot() => levelSelectRoot;
+
+    public Button[] GetLevelButtons() => levelButtons;
+
+    public Transform GetFirstLevelButton()
     {
-        if (levelButtons != null)
+        if (levelButtons == null) return null;
+        for (int i = 0; i < levelButtons.Length; i++)
         {
-            for (int i = 0; i < levelButtons.Length; i++)
-            {
-                if (levelButtons[i] != null) return levelButtons[i].transform;
-            }
+            if (levelButtons[i] != null) return levelButtons[i].transform;
         }
         return null;
     }
@@ -55,12 +59,25 @@ public class LevelSelectManager : MonoBehaviour
     private void OnEnable()
     {
         Instance = this;
+
+        if (ShouldStayHidden())
+        {
+            ForceHideNow();
+            return;
+        }
+
         SyncFromPlayerPrefs();
         RefreshButtons();
     }
 
     private void Update()
     {
+        if (ShouldStayHidden())
+        {
+            ForceHideNow();
+            return;
+        }
+
         if (!PlayerPrefs.HasKey(PrefKey) && !PlayerPrefs.HasKey(LegacyPrefKey))
         {
             highestUnlockedIndex = 0;
@@ -83,28 +100,54 @@ public class LevelSelectManager : MonoBehaviour
         RefreshButtons();
     }
 
-    private static bool IsValidSceneUIObject(GameObject obj)
+    private void LateUpdate()
     {
-        if (obj == null || !obj.scene.IsValid()) return false;
-        return obj.GetComponentsInChildren<Graphic>(true).Length > 0;
+        if (!isMenuVisible || ShouldStayHidden())
+        {
+            ForceHideNow();
+        }
     }
 
-    private static bool IsProtectedSystemCanvas(Transform t)
+    private bool ShouldStayHidden()
     {
-        if (t == null) return true;
-        string lower = t.name.ToLowerInvariant();
-        return lower.Contains("tutorial") ||
-               lower.Contains("mechanicsintro") ||
-               lower.Contains("gameplay") ||
-               lower.Contains("hud") ||
-               lower.Contains("win") ||
-               lower.Contains("gameover") ||
-               lower.Contains("pause");
+        if (MenuDismissedForGameplay) return true;
+        if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive) return true;
+        return false;
+    }
+
+    private void ForceHideNow()
+    {
+        isMenuVisible = false;
+
+        if (resolvedMenuContainers.Count == 0)
+        {
+            ResolveMenuContainers();
+        }
+
+        if (levelSelectRoot != null && levelSelectRoot.scene.IsValid() && levelSelectRoot.GetComponent<Canvas>() == null)
+        {
+            if (levelSelectRoot.activeSelf) levelSelectRoot.SetActive(false);
+        }
+
+        for (int i = 0; i < resolvedMenuContainers.Count; i++)
+        {
+            if (resolvedMenuContainers[i] != null && resolvedMenuContainers[i].activeSelf)
+            {
+                resolvedMenuContainers[i].SetActive(false);
+            }
+        }
+
+        if (GetComponent<RectTransform>() != null && GetComponent<Canvas>() == null && gameObject.activeSelf)
+        {
+            gameObject.SetActive(false);
+        }
     }
 
     private void AddContainerUnique(GameObject go)
     {
         if (go == null || !go.scene.IsValid()) return;
+        if (go.GetComponent<Canvas>() != null) return;
+
         if (!resolvedMenuContainers.Contains(go))
         {
             resolvedMenuContainers.Add(go);
@@ -115,82 +158,55 @@ public class LevelSelectManager : MonoBehaviour
     {
         resolvedMenuContainers.Clear();
 
-        // 1. Only trust levelSelectRoot if it is an in-scene object that actually contains UI Graphics
-        if (IsValidSceneUIObject(levelSelectRoot))
+        if (levelSelectRoot != null)
         {
-            AddContainerUnique(levelSelectRoot);
+            if (levelSelectRoot.scene.IsValid())
+            {
+                AddContainerUnique(levelSelectRoot);
+            }
+            else
+            {
+                GameObject sceneMatch = GameObject.Find(levelSelectRoot.name);
+                if (sceneMatch != null) AddContainerUnique(sceneMatch);
+            }
         }
 
-        // 2. Walk up from every assigned level button to find its top-level panel or dedicated Canvas
+        if (GetComponent<RectTransform>() != null && GetComponent<Canvas>() == null)
+        {
+            AddContainerUnique(gameObject);
+        }
+
         if (levelButtons != null)
         {
             for (int i = 0; i < levelButtons.Length; i++)
             {
-                if (levelButtons[i] != null)
+                if (levelButtons[i] == null) continue;
+
+                Transform current = levelButtons[i].transform;
+                while (current.parent != null)
                 {
-                    AddTopUIContainerFor(levelButtons[i].transform);
-                }
-            }
-        }
-
-        // 3. Also locate the "LEVEL SELECT" banner text in the scene so sibling headers are hidden too
-        TextMeshProUGUI[] allTexts = FindObjectsByType<TextMeshProUGUI>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        for (int i = 0; i < allTexts.Length; i++)
-        {
-            TextMeshProUGUI tmp = allTexts[i];
-            if (tmp == null || !tmp.gameObject.scene.IsValid()) continue;
-
-            string txt = tmp.text != null ? tmp.text.Trim().ToUpperInvariant() : "";
-            if (txt == "LEVEL SELECT")
-            {
-                AddTopUIContainerFor(tmp.transform);
-            }
-        }
-    }
-
-    private void AddTopUIContainerFor(Transform leaf)
-    {
-        if (leaf == null) return;
-
-        Transform current = leaf;
-        Transform topContainer = null;
-
-        while (current.parent != null)
-        {
-            Transform parent = current.parent;
-            Canvas parentCanvas = parent.GetComponent<Canvas>();
-
-            if (parentCanvas != null)
-            {
-                // If the parent Canvas is dedicated to Level Select (has no Gameplay/Win/Pause panels), hide the Canvas itself
-                bool hasOtherPanels = false;
-                for (int c = 0; c < parent.childCount; c++)
-                {
-                    Transform sibling = parent.GetChild(c);
-                    if (sibling == current) continue;
-                    if (IsProtectedSystemCanvas(sibling))
+                    if (current.parent.GetComponent<Canvas>() != null)
                     {
-                        hasOtherPanels = true;
+                        AddContainerUnique(current.gameObject);
                         break;
                     }
+                    current = current.parent;
                 }
-
-                topContainer = hasOtherPanels ? current : parent;
-                break;
             }
-
-            topContainer = current;
-            current = parent;
-        }
-
-        if (topContainer != null && !IsProtectedSystemCanvas(topContainer))
-        {
-            AddContainerUnique(topContainer.gameObject);
         }
     }
 
     public void SetMenuVisible(bool visible)
     {
+        isMenuVisible = visible;
+        MenuDismissedForGameplay = !visible;
+
+        if (!visible)
+        {
+            ForceHideNow();
+            return;
+        }
+
         if (resolvedMenuContainers.Count == 0)
         {
             ResolveMenuContainers();
@@ -200,7 +216,7 @@ public class LevelSelectManager : MonoBehaviour
         {
             if (resolvedMenuContainers[i] != null)
             {
-                resolvedMenuContainers[i].SetActive(visible);
+                resolvedMenuContainers[i].SetActive(true);
             }
         }
     }
@@ -221,6 +237,11 @@ public class LevelSelectManager : MonoBehaviour
             Mathf.Max(
                 PlayerPrefs.GetInt(PrefKey, 0),
                 PlayerPrefs.GetInt(LegacyPrefKey, 0)));
+    }
+
+    public void UnlockButtonIndexInstance(int index)
+    {
+        UnlockButtonIndex(index);
     }
 
     public static void UnlockButtonIndex(int index)
@@ -289,11 +310,19 @@ public class LevelSelectManager : MonoBehaviour
         }
     }
 
+    public void PlayTutorial() => OnLevelButtonClicked(0);
+    public void PlayLevel1() => OnLevelButtonClicked(1);
+    public void PlayLevel2() => OnLevelButtonClicked(2);
+    public void PlayLevel3() => OnLevelButtonClicked(3);
+    public void PlayLevel4() => OnLevelButtonClicked(4);
+    public void PlayLevel5() => OnLevelButtonClicked(5);
+
     public void OnLevelButtonClicked(int levelIndex)
     {
         if (levelIndex > highestUnlockedIndex) return;
 
-        SetMenuVisible(false);
+        MenuDismissedForGameplay = true;
+        ForceHideNow();
 
         if (JolenGameManager.Instance != null)
         {
