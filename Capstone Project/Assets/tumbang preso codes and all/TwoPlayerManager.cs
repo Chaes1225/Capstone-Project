@@ -44,7 +44,7 @@ public class TwoPlayerManager : MonoBehaviour
     public GameObject[] hideIn2P;
 
     [Header("Itatago habang PAMANO (ibabalik pagdating ng Level 1)")]
-    [Tooltip("I-drag dito ang RoundText at TsinelasCountText para PAMANO lang ang kita.")]
+    [Tooltip("I-drag dito ang PlayerHudText, RoundText, at TsinelasCountText para PAMANO lang ang kita.")]
     public GameObject[] hideInPamano;
 
     [Header("Habang may Panel: panel lang ang makikita (i-drag dito ang mga Panel)")]
@@ -55,8 +55,11 @@ public class TwoPlayerManager : MonoBehaviour
 
     [Header("HUD ng 2P")]
     public GameObject hudRoot;                // Optional: parent ng mga HUD ng 2P
-    public TextMeshProUGUI tsinelasCountText; // PLAYER 1: 3/3
-    public TextMeshProUGUI roundText;         // PLAYER 1: LEVEL 1
+    public TextMeshProUGUI playerHudText;     // PLAYER 1 / PLAYER 2
+    public TextMeshProUGUI roundText;         // LEVEL 1
+    public TextMeshProUGUI tsinelasCountText; // 3/3 (o TSINELAS: 3/3)
+    [Tooltip("Optional na text bago ang bilang (hal. 'TSINELAS: ' o 'ATTEMPTS: '). Iwang blangko kung '3/3' lang.")]
+    public string tsinelasPrefix = "";
     [HideInInspector] public TextMeshProUGUI scoreText; // Tinanggal na sa HUD (kusang itatago)
 
     [Header("Turn Banner (PASS THE CONTROLS)")]
@@ -87,6 +90,9 @@ public class TwoPlayerManager : MonoBehaviour
     [Header("Sukat ng Pamano & Line Glow")]
     [Tooltip("Parent UI Image/Panel na may background image para sa sukat.")]
     public GameObject measureBox;
+    [Tooltip("I-uncheck para manatili sa eksaktong pwesto sa Editor/Canvas ang MeasureBox.")]
+    public bool followMeasureWorldPosition = false;
+    public Vector2 measureScreenOffset = new Vector2(0f, -60f);
     [Tooltip("Text (TMP) para sa 'PLAYER 1' / 'PLAYER 2' (ibang font).")]
     public TextMeshProUGUI measurePlayerText;
     [Tooltip("Text (TMP) para sa resulta ng sukat hal. '6.86 m' (ibang font).")]
@@ -382,6 +388,20 @@ public class TwoPlayerManager : MonoBehaviour
         }
     }
 
+    void EnableAllPlayerThrowControls(bool unlocked)
+    {
+        if (player == null) return;
+
+        player.enabled = true;
+        player.allowA = true;
+        player.allowD = true;
+        player.allowW = true;
+        player.allowS = true;
+        player.allowCharge = true;
+        player.allowThrow = true;
+        player.inputLocked = !unlocked;
+    }
+
     // =====================================================
     //  SIMULA AT TAPOS NG MATCH
     // =====================================================
@@ -415,9 +435,13 @@ public class TwoPlayerManager : MonoBehaviour
         if (scoreText != null) scoreText.gameObject.SetActive(false);
         if (hudRoot != null) hudRoot.SetActive(true);
 
-        player.twoPlayerMode = true;
-        player.inputLocked = true;
-        player.ApplyTsinelasStats();
+        if (player != null)
+        {
+            player.twoPlayerMode = true;
+            EnableAllPlayerThrowControls(false);
+            player.ResetAimRotation();
+            player.ApplyTsinelasStats();
+        }
 
         HidePanels();
         UpdateHud();
@@ -458,7 +482,7 @@ public class TwoPlayerManager : MonoBehaviour
         if (player != null)
         {
             player.twoPlayerMode = false;
-            player.inputLocked = false;
+            EnableAllPlayerThrowControls(true);
             player.ReturnTsinelasToHand();
             player.ApplyTsinelasStats();
         }
@@ -502,7 +526,7 @@ public class TwoPlayerManager : MonoBehaviour
 
     IEnumerator PamanoRoutine()
     {
-        // Itago ang Level at Tsinelas count habang nagpa-Pamano
+        // Itago ang Player, Level, at Tsinelas count habang nagpa-Pamano
         SetPamanoHidden(true);
 
         while (true)
@@ -514,6 +538,8 @@ public class TwoPlayerManager : MonoBehaviour
 
             for (int p = 0; p < 2; p++)
             {
+                if (player != null) player.ResetAimRotation();
+
                 // Walang dash: "PLAYER 1'S TURN" sa gitna, mechanics sa ilalim, at "PASS THE CONTROLS" sa baba
                 yield return ShowTurnBanner(BannerHeader.Pamano, "PAMANO", "PLAYER " + (p + 1) + "'S TURN", true);
                 yield return WaitForThrow();
@@ -522,7 +548,7 @@ public class TwoPlayerManager : MonoBehaviour
                 dist[p] = MeasureDistance(settledPos, out isOut[p]);
 
                 yield return ShowMeasurement(p, dist[p], isOut[p], settledPos);
-                player.ReturnTsinelasToHand();
+                if (player != null) player.ReturnTsinelasToHand();
             }
 
             // Tabla: ulitin ang pamano
@@ -537,7 +563,7 @@ public class TwoPlayerManager : MonoBehaviour
             break;
         }
 
-        // Ibalik ang Level at Tsinelas count bago magsimula ang Level 1
+        // Ibalik ang Player, Level, at Tsinelas count bago magsimula ang Level 1
         SetPamanoHidden(false);
     }
 
@@ -938,9 +964,11 @@ public class TwoPlayerManager : MonoBehaviour
         {
             t += Time.deltaTime;
 
-            if (activeCam != null)
+            if (activeCam != null && followMeasureWorldPosition)
             {
                 Vector3 screen = activeCam.WorldToScreenPoint(mid + Vector3.up * 0.75f);
+                screen.x += measureScreenOffset.x;
+                screen.y = Mathf.Min(screen.y + measureScreenOffset.y, Screen.height * 0.62f);
                 UpdateMeasureUIPosition(screen);
             }
             yield return null;
@@ -1112,6 +1140,7 @@ public class TwoPlayerManager : MonoBehaviour
 
         currentPlayer = p;
         UpdateHud();
+        if (player != null) player.ResetAimRotation();
         yield return ShowTurnBanner(headerType, headerText, bodyText, true);
         resultNote = "";
 
@@ -1120,7 +1149,7 @@ public class TwoPlayerManager : MonoBehaviour
         RestoreCans();
         gameManager.currentLevelIndex = levelIdx;
         gameManager.LoadLevel(levelIdx);
-        player.ApplyTsinelasStats();
+        if (player != null) player.ApplyTsinelasStats();
 
         cansInRound = gameManager.ActiveLevels[levelIdx].GetComponentsInChildren<LataDetector>().Length;
         cansDown = 0;
@@ -1138,7 +1167,7 @@ public class TwoPlayerManager : MonoBehaviour
 
             left[p]--;
             UpdateHud();
-            player.ReturnTsinelasToHand();
+            if (player != null) player.ReturnTsinelasToHand();
 
             if (cansDown >= cansInRound) cleared = true;
         }
@@ -1175,9 +1204,9 @@ public class TwoPlayerManager : MonoBehaviour
     IEnumerator WaitForThrow()
     {
         throwSettled = false;
-        player.inputLocked = false;
+        EnableAllPlayerThrowControls(true);
         yield return new WaitUntil(() => throwSettled);
-        player.inputLocked = true;
+        EnableAllPlayerThrowControls(false);
     }
 
     // =====================================================
@@ -1186,7 +1215,7 @@ public class TwoPlayerManager : MonoBehaviour
 
     IEnumerator ShowTurnBanner(BannerHeader type, string header, string body, bool showPassControls = true)
     {
-        player.inputLocked = true;
+        EnableAllPlayerThrowControls(false);
 
         SetHeader(type, header);
 
@@ -1328,7 +1357,7 @@ public class TwoPlayerManager : MonoBehaviour
 
     void ShowWin(int winner)
     {
-        player.inputLocked = true;
+        EnableAllPlayerThrowControls(false);
 
         int goal = Mathf.Clamp(roundsToWin, 1, gameManager.ActiveLevels.Length);
 
@@ -1352,13 +1381,16 @@ public class TwoPlayerManager : MonoBehaviour
         if (scoreText != null)
             scoreText.gameObject.SetActive(false);
 
+        if (playerHudText != null)
+            playerHudText.text = "PLAYER " + (currentPlayer + 1);
+
         if (tsinelasCountText != null)
-            tsinelasCountText.text = "PLAYER " + (currentPlayer + 1) + ": " + left[currentPlayer] + "/" + tsinelasPerPlayer;
+            tsinelasCountText.text = tsinelasPrefix + left[currentPlayer] + "/" + tsinelasPerPlayer;
 
         if (roundText != null)
         {
             int shownLevel = Mathf.Min(progress[currentPlayer], goal - 1) + 1;
-            roundText.text = "PLAYER " + (currentPlayer + 1) + ": LEVEL " + shownLevel;
+            roundText.text = "LEVEL " + shownLevel;
         }
     }
 

@@ -1,10 +1,39 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
 
 public class PauseManager : MonoBehaviour
 {
-    public GameObject pauseMenuUI;
     public static bool isPaused = false;
+
+    [Header("Pause UI")]
+    public GameObject pauseMenuUI;
+
+    [Header("Game References (para sa Restart at Select Mode)")]
+    public GameManager gameManager;
+    public PlayerThrow playerThrow;
+    public ModeSelectUI modeSelectUI;
+
+    [Header("Scene Settings")]
+    public string plazaHubSceneName = "PLAZA HUB";
+
+    private bool wasInputLockedBeforePause = false;
+
+    void Awake()
+    {
+        isPaused = false;
+        if (pauseMenuUI != null)
+            pauseMenuUI.SetActive(false);
+    }
+
+    void OnDisable()
+    {
+        if (isPaused)
+        {
+            Time.timeScale = 1f;
+            isPaused = false;
+        }
+    }
 
     void Update()
     {
@@ -14,35 +43,111 @@ public class PauseManager : MonoBehaviour
             {
                 Resume();
             }
-            else
+            else if (CanPauseNow())
             {
                 Pause();
             }
         }
     }
 
-    // Function para sa Resume Button
-    public void Resume()
+    bool CanPauseNow()
     {
-        pauseMenuUI.SetActive(false); // Itatago ang Pause UI
-        Time.timeScale = 1f;          // Babalik sa normal ang galaw at physics
-        isPaused = false;
+        // Huwag mag-pause habang nakabukas ang Mode Select o Level Select
+        if (ModeSelectUI.IsOpen || LevelSelectUI.IsOpen) return false;
+
+        // Huwag mag-pause habang nakabukas ang mga banner/result panel sa 2-Player mode
+        if (TwoPlayerManager.Active && TwoPlayerManager.Instance != null)
+        {
+            TwoPlayerManager tpm = TwoPlayerManager.Instance;
+            if ((tpm.turnBanner != null && tpm.turnBanner.activeInHierarchy) ||
+                (tpm.pamanoResultPanel != null && tpm.pamanoResultPanel.activeInHierarchy) ||
+                (tpm.winPanel != null && tpm.winPanel.activeInHierarchy))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
-    void Pause()
+    public void Pause()
     {
-        pauseMenuUI.SetActive(true);  // Ipapakita ang Pause UI
-        Time.timeScale = 0f;          // Ihihinto ang lahat ng galaw at hangin
+        if (isPaused) return;
+
+        if (pauseMenuUI != null)
+        {
+            pauseMenuUI.SetActive(true);
+            pauseMenuUI.transform.SetAsLastSibling();
+        }
+
+        // I-lock muna ang Spacebar throw/charge habang naka-pause
+        if (playerThrow != null)
+        {
+            wasInputLockedBeforePause = playerThrow.inputLocked;
+            playerThrow.inputLocked = true;
+        }
+
+        Time.timeScale = 0f;
         isPaused = true;
     }
 
-    // Function para sa Main Plaza Hub Button
-    public void GoToMainPlazaHub()
+    // 1. RESUME BUTTON
+    public void Resume()
     {
-        Time.timeScale = 1f; // IMPORTANTE: Ibalik sa 1 ang oras bago lumipat ng scene!
+        if (pauseMenuUI != null)
+            pauseMenuUI.SetActive(false);
+
+        Time.timeScale = 1f;
         isPaused = false;
 
-        // Palitan ang "MainPlazaHub" ng EKSAKTONG pangalan ng scene file mo
-        SceneManager.LoadScene("PLAZA HUB");
+        if (playerThrow != null)
+            playerThrow.inputLocked = wasInputLockedBeforePause;
+
+        ClearUISelection();
+    }
+
+    // 2. RESTART BUTTON (gumagana sa Solo at 2-Player)
+    public void Restart()
+    {
+        Resume();
+
+        if (TwoPlayerManager.Active && TwoPlayerManager.Instance != null)
+        {
+            TwoPlayerManager.Instance.StartMatch();
+        }
+        else if (gameManager != null)
+        {
+            gameManager.LoadLevel(gameManager.currentLevelIndex);
+            if (playerThrow != null)
+                playerThrow.ResetPlayerForNewLevel();
+        }
+    }
+
+    // 3. SELECT MODE BUTTON
+    public void SelectMode()
+    {
+        Resume();
+
+        if (TwoPlayerManager.Active && TwoPlayerManager.Instance != null)
+            TwoPlayerManager.Instance.StopMatch();
+
+        if (modeSelectUI != null)
+            modeSelectUI.Show();
+    }
+
+    // 4. BACK TO PLAZA BUTTON
+    public void GoToMainPlazaHub()
+    {
+        Time.timeScale = 1f;
+        isPaused = false;
+        ClearUISelection();
+
+        SceneManager.LoadScene(plazaHubSceneName);
+    }
+
+    void ClearUISelection()
+    {
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
     }
 }

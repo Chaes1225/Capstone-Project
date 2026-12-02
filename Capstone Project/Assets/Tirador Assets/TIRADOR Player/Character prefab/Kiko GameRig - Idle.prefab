@@ -48,10 +48,34 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -8017449571587430431, guid: 33f051a59d03cce489022244a8523819, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: a2e9adbbbfa4b1f438cab2cb15f222f9, type: 2}
     - target: {fileID: 919132149155446097, guid: 33f051a59d03cce489022244a8523819, type: 3}
       propertyPath: m_Name
       value: Kiko GameRig - Idle
       objectReference: {fileID: 0}
+    - target: {fileID: 1630794972795428178, guid: 33f051a59d03cce489022244a8523819, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: a2e9adbbbfa4b1f438cab2cb15f222f9, type: 2}
+    - target: {fileID: 1630794972795428178, guid: 33f051a59d03cce489022244a8523819, type: 3}
+      propertyPath: m_Materials.Array.data[1]
+      value: 
+      objectReference: {fileID: 2100000, guid: 64c3a16104e740b468be368929c31b98, type: 2}
+    - target: {fileID: 1630794972795428178, guid: 33f051a59d03cce489022244a8523819, type: 3}
+      propertyPath: m_Materials.Array.data[2]
+      value: 
+      objectReference: {fileID: 2100000, guid: 64c3a16104e740b468be368929c31b98, type: 2}
+    - target: {fileID: 4112984690662791721, guid: 33f051a59d03cce489022244a8523819, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: a2e9adbbbfa4b1f438cab2cb15f222f9, type: 2}
+    - target: {fileID: 4553493644379595464, guid: 33f051a59d03cce489022244a8523819, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: a2e9adbbbfa4b1f438cab2cb15f222f9, type: 2}
     - target: {fileID: 5866666021909216657, guid: 33f051a59d03cce489022244a8523819, type: 3}
       propertyPath: m_Controller
       value: 

@@ -25,9 +25,8 @@ public class PlayerShoot : MonoBehaviour
     [SerializeField] public Transform firePoint;
     [SerializeField] private Camera mainCamera;
     [SerializeField] private Slider forceBar;
-
-    [Header("HUD Elements")]
-    public TextMeshProUGUI angleText;
+    [Tooltip("OFF = the old flat power bar is hidden, and the battery bar in the Energy Panel is the only power meter. The slider is still used behind the scenes, so leave it assigned.")]
+    [SerializeField] private bool showOldPowerBar = false;
 
     [Header("Slingshot Settings")]
     [SerializeField] private float minForce = 10f;
@@ -132,6 +131,13 @@ public class PlayerShoot : MonoBehaviour
             forceBar.maxValue = maxForce;
             forceBar.value = minForce;
             forceBar.gameObject.SetActive(false);
+
+            // Only one power meter: hide the flat bar's pictures (the slider keeps working as a number holder)
+            if (!showOldPowerBar)
+            {
+                Graphic[] parts = forceBar.GetComponentsInChildren<Graphic>(true);
+                for (int i = 0; i < parts.Length; i++) parts[i].enabled = false;
+            }
         }
 
         if (trajectoryLine != null) trajectoryLine.enabled = false;
@@ -315,18 +321,6 @@ public class PlayerShoot : MonoBehaviour
 
         AimFirePoint();
 
-        if (angleText != null)
-        {
-            // Unity rotations go from 0 to 360. We convert this to a standard -90 to 90 format.
-            float pitch = firePoint.eulerAngles.x;
-            if (pitch > 180f) pitch -= 360f;
-
-            // Invert it so aiming UP is a positive number, and DOWN is negative
-            float displayAngle = -pitch;
-
-            angleText.text = Mathf.RoundToInt(displayAngle) + " deg";
-        }
-
         if (Input.GetMouseButtonDown(0) && AllowedToShootHere(true))
         {
             isCharging = true;
@@ -377,7 +371,7 @@ public class PlayerShoot : MonoBehaviour
 
             if (AmmoHUDManager.Instance != null && currentAmmo != null)
             {
-                AmmoHUDManager.Instance.ShowPull(EnergyForPull(currentForce), maxPullEnergy, currentAmmo.mass, LaunchSpeedFor(currentForce, currentAmmo.mass), AimedRequiredEnergy());
+                AmmoHUDManager.Instance.ShowPull(EnergyForPull(currentForce), maxPullEnergy, currentAmmo.mass, LaunchSpeedFor(currentForce, currentAmmo.mass), AimedRequiredEnergy(), lockedPull > 0f);
             }
             TiradorSfx.UpdateDraw(fillPercentage);
         }
@@ -512,7 +506,7 @@ public class PlayerShoot : MonoBehaviour
 
     private void UpdateLockMarker()
     {
-        if (forceBar == null) return;
+        if (forceBar == null || !showOldPowerBar) return;   // the battery bar shows the lock in its own label
 
         if (lockedPull <= 0f)
         {
@@ -609,6 +603,21 @@ public class PlayerShoot : MonoBehaviour
         float x = Mathf.Clamp01(pull / Mathf.Max(0.0001f, maxForce));
         return maxPullEnergy * x * x;
     }
+
+    /// <summary>The aim angle in degrees: 0 = level, positive = aiming up, negative = aiming down. Shown by the Angle Gauge.</summary>
+    public float CurrentAimAngle
+    {
+        get
+        {
+            if (firePoint == null) return 0f;
+            float pitch = firePoint.eulerAngles.x;
+            if (pitch > 180f) pitch -= 360f;
+            return -pitch;
+        }
+    }
+
+    /// <summary>True while the player holds the pull (the aiming state). The camera zooms in while this is true.</summary>
+    public bool IsPulling => isCharging;
 
     /// <summary>Launch speed (m/s) a rock of this mass gets from this pull.</summary>
     public float LaunchSpeedFor(float pull, float mass)
