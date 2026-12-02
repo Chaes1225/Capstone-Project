@@ -41,6 +41,15 @@ public class JolenGameManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI clearTimeText;
     [SerializeField] private Button nextLevelButton;
 
+    [Header("Win Panel Captured Photo")]
+    [Tooltip("Optional: drag the inner parchment frame RectTransform here. Leave empty to auto-detect it inside WinLevelPanel.")]
+    [SerializeField] private RectTransform winPhotoTarget;
+    [Tooltip("Real-time seconds into slow-motion before snapping the victory photo.")]
+    [SerializeField] private float photoCaptureDelay = 0.35f;
+    [Tooltip("Inset padding (Left, Bottom, Right, Top) inside the parchment paper so its border and Next Level button stay visible.")]
+    [SerializeField] private Vector4 photoFramePadding = new Vector4(12f, 48f, 12f, 12f);
+    [SerializeField] private Color photoInnerBorderColor = new Color(0.14f, 0.10f, 0.06f, 1f);
+
     [Header("Countdown Timer Settings")]
     [Tooltip("OFF = no time limit: you only lose when you run out of jolens. ON = the old countdown (time-bonus power-ups come back too)")]
     [SerializeField] private bool useTimeLimit = false;
@@ -78,16 +87,20 @@ public class JolenGameManager : MonoBehaviour
     private bool isTransitioning = false;
     private bool isPaused = false;
 
+    // Captured Win Photo state
+    private Texture2D capturedWinPhoto;
+    private RawImage winPhotoRawImage;
+    private RectTransform winPhotoContainerRect;
+
     public bool IsRoundEnding => isTransitioning || activeTargetCount <= 0;
 
     private bool IsTutorialLevel(JolenLevelData data)
     {
-        if (currentLevel == 1) return true;
-        if (data != null && !string.IsNullOrEmpty(data.levelName) && data.levelName.ToLower().Contains("tutorial"))
+        if (data != null && !string.IsNullOrEmpty(data.levelName))
         {
-            return true;
+            return data.levelName.IndexOf("tutorial", System.StringComparison.OrdinalIgnoreCase) >= 0;
         }
-        return false;
+        return currentLevel == 1;
     }
 
     private JolenEnvironmentIntroManager EnsureEnvironmentIntroManager()
@@ -240,6 +253,11 @@ public class JolenGameManager : MonoBehaviour
             PlayerPrefs.GetInt("HighestUnlockedLevel", 1),
             PlayerPrefs.GetInt("Jolen_HighestUnlockedIndex", 1));
 
+        if (targetSpawner == null)
+        {
+            targetSpawner = FindFirstObjectByType<TargetSpawner>();
+        }
+
         if (playerShoot == null)
         {
             playerShoot = FindFirstObjectByType<Shoot>();
@@ -251,6 +269,11 @@ public class JolenGameManager : MonoBehaviour
         }
 
         EnsureEnvironmentIntroManager();
+    }
+
+    private void OnDestroy()
+    {
+        ClearCapturedWinPhoto();
     }
 
     private void Start()
@@ -292,7 +315,10 @@ public class JolenGameManager : MonoBehaviour
             }
         }
 
-        if (isTimerRunning && !isTransitioning && !isPaused && !isIntroActive && currentLevel > 1)
+        JolenLevelData currentData = (targetSpawner != null) ? targetSpawner.GetCurrentLevelData(currentLevel) : null;
+        bool isTutorial = IsTutorialLevel(currentData);
+
+        if (isTimerRunning && !isTransitioning && !isPaused && !isIntroActive && !isTutorial)
         {
             currentCountdownTimer -= Time.deltaTime;
 
@@ -437,6 +463,8 @@ public class JolenGameManager : MonoBehaviour
         isTransitioning = false;
         currentScore = 0;
 
+        ClearCapturedWinPhoto();
+
         if (powerUpSpawnRoutine != null)
         {
             StopCoroutine(powerUpSpawnRoutine);
@@ -577,6 +605,7 @@ public class JolenGameManager : MonoBehaviour
         PlayerPrefs.SetInt("IsRetrying", 0);
         PlayerPrefs.Save();
 
+        HidePowerBarUI();
         if (gameplayHUDParent != null) gameplayHUDParent.SetActive(false);
         if (jolenInventory != null) jolenInventory.SetUIVisible(false);
         if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(false);
@@ -687,6 +716,7 @@ public class JolenGameManager : MonoBehaviour
         if (activePowerUpInstance != null) Destroy(activePowerUpInstance);
 
         if (SoundManager.Instance != null) SoundManager.Instance.PlayFailSound();
+        HidePowerBarUI();
         if (jolenInventory != null) jolenInventory.SetUIVisible(false);
         if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(false);
         if (JolenGroundFriction.Instance != null) JolenGroundFriction.Instance.SetUIVisible(false);
@@ -702,15 +732,289 @@ public class JolenGameManager : MonoBehaviour
         isTransitioning = true;
         Time.timeScale = slowMoScale;
         Time.fixedDeltaTime = 0.02f * Time.timeScale;
-        yield return new WaitForSecondsRealtime(slowMoDuration);
+
+        float delayBeforeSnap = Mathf.Clamp(photoCaptureDelay, 0f, Mathf.Max(0f, slowMoDuration * 0.5f));
+        if (delayBeforeSnap > 0f)
+        {
+            yield return new WaitForSecondsRealtime(delayBeforeSnap);
+        }
+
+        yield return new WaitForEndOfFrame();
+        CaptureGameplaySnapshot();
+
+        float remainingSlowMo = Mathf.Max(0f, slowMoDuration - delayBeforeSnap);
+        if (remainingSlowMo > 0f)
+        {
+            yield return new WaitForSecondsRealtime(remainingSlowMo);
+        }
+
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
         ShowWinPanel();
     }
 
+    // ---------------------------------------------------------------
+    //  WIN PANEL SNAPSHOT CAPTURE & PARCHMENT CARD DISPLAY
+    // ---------------------------------------------------------------
+    private void CaptureGameplaySnapshot()
+    {
+        Camera cam = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
+        if (cam == null) return;
+
+        int captureWidth = Mathf.Clamp(Screen.width, 640, 1920);
+        int captureHeight = Mathf.Clamp(Screen.height, 360, 1080);
+
+        RenderTexture rt = new RenderTexture(captureWidth, captureHeight, 24, RenderTextureFormat.ARGB32);
+        rt.antiAliasing = 2;
+
+        RenderTexture previousTarget = cam.targetTexture;
+        RenderTexture previousActive = RenderTexture.active;
+
+        try
+        {
+            cam.targetTexture = rt;
+            cam.Render();
+
+            RenderTexture.active = rt;
+            ClearCapturedWinPhoto();
+
+            capturedWinPhoto = new Texture2D(captureWidth, captureHeight, TextureFormat.RGB24, false);
+            capturedWinPhoto.wrapMode = TextureWrapMode.Clamp;
+            capturedWinPhoto.filterMode = FilterMode.Bilinear;
+            capturedWinPhoto.ReadPixels(new Rect(0, 0, captureWidth, captureHeight), 0, 0);
+            capturedWinPhoto.Apply(false, false);
+        }
+        finally
+        {
+            cam.targetTexture = previousTarget;
+            RenderTexture.active = previousActive;
+            rt.Release();
+            Destroy(rt);
+        }
+    }
+
+    private void ClearCapturedWinPhoto()
+    {
+        if (capturedWinPhoto != null)
+        {
+            Destroy(capturedWinPhoto);
+            capturedWinPhoto = null;
+        }
+    }
+
+    private void DisplayCapturedPhotoOnWinPanel()
+    {
+        if (winLevelPanel == null || capturedWinPhoto == null) return;
+
+        Canvas.ForceUpdateCanvases();
+
+        RectTransform targetFrame = ResolveWinPhotoFrame();
+        if (targetFrame == null) return;
+
+        EnsureWinPhotoDisplay(targetFrame);
+        if (winPhotoRawImage == null) return;
+
+        winPhotoRawImage.texture = capturedWinPhoto;
+        winPhotoRawImage.color = Color.white;
+        winPhotoRawImage.gameObject.SetActive(true);
+
+        Canvas.ForceUpdateCanvases();
+        ApplyAspectCropUV(winPhotoRawImage, capturedWinPhoto);
+    }
+
+    private RectTransform ResolveWinPhotoFrame()
+    {
+        if (winPhotoTarget != null)
+        {
+            return FindInnermostCardFrame(winPhotoTarget);
+        }
+
+        if (winLevelPanel == null) return null;
+
+        RectTransform panelRt = winLevelPanel.GetComponent<RectTransform>();
+        Image[] images = winLevelPanel.GetComponentsInChildren<Image>(true);
+
+        RectTransform bestRotatedCard = null;
+        float bestRotatedArea = 0f;
+
+        RectTransform bestCard = null;
+        float bestCardArea = 0f;
+
+        for (int i = 0; i < images.Length; i++)
+        {
+            Image img = images[i];
+            if (img == null || img.gameObject == winLevelPanel) continue;
+            if (img.GetComponent<Button>() != null || img.GetComponentInParent<Button>() != null) continue;
+            if (img.gameObject.name == "WinCapturedPhotoFrame" || img.gameObject.name == "WinCapturedPhoto") continue;
+
+            RectTransform rt = img.rectTransform;
+            Vector2 size = rt.rect.size;
+            if (size.x < 140f || size.y < 140f) continue;
+
+            // Skip full-screen background panels
+            if (panelRt != null && size.x > panelRt.rect.width * 0.72f && size.y > panelRt.rect.height * 0.72f)
+            {
+                continue;
+            }
+
+            // Skip wide horizontal banners/buttons
+            float aspect = size.x / Mathf.Max(1f, size.y);
+            if (aspect > 1.75f || aspect < 0.45f) continue;
+
+            float area = size.x * size.y;
+            float zAngle = Mathf.Abs(Mathf.DeltaAngle(0f, rt.localEulerAngles.z));
+
+            // Prefer the tilted card on the left side of the Win Panel
+            if (zAngle > 0.5f && area > bestRotatedArea)
+            {
+                bestRotatedArea = area;
+                bestRotatedCard = rt;
+            }
+            else if (area > bestCardArea)
+            {
+                bestCardArea = area;
+                bestCard = rt;
+            }
+        }
+
+        RectTransform chosen = bestRotatedCard != null ? bestRotatedCard : bestCard;
+        winPhotoTarget = (chosen != null) ? FindInnermostCardFrame(chosen) : null;
+        return winPhotoTarget;
+    }
+
+    private RectTransform FindInnermostCardFrame(RectTransform rootCard)
+    {
+        if (rootCard == null) return null;
+
+        RectTransform current = rootCard;
+        bool foundChildCard = true;
+
+        while (foundChildCard)
+        {
+            foundChildCard = false;
+            float parentArea = Mathf.Max(1f, current.rect.width * current.rect.height);
+
+            for (int i = 0; i < current.childCount; i++)
+            {
+                Transform child = current.GetChild(i);
+                if (child == null || !child.gameObject.activeSelf) continue;
+                if (child.name == "WinCapturedPhotoFrame" || child.name == "WinCapturedPhoto") continue;
+                if (child.GetComponent<Button>() != null) continue;
+
+                Image childImg = child.GetComponent<Image>();
+                if (childImg == null) continue;
+
+                RectTransform childRt = childImg.rectTransform;
+                float childArea = childRt.rect.width * childRt.rect.height;
+
+                // Drill into the inner beige parchment paper inside the outer orange backing frame
+                if (childArea >= parentArea * 0.45f && childRt.rect.width >= 120f && childRt.rect.height >= 120f)
+                {
+                    current = childRt;
+                    foundChildCard = true;
+                    break;
+                }
+            }
+        }
+
+        return current;
+    }
+
+    private void EnsureWinPhotoDisplay(RectTransform frameParent)
+    {
+        if (winPhotoRawImage == null || winPhotoContainerRect == null || winPhotoContainerRect.parent != frameParent)
+        {
+            Transform existing = frameParent.Find("WinCapturedPhotoFrame");
+            if (existing != null)
+            {
+                Destroy(existing.gameObject);
+            }
+
+            // Photo mounting border inside the parchment paper
+            GameObject frameObj = new GameObject("WinCapturedPhotoFrame", typeof(RectTransform), typeof(Image));
+            frameObj.transform.SetParent(frameParent, false);
+
+            winPhotoContainerRect = frameObj.GetComponent<RectTransform>();
+            winPhotoContainerRect.anchorMin = Vector2.zero;
+            winPhotoContainerRect.anchorMax = Vector2.one;
+            winPhotoContainerRect.offsetMin = new Vector2(photoFramePadding.x, photoFramePadding.y);
+            winPhotoContainerRect.offsetMax = new Vector2(-photoFramePadding.z, -photoFramePadding.w);
+            winPhotoContainerRect.localRotation = Quaternion.identity;
+            winPhotoContainerRect.localScale = Vector3.one;
+
+            Image borderImg = frameObj.GetComponent<Image>();
+            borderImg.color = photoInnerBorderColor;
+            borderImg.raycastTarget = false;
+
+            // Inner RawImage that displays the captured screenshot
+            GameObject photoObj = new GameObject("WinCapturedPhoto", typeof(RectTransform), typeof(RawImage));
+            photoObj.transform.SetParent(frameObj.transform, false);
+
+            RectTransform photoRt = photoObj.GetComponent<RectTransform>();
+            photoRt.anchorMin = Vector2.zero;
+            photoRt.anchorMax = Vector2.one;
+            photoRt.offsetMin = new Vector2(4f, 4f);
+            photoRt.offsetMax = new Vector2(-4f, -4f);
+
+            winPhotoRawImage = photoObj.GetComponent<RawImage>();
+            winPhotoRawImage.raycastTarget = false;
+        }
+
+        // Ensure photo sits ON TOP of any decorative paper images, but BEHIND any buttons (like Next Level)
+        int targetSiblingIndex = frameParent.childCount - 1;
+        for (int i = 0; i < frameParent.childCount; i++)
+        {
+            Transform sibling = frameParent.GetChild(i);
+            if (sibling != null && sibling != winPhotoContainerRect && sibling.GetComponent<Button>() != null)
+            {
+                targetSiblingIndex = Mathf.Max(0, i - 1);
+                break;
+            }
+        }
+        winPhotoContainerRect.SetSiblingIndex(targetSiblingIndex);
+    }
+
+    private void ApplyAspectCropUV(RawImage rawImg, Texture tex)
+    {
+        if (rawImg == null || tex == null || tex.height == 0) return;
+
+        Rect rect = rawImg.rectTransform.rect;
+        if (rect.width <= 1f || rect.height <= 1f)
+        {
+            rawImg.uvRect = new Rect(0f, 0f, 1f, 1f);
+            return;
+        }
+
+        float targetAspect = rect.width / rect.height;
+        float texAspect = (float)tex.width / tex.height;
+
+        if (texAspect > targetAspect)
+        {
+            float normalizedWidth = targetAspect / texAspect;
+            float xOffset = (1f - normalizedWidth) * 0.5f;
+            rawImg.uvRect = new Rect(xOffset, 0f, normalizedWidth, 1f);
+        }
+        else
+        {
+            float normalizedHeight = texAspect / targetAspect;
+            float yOffset = (1f - normalizedHeight) * 0.5f;
+            rawImg.uvRect = new Rect(0f, yOffset, 1f, normalizedHeight);
+        }
+    }
+
+    private void HidePowerBarUI()
+    {
+        JolenPowerBarUI powerBar = FindFirstObjectByType<JolenPowerBarUI>(FindObjectsInactive.Exclude);
+        if (powerBar != null)
+        {
+            powerBar.gameObject.SetActive(false);
+        }
+    }
+
     private void ShowWinPanel()
     {
         if (SoundManager.Instance != null) SoundManager.Instance.PlayWinSound();
+        HidePowerBarUI();
         if (jolenInventory != null) jolenInventory.SetUIVisible(false);
         if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(false);
         if (JolenGroundFriction.Instance != null) JolenGroundFriction.Instance.SetUIVisible(false);
@@ -720,6 +1024,8 @@ public class JolenGameManager : MonoBehaviour
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
         SetLevelSelectVisible(false);
+
+        DisplayCapturedPhotoOnWinPanel();
 
         if (powerUpSpawnRoutine != null) StopCoroutine(powerUpSpawnRoutine);
         if (activePowerUpInstance != null) Destroy(activePowerUpInstance);
@@ -792,7 +1098,10 @@ public class JolenGameManager : MonoBehaviour
 
     private void UpdateTimerUI()
     {
-        if (timerText != null && currentLevel > 1 && useTimeLimit)
+        JolenLevelData currentData = (targetSpawner != null) ? targetSpawner.GetCurrentLevelData(currentLevel) : null;
+        bool isTutorial = IsTutorialLevel(currentData);
+
+        if (timerText != null && !isTutorial && useTimeLimit)
         {
             int seconds = Mathf.CeilToInt(currentCountdownTimer);
             if (seconds <= 5)

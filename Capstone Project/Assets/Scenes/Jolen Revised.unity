@@ -43851,7 +43851,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &308043584
 RectTransform:
   m_ObjectHideFlags: 0
@@ -43869,7 +43869,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 466.44702, y: -391.18967}
+  m_AnchoredPosition: {x: 539, y: -422}
   m_SizeDelta: {x: 458.6423, y: 139.4388}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &308043585
@@ -66638,7 +66638,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &484097964
 RectTransform:
   m_ObjectHideFlags: 0
@@ -154993,7 +154993,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -5}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -310, y: -23}
+  m_AnchoredPosition: {x: 44, y: -54}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1134449777
@@ -172405,7 +172405,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -4.822}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -376, y: -406}
+  m_AnchoredPosition: {x: -6, y: -394}
   m_SizeDelta: {x: 534.8961, y: 157.0195}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1265046198
@@ -174461,6 +174461,10 @@ MonoBehaviour:
   roundScoreSummaryText: {fileID: 0}
   clearTimeText: {fileID: 0}
   nextLevelButton: {fileID: 0}
+  winPhotoTarget: {fileID: 0}
+  photoCaptureDelay: 0.35
+  photoFramePadding: {x: 18, y: 56, z: 18, w: 18}
+  photoInnerBorderColor: {r: 0.14, g: 0.1, b: 0.06, a: 1}
   useTimeLimit: 0
   timePowerUpPrefab: {fileID: 948643815884645221, guid: a413a8f073db4eb49a388a329ea2b121, type: 3}
   powerUpHoverHeight: 1
@@ -270890,7 +270894,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2007750020
 RectTransform:
   m_ObjectHideFlags: 0
@@ -270907,7 +270911,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 531.4398, y: 15.0013}
+  m_AnchoredPosition: {x: 531.4398, y: -12}
   m_SizeDelta: {x: 652.8798, y: 557.9973}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2007750021
