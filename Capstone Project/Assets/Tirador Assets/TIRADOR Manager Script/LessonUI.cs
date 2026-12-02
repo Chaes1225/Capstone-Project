@@ -38,9 +38,21 @@ public class LessonUI : MonoBehaviour
     [Tooltip("Seconds after the win before the Physics Report appears.")]
     [SerializeField] private float reportDelaySeconds = 1.6f;
 
+    [Header("Explain Card Timing")]
+    [Tooltip("ON: the explain card only appears after the player has broken a target in this zone, so it explains something they just did. OFF: it appears after the shots below, hit or miss.")]
+    [SerializeField] private bool explainOnlyAfterHit = true;
+    [Tooltip("Seconds to wait after the hit before the card appears, so the player sees the target break first.")]
+    [SerializeField] private float explainDelayAfterHit = 1.2f;
+
     [Header("Closing")]
-    [Tooltip("Press this key to close the explain card or the Physics Report (the mouse is locked while shooting). The X button on the card also works when the mouse is free.")]
+    [Tooltip("Press this key to close the explain card (the mouse is locked while shooting, so the card has no close button) or the Physics Report.")]
     [SerializeField] private KeyCode closeKey = KeyCode.X;
+    [Tooltip("Size of the 'Press X to close' text at the bottom of the cards.")]
+    [SerializeField] private float closeHintFontSize = 30f;
+    [Tooltip("Height of the 'Press X to close' line (grow it with the font size).")]
+    [SerializeField] private float closeHintHeight = 44f;
+    [Tooltip("Show an X button on the Physics Report card (its mouse is free). The explain card never has one, because its mouse is locked.")]
+    [SerializeField] private bool reportCloseButton = true;
 
     [Header("Look")]
     [Tooltip("Optional. Leave empty to use the Chalk font automatically.")]
@@ -108,6 +120,8 @@ public class LessonUI : MonoBehaviour
     private ZoneSetup station;                 // the station being played
     private readonly List<Shot> stationShots = new List<Shot>();
     private int shotsFiredInLevel, hitsInLevel;
+    private int stationHits;                   // targets broken at the current station
+    private readonly List<TextMeshProUGUI> closeHints = new List<TextMeshProUGUI>();
     private string teaser = "";
     private int predicted = -1;                // choice the player picked at this station (-1 = none)
     private bool explainShown;
@@ -191,6 +205,7 @@ public class LessonUI : MonoBehaviour
         HideTransient();
         station = setup;
         stationShots.Clear();
+        stationHits = 0;
         predicted = -1;
         explainShown = false;
 
@@ -213,6 +228,8 @@ public class LessonUI : MonoBehaviour
     public void RecordHit()
     {
         hitsInLevel++;
+        stationHits++;
+        TryShowExplain();   // the card may have been waiting for a hit
     }
 
     /// <summary>Shows the Physics Report on the win screen.</summary>
@@ -381,6 +398,7 @@ public class LessonUI : MonoBehaviour
         if (station == null || explainShown) return;
         if (string.IsNullOrWhiteSpace(station.explainLine)) return;
         if (stationShots.Count < Mathf.Max(1, station.explainAfterShots)) return;
+        if (explainOnlyAfterHit && stationHits < 1) return;   // wait until a target is broken
 
         string comparison = BuildComparison();
         // Wait for a shot that shows the difference, but do not wait forever
@@ -434,6 +452,9 @@ public class LessonUI : MonoBehaviour
 
     private IEnumerator ShowExplain(string text)
     {
+        if (explainOnlyAfterHit && explainDelayAfterHit > 0f)
+            yield return new WaitForSecondsRealtime(explainDelayAfterHit);
+
         explainText.text = text;
         explainPanel.SetActive(true);
         if (explainAutoCloseSeconds > 0f)
@@ -536,7 +557,7 @@ public class LessonUI : MonoBehaviour
         explainText = MakeText("Text", explainPanel.transform, explainFontSize, TextAlignmentOptions.Center, inkColor, false);
         explainText.enableWordWrapping = true;
         SetRect(explainText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-110f, -24f));
-        MakeCloseButton(explainPanel.transform);
+        MakeCloseButton(explainPanel.transform, false);   // the mouse is locked while shooting, so no button, only the key
         explainPanel.SetActive(false);
 
         // ---- report card (center, with a dark backdrop so it never mixes with the win screen)
@@ -555,7 +576,7 @@ public class LessonUI : MonoBehaviour
         reportText.enableWordWrapping = true;
         reportText.richText = true;
         SetRect(reportText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-48f, -90f));
-        MakeCloseButton(reportPanel.transform);
+        MakeCloseButton(reportPanel.transform, reportCloseButton);
         reportPanel.SetActive(false);
 
         // ---- toast (bottom center, never blocks the mouse)
@@ -590,12 +611,23 @@ public class LessonUI : MonoBehaviour
         er.sizeDelta = explainSize;
         er.localScale = Vector3.one * explainScale;
         explainText.fontSize = explainFontSize;
+        // leave room at the bottom for the 'Press X to close' line (there is no X button on this card)
+        explainText.rectTransform.sizeDelta = new Vector2(-48f, -(closeHintHeight + 24f));
+        explainText.rectTransform.anchoredPosition = new Vector2(0f, closeHintHeight * 0.5f);
 
         // message
         RectTransform tr = (RectTransform)toastPanel.transform;
         tr.anchoredPosition = toastPosition;
         tr.sizeDelta = toastSize;
         toastText.fontSize = toastFontSize;
+
+        // close hints
+        for (int i = 0; i < closeHints.Count; i++)
+        {
+            if (closeHints[i] == null) continue;
+            closeHints[i].fontSize = closeHintFontSize;
+            closeHints[i].rectTransform.sizeDelta = new Vector2(-32f, closeHintHeight);
+        }
 
         // report
         RectTransform rr = (RectTransform)reportPanel.transform;
@@ -607,7 +639,13 @@ public class LessonUI : MonoBehaviour
     }
 
     // A small X in the top-right corner of a card, plus a hint with the close key at the bottom
-    private void MakeCloseButton(Transform card)
+    private void MakeCloseButton(Transform card, bool withButton)
+    {
+        if (withButton) MakeXButton(card);
+        MakeCloseHint(card);
+    }
+
+    private void MakeXButton(Transform card)
     {
         GameObject b = new GameObject("CloseButton", typeof(RectTransform), typeof(Image), typeof(Button));
         b.transform.SetParent(card, false);
@@ -631,13 +669,17 @@ public class LessonUI : MonoBehaviour
         TextMeshProUGUI x = MakeText("X", b.transform, 34f, TextAlignmentOptions.Center, inkColor, true);
         SetRect(x.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         x.text = "X";
+    }
 
-        TextMeshProUGUI hint = MakeText("CloseHint", card, 20f, TextAlignmentOptions.BottomRight, new Color(inkColor.r, inkColor.g, inkColor.b, 0.7f), false);
+    private void MakeCloseHint(Transform card)
+    {
+        TextMeshProUGUI hint = MakeText("CloseHint", card, closeHintFontSize, TextAlignmentOptions.BottomRight, new Color(inkColor.r, inkColor.g, inkColor.b, 0.85f), false);
+        closeHints.Add(hint);
         hint.rectTransform.anchorMin = new Vector2(0f, 0f);
         hint.rectTransform.anchorMax = new Vector2(1f, 0f);
         hint.rectTransform.pivot = new Vector2(1f, 0f);
         hint.rectTransform.anchoredPosition = new Vector2(-16f, 8f);
-        hint.rectTransform.sizeDelta = new Vector2(-32f, 30f);
+        hint.rectTransform.sizeDelta = new Vector2(-32f, closeHintHeight);
         hint.text = "Press " + closeKey + " to close";
     }
 

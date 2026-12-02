@@ -127,7 +127,20 @@ public class TutorialManagerTirador : MonoBehaviour
     [Header("Spotlight (emphasis on a HUD object)")]
     [Tooltip("How dark the rest of the screen gets while a HUD object is pointed out (0 = no dimming).")]
     [SerializeField, Range(0f, 0.9f)] private float spotlightDim = 0.45f;
+    [Tooltip("Layer order of the dark layer. It must be ABOVE your Canvas' Sort Order (so it darkens the game and the HUD) and BELOW the Step Panel Order. Default 400.")]
+    [SerializeField] private int spotlightDimOrder = 400;
+    [Tooltip("Layer order of the tutorial text panel. It must be ABOVE the Spotlight Dim Order, so the text panel stays bright on top of the dark layer. Default 460.")]
+    [SerializeField] private int stepPanelOrder = 460;
+    [Tooltip("Layer order of the dark layer while the game is paused. Keep it BELOW your Canvas (0), so the pause menu and the other UI sit on top of it. Default -10.")]
+    [SerializeField] private int spotlightDimOrderWhilePaused = -10;
+    [Tooltip("Layer order of the STEP COMPLETE banner. It must be ABOVE the Step Panel Order, so the banner is not hidden behind the text panel. Default 480.")]
+    [SerializeField] private int doneBannerOrder = 480;
     [SerializeField] private Color spotlightColor = new Color(1f, 0.85f, 0.2f, 1f);
+    [Tooltip("While the player HOLDS the pull, the dark layer fades to this lighter value (so aiming is not dark). It darkens again when the pull ends. Set it equal to Spotlight Dim to turn this off.")]
+    [SerializeField, Range(0f, 0.9f)] private float spotlightDimWhilePulling = 0.1f;
+    [Tooltip("How fast the dark layer lightens and darkens (higher = faster).")]
+    [SerializeField] private float spotlightDimFadeSpeed = 3f;
+    private float shownDim = -1f;
     [Tooltip("Space between the HUD object and the frame, in pixels.")]
     [SerializeField] private float spotlightPadding = 12f;
     [SerializeField] private float spotlightThickness = 6f;
@@ -202,6 +215,8 @@ public class TutorialManagerTirador : MonoBehaviour
         if (suspended == value) return;
         suspended = value;
 
+        if (dimRoot != null) dimRoot.GetComponent<Canvas>().sortingOrder = suspended ? spotlightDimOrderWhilePaused : spotlightDimOrder;
+
         if (suspended)
         {
             HideTutorialUIForPause();
@@ -221,15 +236,15 @@ public class TutorialManagerTirador : MonoBehaviour
         if (steps != null)
             for (int i = 0; i < steps.Length; i++)
                 if (steps[i] != null) HideForPause(steps[i].panel);
-        HideForPause(controlsRoot); HideForPause(spotRoot);
+        HideForPause(controlsRoot); HideForPause(spotRoot);   // the dark layer stays: the pause menu sits above it
         HideForPause(doneBanner); HideForPause(doneBannerObject);
     }
 
     private void HideForPause(GameObject go)
     {
-        if (go == null || !go.activeSelf || suspendedUI.Contains(go)) return;
+        if (go == null || !go.activeSelf) return;
         go.SetActive(false);
-        suspendedUI.Add(go);
+        if (!suspendedUI.Contains(go)) suspendedUI.Add(go);
     }
 
     public void HideAllPanels()
@@ -392,6 +407,26 @@ public class TutorialManagerTirador : MonoBehaviour
         }
     }
 
+    // Gives the text panel its own layer above the dark layer, so it is the one thing the dim does not cover
+    private void LiftAboveDim(GameObject panel)
+    {
+        if (panel == null) return;
+        Canvas c = panel.GetComponent<Canvas>();
+        if (c == null) c = panel.AddComponent<Canvas>();
+        c.overrideSorting = true;
+        c.sortingOrder = stepPanelOrder;
+    }
+
+    // The STEP COMPLETE banner gets a layer above the text panel
+    private void LiftBanner(GameObject banner)
+    {
+        if (banner == null) return;
+        Canvas c = banner.GetComponent<Canvas>();
+        if (c == null) c = banner.AddComponent<Canvas>();
+        c.overrideSorting = true;
+        c.sortingOrder = doneBannerOrder;
+    }
+
     private IEnumerator RunStep(TutorialStep step, bool isLast)
     {
         // Show this step only
@@ -401,6 +436,7 @@ public class TutorialManagerTirador : MonoBehaviour
         if (step.panel != null)
         {
             step.panel.SetActive(true);
+            LiftAboveDim(step.panel);
             StartCoroutine(PopPanel(step.panel));
             PlaySound(false);
         }
@@ -443,6 +479,10 @@ public class TutorialManagerTirador : MonoBehaviour
             }
 
             if (spot != null) UpdateSpotlight(spot); else HideSpotlight();
+
+            // If this step points at the battery panel, the battery shows a slow demo fill until the player really pulls
+            if (AmmoHUDManager.Instance != null)
+                AmmoHUDManager.Instance.SetDemo(spot != null && spot == AmmoHUDManager.Instance.PanelRect);
 
             // A shot is counted when a rock really leaves the sling (the rock count drops by one).
             // This does not count the click that finished the previous step, or a click with no rock.
@@ -655,6 +695,7 @@ public class TutorialManagerTirador : MonoBehaviour
         {
             if (!custom) ApplyBannerLayout(banner);       // re-read each time, so edits in the Inspector apply right away
             doneBanner.SetActive(true);
+            LiftBanner(doneBanner);
             banner.localScale = (custom ? bannerBaseScale : Vector3.one * doneBannerScale) * 0.6f;
         }
 
@@ -698,6 +739,7 @@ public class TutorialManagerTirador : MonoBehaviour
         ApplyBannerLayout(banner);
         banner.localScale = Vector3.one * doneBannerScale;
         if (!doneBanner.activeSelf) doneBanner.SetActive(true);
+        LiftBanner(doneBanner);
     }
 
     private IEnumerator PopPanel(GameObject panel)
@@ -956,7 +998,7 @@ public class TutorialManagerTirador : MonoBehaviour
 
     // ------------------------------------------------------------------ spotlight
     // A dark layer with a hole around the HUD object, plus a pulsing frame. Built the first time it is needed.
-    private GameObject spotRoot;
+    private GameObject spotRoot, dimRoot;
     private RectTransform[] dimBars;     // top, bottom, left, right
     private RectTransform[] frameBars;   // top, bottom, left, right
     private RectTransform[] ringBars;    // top, bottom, left, right (expanding ring)
@@ -968,23 +1010,31 @@ public class TutorialManagerTirador : MonoBehaviour
         spotRoot.transform.SetParent(transform, false);
         Canvas canvas = spotRoot.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 500;   // above every other UI
+        canvas.sortingOrder = 500;   // above every other UI (only the yellow frame and ring live here)
+
+        // The dark layer has its own canvas, so it can sit under the UI and not darken the panels
+        dimRoot = new GameObject("TutorialSpotlightDim", typeof(RectTransform), typeof(Canvas));
+        dimRoot.transform.SetParent(transform, false);
+        Canvas dimCanvas = dimRoot.GetComponent<Canvas>();
+        dimCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        dimCanvas.sortingOrder = spotlightDimOrder;
 
         dimBars = new RectTransform[4];
         frameBars = new RectTransform[4];
         ringBars = new RectTransform[4];
         frameImages = new Image[4];
         ringImages = new Image[4];
-        for (int i = 0; i < 4; i++) { dimBars[i] = MakeBar("Dim" + i, Color.black); }
-        for (int i = 0; i < 4; i++) { frameBars[i] = MakeBar("Frame" + i, spotlightColor); frameImages[i] = frameBars[i].GetComponent<Image>(); }
-        for (int i = 0; i < 4; i++) { ringBars[i] = MakeBar("Ring" + i, spotlightColor); ringImages[i] = ringBars[i].GetComponent<Image>(); }
+        for (int i = 0; i < 4; i++) { dimBars[i] = MakeBar("Dim" + i, Color.black, dimRoot.transform); }
+        for (int i = 0; i < 4; i++) { frameBars[i] = MakeBar("Frame" + i, spotlightColor, spotRoot.transform); frameImages[i] = frameBars[i].GetComponent<Image>(); }
+        for (int i = 0; i < 4; i++) { ringBars[i] = MakeBar("Ring" + i, spotlightColor, spotRoot.transform); ringImages[i] = ringBars[i].GetComponent<Image>(); }
         spotRoot.SetActive(false);
+        dimRoot.SetActive(false);
     }
 
-    private RectTransform MakeBar(string barName, Color color)
+    private RectTransform MakeBar(string barName, Color color, Transform parent)
     {
         GameObject go = new GameObject(barName, typeof(RectTransform), typeof(Image));
-        go.transform.SetParent(spotRoot.transform, false);
+        go.transform.SetParent(parent, false);
         RectTransform rt = (RectTransform)go.transform;
         rt.anchorMin = rt.anchorMax = Vector2.zero;
         rt.pivot = Vector2.zero;
@@ -1011,6 +1061,7 @@ public class TutorialManagerTirador : MonoBehaviour
 
     private void UpdateSpotlight(RectTransform target)
     {
+        if (suspended) return;   // paused: the frame stays hidden and the dark layer stays where it is
         if (target == null || !target.gameObject.activeInHierarchy) { HideSpotlight(); return; }
         if (spotRoot == null) BuildSpotlight();
 
@@ -1033,9 +1084,15 @@ public class TutorialManagerTirador : MonoBehaviour
         yMin = Mathf.Clamp(yMin, 0f, H); yMax = Mathf.Clamp(yMax, 0f, H);
 
         spotRoot.SetActive(true);
+        dimRoot.SetActive(true);
+        dimRoot.GetComponent<Canvas>().sortingOrder = suspended ? spotlightDimOrderWhilePaused : spotlightDimOrder;   // live edits in the Inspector
 
         // Dark layer with a hole
-        Color dim = new Color(0f, 0f, 0f, spotlightDim);
+        // Lighter while the player holds the pull
+        float wantDim = (playerShoot != null && playerShoot.IsPulling) ? spotlightDimWhilePulling : spotlightDim;
+        if (shownDim < 0f) shownDim = spotlightDim;
+        shownDim = Mathf.MoveTowards(shownDim, wantDim, spotlightDimFadeSpeed * Time.unscaledDeltaTime);
+        Color dim = new Color(0f, 0f, 0f, shownDim);
         PlaceBar(dimBars[0], 0f, yMax, W, H - yMax);          // above
         PlaceBar(dimBars[1], 0f, 0f, W, yMin);                // below
         PlaceBar(dimBars[2], 0f, yMin, xMin, yMax - yMin);    // left
@@ -1058,7 +1115,10 @@ public class TutorialManagerTirador : MonoBehaviour
 
     private void HideSpotlight()
     {
+        shownDim = -1f;
+        if (AmmoHUDManager.Instance != null) AmmoHUDManager.Instance.SetDemo(false);
         if (spotRoot != null && spotRoot.activeSelf) spotRoot.SetActive(false);
+        if (dimRoot != null && dimRoot.activeSelf) dimRoot.SetActive(false);
     }
 
     // Turns the Target Outline of every rock on the ground on or off

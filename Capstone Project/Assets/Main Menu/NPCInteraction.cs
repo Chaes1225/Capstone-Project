@@ -11,34 +11,55 @@ public class NPCInteraction : MonoBehaviour
     [Tooltip("Assign a UI element (like a 'Press E to Play' Text/Canvas) to show when in range")]
     public GameObject interactionPromptUI;
 
+    [Header("Breathing Effect")]
+    [Tooltip("Bilis ng paglaki at pagliit ng button")]
+    public float breathSpeed = 3.5f;
+    [Tooltip("Laki ng pag-expand (0.08 = 8% mas malaki sa original size)")]
+    public float breathAmount = 0.08f;
+
     private bool isPlayerInRange = false;
+    private Vector3 originalScale;
+    private float breathTimer = 0f;
 
     private void Start()
     {
-        // Ensure the prompt is hidden by default
         if (interactionPromptUI != null)
         {
+            originalScale = interactionPromptUI.transform.localScale;
             interactionPromptUI.SetActive(false);
         }
     }
 
     private void Update()
     {
-        // Listen for the 'E' key press only if the player is close enough
-        if (isPlayerInRange && Input.GetKeyDown(KeyCode.E))
+        if (isPlayerInRange)
         {
-            StartMiniGame();
+            // Breathing effect habang nakalabas ang prompt
+            if (interactionPromptUI != null && interactionPromptUI.activeSelf)
+            {
+                breathTimer += Time.deltaTime * breathSpeed;
+                float scaleOffset = Mathf.Sin(breathTimer) * breathAmount;
+                interactionPromptUI.transform.localScale = originalScale * (1f + scaleOffset);
+            }
+
+            // Listen for the 'E' key press only if the player is close enough
+            if (Input.GetKeyDown(KeyCode.E))
+            {
+                StartMiniGame();
+            }
         }
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        // Check if the object entering the trigger is the Player
         if (other.CompareTag("Player"))
         {
             isPlayerInRange = true;
+            breathTimer = 0f;
+
             if (interactionPromptUI != null)
             {
+                interactionPromptUI.transform.localScale = originalScale;
                 interactionPromptUI.SetActive(true);
             }
         }
@@ -49,8 +70,10 @@ public class NPCInteraction : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             isPlayerInRange = false;
+
             if (interactionPromptUI != null)
             {
+                interactionPromptUI.transform.localScale = originalScale;
                 interactionPromptUI.SetActive(false);
             }
         }
@@ -58,7 +81,6 @@ public class NPCInteraction : MonoBehaviour
 
     private void StartMiniGame()
     {
-        // Use LoadSceneAsync to prevent the game from freezing during the transition
         if (!string.IsNullOrEmpty(sceneToLoad))
         {
             SceneManager.LoadSceneAsync(sceneToLoad);

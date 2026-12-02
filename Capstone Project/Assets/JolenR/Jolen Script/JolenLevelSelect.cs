@@ -1,120 +1,374 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
-public class LevelSelectManager : MonoBehaviour
+public class JolenLevelSelectManager : MonoBehaviour
 {
-    public static LevelSelectManager Instance { get; private set; }
+    public static JolenLevelSelectManager Instance { get; private set; }
+    public static bool MenuDismissedForGameplay = false;
 
-    private const string UnlockPrefKey = "Jolen_HighestUnlockedIndex";
-    private static int sessionHighestUnlocked = -1;
+    private const string PrefKey = "Jolen_HighestUnlockedIndex";
+    private const string LegacyPrefKey = "HighestUnlockedLevel";
 
-    [Header("Level Buttons (In Exact Top-to-Bottom Order)")]
-    [Tooltip("Element 0 = Tutorial, Element 1 = Level 1, Element 2 = Level 2, Element 3 = Level 3, etc.")]
+    [Header("Root UI Panel or Canvas")]
+    [Tooltip("Drag LevelSelectionPanel from the Hierarchy here.")]
+    [SerializeField] private GameObject levelSelectRoot;
+
+    [Header("Level Select Buttons (0 = Tutorial, 1 = Level 1 ... 5 = Level 5)")]
     [SerializeField] private Button[] levelButtons;
 
-    [Header("Default Unlock State")]
-    [Tooltip("Highest button index unlocked on a fresh game (1 = Tutorial [0] and Level 1 [1])")]
-    [SerializeField] private int defaultUnlockedIndex = 1;
+    [Header("Optional Lock Visuals (Matches Button Order)")]
+    [SerializeField] private GameObject[] lockIcons;
+
+    [Header("Visual Feedback")]
+    [SerializeField] private Color unlockedTextColor = Color.white;
+    [SerializeField] private Color lockedTextColor = new Color(0.65f, 0.65f, 0.65f, 0.75f);
+
+    private static int highestUnlockedIndex = 0;
+    private GameObject[] resolvedLockIcons;
+    private readonly List<GameObject> resolvedMenuContainers = new List<GameObject>();
+    private bool isMenuVisible = true;
+
+    public static int HighestUnlockedIndex => highestUnlockedIndex;
+
+    public GameObject GetLevelSelectRoot() => levelSelectRoot;
+
+    public Button[] GetLevelButtons() => levelButtons;
+
+    public Transform GetFirstLevelButton()
+    {
+        if (levelButtons == null) return null;
+        for (int i = 0; i < levelButtons.Length; i++)
+        {
+            if (levelButtons[i] != null) return levelButtons[i].transform;
+        }
+        return null;
+    }
 
     private void Awake()
     {
         Instance = this;
-        SyncHighestUnlocked();
+        ResolveMenuContainers();
+        SyncFromPlayerPrefs();
+        CacheLockIcons();
+        WireUnassignedButtons();
+        RefreshButtons();
     }
 
     private void OnEnable()
     {
-        RefreshLevelButtons();
+        Instance = this;
+
+        if (ShouldStayHidden())
+        {
+            ForceHideNow();
+            return;
+        }
+
+        SyncFromPlayerPrefs();
+        RefreshButtons();
+    }
+
+    private void Update()
+    {
+        if (ShouldStayHidden())
+        {
+            ForceHideNow();
+            return;
+        }
+
+        if (!PlayerPrefs.HasKey(PrefKey) && !PlayerPrefs.HasKey(LegacyPrefKey))
+        {
+            highestUnlockedIndex = 0;
+            PlayerPrefs.SetInt(PrefKey, 0);
+            PlayerPrefs.SetInt(LegacyPrefKey, 0);
+            PlayerPrefs.Save();
+        }
+        else
+        {
+            int saved = Mathf.Max(
+                PlayerPrefs.GetInt(PrefKey, 0),
+                PlayerPrefs.GetInt(LegacyPrefKey, 0));
+
+            if (saved != highestUnlockedIndex)
+            {
+                highestUnlockedIndex = Mathf.Max(0, saved);
+            }
+        }
+
+        RefreshButtons();
     }
 
     private void LateUpdate()
     {
-        // Enforces unlock states even if an older script on the panel tries to re-lock buttons
-        RefreshLevelButtons();
+        if (!isMenuVisible || ShouldStayHidden())
+        {
+            ForceHideNow();
+        }
     }
 
-    private int SyncHighestUnlocked()
+    private bool ShouldStayHidden()
     {
-        int saved = PlayerPrefs.GetInt(UnlockPrefKey, defaultUnlockedIndex);
-        int highest = Mathf.Max(defaultUnlockedIndex, saved, sessionHighestUnlocked);
+        if (MenuDismissedForGameplay) return true;
+        if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive) return true;
+        return false;
+    }
 
-        if (highest != saved)
+    private void ForceHideNow()
+    {
+        isMenuVisible = false;
+
+        if (resolvedMenuContainers.Count == 0)
         {
-            PlayerPrefs.SetInt(UnlockPrefKey, highest);
-            PlayerPrefs.Save();
+            ResolveMenuContainers();
         }
 
-        sessionHighestUnlocked = highest;
-        return highest;
+        if (levelSelectRoot != null && levelSelectRoot.scene.IsValid() && levelSelectRoot.GetComponent<Canvas>() == null)
+        {
+            if (levelSelectRoot.activeSelf) levelSelectRoot.SetActive(false);
+        }
+
+        for (int i = 0; i < resolvedMenuContainers.Count; i++)
+        {
+            if (resolvedMenuContainers[i] != null && resolvedMenuContainers[i].activeSelf)
+            {
+                resolvedMenuContainers[i].SetActive(false);
+            }
+        }
+
+        if (GetComponent<RectTransform>() != null && GetComponent<Canvas>() == null && gameObject.activeSelf)
+        {
+            gameObject.SetActive(false);
+        }
     }
 
-    public void RefreshLevelButtons()
+    private void AddContainerUnique(GameObject go)
     {
-        if (levelButtons == null || levelButtons.Length == 0) return;
+        if (go == null || !go.scene.IsValid()) return;
+        if (go.GetComponent<Canvas>() != null) return;
 
-        int highestUnlocked = SyncHighestUnlocked();
-
-        for (int i = 0; i < levelButtons.Length; i++)
+        if (!resolvedMenuContainers.Contains(go))
         {
-            if (levelButtons[i] == null) continue;
-            bool shouldBeUnlocked = (i <= highestUnlocked);
-            if (levelButtons[i].interactable != shouldBeUnlocked)
+            resolvedMenuContainers.Add(go);
+        }
+    }
+
+    private void ResolveMenuContainers()
+    {
+        resolvedMenuContainers.Clear();
+
+        if (levelSelectRoot != null)
+        {
+            if (levelSelectRoot.scene.IsValid())
             {
-                levelButtons[i].interactable = shouldBeUnlocked;
+                AddContainerUnique(levelSelectRoot);
+            }
+            else
+            {
+                GameObject sceneMatch = GameObject.Find(levelSelectRoot.name);
+                if (sceneMatch != null) AddContainerUnique(sceneMatch);
+            }
+        }
+
+        if (GetComponent<RectTransform>() != null && GetComponent<Canvas>() == null)
+        {
+            AddContainerUnique(gameObject);
+        }
+
+        if (levelButtons != null)
+        {
+            for (int i = 0; i < levelButtons.Length; i++)
+            {
+                if (levelButtons[i] == null) continue;
+
+                Transform current = levelButtons[i].transform;
+                while (current.parent != null)
+                {
+                    if (current.parent.GetComponent<Canvas>() != null)
+                    {
+                        AddContainerUnique(current.gameObject);
+                        break;
+                    }
+                    current = current.parent;
+                }
             }
         }
     }
 
-    /// <summary>
-    /// Call when a level is finished, passing that level's element index in Level Buttons.
-    /// Tutorial = 0, Level 1 = 1, Level 2 = 2 (unlocks Level 3 at index 3).
-    /// </summary>
-    public static void CompleteLevelIndex(int completedButtonIndex)
+    public void SetMenuVisible(bool visible)
     {
-        UnlockButtonIndex(completedButtonIndex + 1);
+        isMenuVisible = visible;
+        MenuDismissedForGameplay = !visible;
+
+        if (!visible)
+        {
+            ForceHideNow();
+            return;
+        }
+
+        if (resolvedMenuContainers.Count == 0)
+        {
+            ResolveMenuContainers();
+        }
+
+        for (int i = 0; i < resolvedMenuContainers.Count; i++)
+        {
+            if (resolvedMenuContainers[i] != null)
+            {
+                resolvedMenuContainers[i].SetActive(true);
+            }
+        }
     }
 
-    /// <summary>
-    /// Unlocks up to targetButtonIndex and prevents progress from ever moving backwards.
-    /// </summary>
-    public static void UnlockButtonIndex(int targetButtonIndex)
+    private static void SyncFromPlayerPrefs()
     {
-        int defaultIdx = (Instance != null) ? Instance.defaultUnlockedIndex : 1;
-        int currentHighest = Mathf.Max(
-            defaultIdx,
-            PlayerPrefs.GetInt(UnlockPrefKey, defaultIdx),
-            sessionHighestUnlocked
-        );
-
-        if (targetButtonIndex > currentHighest)
+        if (!PlayerPrefs.HasKey(PrefKey) && !PlayerPrefs.HasKey(LegacyPrefKey))
         {
-            sessionHighestUnlocked = targetButtonIndex;
-            PlayerPrefs.SetInt(UnlockPrefKey, targetButtonIndex);
+            highestUnlockedIndex = 0;
+            PlayerPrefs.SetInt(PrefKey, 0);
+            PlayerPrefs.SetInt(LegacyPrefKey, 0);
+            PlayerPrefs.Save();
+            return;
+        }
+
+        highestUnlockedIndex = Mathf.Max(
+            0,
+            Mathf.Max(
+                PlayerPrefs.GetInt(PrefKey, 0),
+                PlayerPrefs.GetInt(LegacyPrefKey, 0)));
+    }
+
+    public void UnlockButtonIndexInstance(int index)
+    {
+        UnlockButtonIndex(index);
+    }
+
+    public static void UnlockButtonIndex(int index)
+    {
+        SyncFromPlayerPrefs();
+
+        int clamped = Mathf.Max(0, index);
+        if (clamped > highestUnlockedIndex)
+        {
+            highestUnlockedIndex = clamped;
+            PlayerPrefs.SetInt(PrefKey, highestUnlockedIndex);
+            PlayerPrefs.SetInt(LegacyPrefKey, highestUnlockedIndex);
             PlayerPrefs.Save();
         }
 
-        if (Instance != null && Instance.gameObject.activeInHierarchy)
+        if (Instance != null)
         {
-            Instance.RefreshLevelButtons();
+            Instance.RefreshButtons();
         }
     }
 
-    [ContextMenu("Test: Unlock All Levels")]
-    public void UnlockAllLevels()
+    private void CacheLockIcons()
     {
-        int maxIndex = (levelButtons != null && levelButtons.Length > 0) ? levelButtons.Length - 1 : 10;
-        sessionHighestUnlocked = maxIndex;
-        PlayerPrefs.SetInt(UnlockPrefKey, maxIndex);
-        PlayerPrefs.Save();
-        RefreshLevelButtons();
+        if (levelButtons == null) return;
+
+        resolvedLockIcons = new GameObject[levelButtons.Length];
+
+        for (int i = 0; i < levelButtons.Length; i++)
+        {
+            if (lockIcons != null && i < lockIcons.Length && lockIcons[i] != null)
+            {
+                resolvedLockIcons[i] = lockIcons[i];
+                continue;
+            }
+
+            if (levelButtons[i] == null) continue;
+
+            Transform[] children = levelButtons[i].GetComponentsInChildren<Transform>(true);
+            for (int c = 0; c < children.Length; c++)
+            {
+                if (children[c] == levelButtons[i].transform) continue;
+                string childName = children[c].name.ToLowerInvariant();
+                if (childName.Contains("lock"))
+                {
+                    resolvedLockIcons[i] = children[c].gameObject;
+                    break;
+                }
+            }
+        }
     }
 
-    [ContextMenu("Test: Reset Level Progress")]
+    private void WireUnassignedButtons()
+    {
+        if (levelButtons == null) return;
+
+        for (int i = 0; i < levelButtons.Length; i++)
+        {
+            Button btn = levelButtons[i];
+            if (btn == null) continue;
+
+            if (btn.onClick.GetPersistentEventCount() == 0)
+            {
+                int levelIndex = i;
+                btn.onClick.AddListener(() => OnLevelButtonClicked(levelIndex));
+            }
+        }
+    }
+
+    public void PlayTutorial() => OnLevelButtonClicked(0);
+    public void PlayLevel1() => OnLevelButtonClicked(1);
+    public void PlayLevel2() => OnLevelButtonClicked(2);
+    public void PlayLevel3() => OnLevelButtonClicked(3);
+    public void PlayLevel4() => OnLevelButtonClicked(4);
+    public void PlayLevel5() => OnLevelButtonClicked(5);
+
+    public void OnLevelButtonClicked(int levelIndex)
+    {
+        if (levelIndex > highestUnlockedIndex) return;
+
+        MenuDismissedForGameplay = true;
+        ForceHideNow();
+
+        if (JolenGameManager.Instance != null)
+        {
+            JolenGameManager.Instance.LoadSelectedLevel(levelIndex);
+        }
+    }
+
+    public void RefreshButtons()
+    {
+        if (levelButtons == null) return;
+
+        for (int i = 0; i < levelButtons.Length; i++)
+        {
+            Button btn = levelButtons[i];
+            if (btn == null) continue;
+
+            bool isUnlocked = (i <= highestUnlockedIndex);
+
+            if (btn.interactable != isUnlocked)
+            {
+                btn.interactable = isUnlocked;
+            }
+
+            if (resolvedLockIcons != null && i < resolvedLockIcons.Length && resolvedLockIcons[i] != null)
+            {
+                if (resolvedLockIcons[i].activeSelf == isUnlocked)
+                {
+                    resolvedLockIcons[i].SetActive(!isUnlocked);
+                }
+            }
+
+            TextMeshProUGUI label = btn.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (label != null)
+            {
+                label.color = isUnlocked ? unlockedTextColor : lockedTextColor;
+            }
+        }
+    }
+
+    [ContextMenu("Reset Level Progress (Lock Levels 1-5)")]
     public void ResetProgress()
     {
-        sessionHighestUnlocked = defaultUnlockedIndex;
-        PlayerPrefs.SetInt(UnlockPrefKey, defaultUnlockedIndex);
+        highestUnlockedIndex = 0;
+        PlayerPrefs.SetInt(PrefKey, 0);
+        PlayerPrefs.SetInt(LegacyPrefKey, 0);
         PlayerPrefs.Save();
-        RefreshLevelButtons();
+        RefreshButtons();
     }
 }

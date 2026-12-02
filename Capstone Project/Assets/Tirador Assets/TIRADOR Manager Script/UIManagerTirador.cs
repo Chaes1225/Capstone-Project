@@ -138,9 +138,26 @@ public class UIManagerTirador : MonoBehaviour
         }
     }
 
+    [Header("Layers")]
+    [Tooltip("Layer order of the pause menu. It sits above the tutorial dark layer and its text, so it is always on top. Keep it higher than the Tutorial Manager's orders (400 to 500). Default 600.")]
+    [SerializeField] private int pausePanelOrder = 600;
+
     public void SetPauseMenuActive(bool active)
     {
-        if (pausePanel != null) pausePanel.SetActive(active);
+        if (pausePanel == null) return;
+        if (active) LiftAboveEverything(pausePanel, pausePanelOrder);
+        pausePanel.SetActive(active);
+    }
+
+    // Gives a panel its own layer on top of the other UI (buttons keep working because it also gets a raycaster)
+    public static void LiftAboveEverything(GameObject panel, int order)
+    {
+        if (panel == null) return;
+        Canvas c = panel.GetComponent<Canvas>();
+        if (c == null) c = panel.AddComponent<Canvas>();
+        c.overrideSorting = true;
+        c.sortingOrder = order;
+        if (panel.GetComponent<GraphicRaycaster>() == null) panel.AddComponent<GraphicRaycaster>();
     }
 
     public GameObject PausePanelObject => pausePanel;

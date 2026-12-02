@@ -54,6 +54,9 @@ public class SettingsPanelBinder : MonoBehaviour
     [Tooltip("Panels to hide while settings is open and show again when it closes (for example the pause panel in other scenes). In Tirador the pause panel is handled automatically.")]
     public GameObject[] hideWhileOpen;
 
+    [Tooltip("Layer order of the settings panel. Keep it higher than the pause menu (600). Default 700.")]
+    public int panelSortingOrder = 700;
+
     private static SettingsPanelBinder openInstance;
     private readonly System.Collections.Generic.List<GameObject> hiddenByUs = new System.Collections.Generic.List<GameObject>();
     private bool pauseMenuHidden;
@@ -129,6 +132,7 @@ public class SettingsPanelBinder : MonoBehaviour
         // Only settings on screen: hide what is behind it
         HideBehind();
 
+        UIManagerTirador.LiftAboveEverything(panel, panelSortingOrder);   // above the pause menu and the tutorial layers
         panel.SetActive(true);
         panel.transform.SetAsLastSibling();
         openInstance = this;
