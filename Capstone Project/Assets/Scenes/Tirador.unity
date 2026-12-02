@@ -13108,7 +13108,7 @@ MonoBehaviour:
   playerController: {fileID: 714344659}
   spawnOnAwake: 1
   characterVisualPrefabs:
-  - {fileID: 483214190198706225, guid: b563232b137b14543b11206e3b08028c, type: 3}
+  - {fileID: 4431400427577338331, guid: df9513288ce75d2478d9c3295404d7fc, type: 3}
   - {fileID: 6221440893113667303, guid: cffbf13c7a0871847ba61e90a7ffb16d, type: 3}
   - {fileID: 4937432330683488785, guid: 51a5f13d7bd33a6469a1f0b2c9ee8daa, type: 3}
 --- !u!4 &26305938
@@ -18575,7 +18575,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &64886556
 Transform:
   m_ObjectHideFlags: 0
@@ -212558,7 +212558,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &836329984
 Transform:
   m_ObjectHideFlags: 0
@@ -234049,14 +234049,18 @@ MonoBehaviour:
     showDuringStep: []
   - name: 7 Kinds of targets
     panel: {fileID: 788408325}
-    text: 'Not every target stands still:
+    text: 'Not every target stays still:
 
       - RAIL targets slide left and right.
 
       -
       PENDULUM targets swing.
 
-      - ARMORED targets bounce weak shots.'
+      - ARMORED targets bounce weak shots.
+
+
+      (NOTE:
+      This section is for visuals only. Skip it in the next tutorial.l)'
     endsWhen: 0
     count: 1
     seconds: 3
@@ -408676,7 +408680,7 @@ MonoBehaviour:
   unselectedTint: {r: 0.62, g: 0.62, b: 0.62, a: 1}
   showWeightLabels: 1
   weightFontSize: 18
-  weightFont: {fileID: 11400000, guid: c99ed07d18db07a43a8c99f2af1776be, type: 2}
+  weightFont: {fileID: 0}
   showEnergyPanel: 1
   energyPanelPosition: {x: 330, y: 62}
   panelSize: {x: 400, y: 150}
@@ -596248,7 +596252,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2292978990092694396, guid: b71534d65e225ee4bb85d1f375628684, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -539.13
+      value: -539.587
       objectReference: {fileID: 0}
     - target: {fileID: 2292978990092694396, guid: b71534d65e225ee4bb85d1f375628684, type: 3}
       propertyPath: m_LocalPosition.z
