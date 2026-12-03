@@ -3,17 +3,25 @@
 --- !u!78 &1
 TagManager:
   serializedVersion: 2
-  tags: []
+  tags:
+  - Target
+  - Ammo
+  - MapSquare
+  - Floor
+  - FxTemporaire
+  - OutOfBounds
+  - HighFriction
+  - LowFriction
   layers:
   - Default
   - TransparentFX
   - Ignore Raycast
-  - 
+  - Obstacle
   - Water
   - UI
-  - 
-  - 
-  - 
+  - Player
+  - Harang
+  - Ground
   - 
   - 
   - 
