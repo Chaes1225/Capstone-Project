@@ -89,6 +89,13 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
     {
         if (!isIntroActive) return;
 
+        // Never stay open while the Tutorial is running
+        if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive)
+        {
+            CloseIntroPanel();
+            return;
+        }
+
         if (inputCooldownTimer > 0f)
         {
             inputCooldownTimer -= Time.unscaledDeltaTime;
@@ -131,17 +138,39 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
         if (!enablePreLevel1Intro) return false;
         if (showOnlyOncePerSession && hasShownThisSession) return false;
 
-        // Level 1 is levelNumber 2 when Tutorial is levelNumber 1, or explicitly named "Level 1"
-        if (levelNumber == 2) return true;
+        // Slot 1 is always the Tutorial level — never show Environment Intro there
+        if (levelNumber <= 1) return false;
+        if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive) return false;
 
         if (levelData != null && !string.IsNullOrEmpty(levelData.levelName))
         {
-            string trimmed = levelData.levelName.Trim();
-            if (trimmed.Equals("Level 1", System.StringComparison.OrdinalIgnoreCase) ||
-                trimmed.Equals("Level 01", System.StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
+            return IsLevel1Name(levelData.levelName);
+        }
+
+        // Slot 2 in Level Select corresponds to Level 1
+        return levelNumber == 2;
+    }
+
+    private bool IsLevel1Name(string rawName)
+    {
+        if (string.IsNullOrWhiteSpace(rawName)) return false;
+
+        string trimmed = rawName.Trim();
+        if (trimmed.IndexOf("tutorial", System.StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return false;
+        }
+
+        if (trimmed.Equals("1", System.StringComparison.OrdinalIgnoreCase) ||
+            trimmed.Equals("Level 1", System.StringComparison.OrdinalIgnoreCase) ||
+            trimmed.Equals("Level 01", System.StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (trimmed.StartsWith("Level 1", System.StringComparison.OrdinalIgnoreCase) && trimmed.Length > 7)
+        {
+            return !char.IsDigit(trimmed[7]);
         }
 
         return false;
@@ -149,6 +178,12 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
 
     public void OpenIntroPanel()
     {
+        if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive)
+        {
+            CloseIntroPanel();
+            return;
+        }
+
         AutoDetectFont();
         EnsureBuiltInUI();
         ApplyFontToAllTexts();
@@ -351,7 +386,7 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
 
         float statusHeight = Mathf.Max(28f, liveStatusText.GetPreferredValues(liveStatusText.text, contentWidth, 0f).y + 6f);
         SetTopAnchoredRect(liveStatusText.rectTransform, sidePadding, -sidePadding, cursorY, cursorY - statusHeight);
-        cursorY -= (statusHeight + 68f); // space for bottom navigation buttons
+        cursorY -= (statusHeight + 68f);
 
         float finalHeight = Mathf.Max(cardSize.y, Mathf.Abs(cursorY));
         cardRt.sizeDelta = new Vector2(width, finalHeight);
@@ -534,7 +569,7 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
         introCanvasObj.AddComponent<GraphicRaycaster>();
         canvasRect = introCanvasObj.GetComponent<RectTransform>();
 
-        // 0. Subtle Full-Screen Dimmer (keeps highlighted HUDs crisp)
+        // 0. Subtle Full-Screen Dimmer
         GameObject dimObj = new GameObject("BackdropDimmer", typeof(RectTransform), typeof(Image));
         dimObj.transform.SetParent(introCanvasObj.transform, false);
         RectTransform dimRt = dimObj.GetComponent<RectTransform>();

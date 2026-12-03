@@ -53,8 +53,8 @@ public class Shoot : MonoBehaviour
     [SerializeField] private float pullSensitivity = 6f;
     [Tooltip("Extra fine control with the mouse wheel")]
     [SerializeField] private float scrollPowerStep = 1.5f;
-    [SerializeField] private Color lowPowerColor = new Color(0.3f, 0.85f, 0.2f);
-    [SerializeField] private Color highPowerColor = new Color(1f, 0.25f, 0.1f);
+    [SerializeField] private Color lowPowerColor = new Color(0.18f, 0.88f, 0.34f);
+    [SerializeField] private Color highPowerColor = new Color(1.00f, 0.24f, 0.12f);
 
     [Header("Space Charge Settings")]
     [SerializeField] private float minForce = 5f;
@@ -144,6 +144,7 @@ public class Shoot : MonoBehaviour
     private LineRenderer lineRenderer;
     private Collider ballCollider;
     private JolenBoundaryRespawn boundaryRespawn;
+    private JolenPowerBarUI powerBarUI;
     private float currentForce;
     private float yaw = 0f;
     private float currentPitch;
@@ -191,7 +192,6 @@ public class Shoot : MonoBehaviour
     private readonly List<Transform> dotPool = new List<Transform>();
     private Transform dotRoot;
     private Material dotMaterial;
-    private Image powerFillImage;
     private Color currentPowerColor = Color.green;
 
     public int JolensLeft => (inventory != null) ? inventory.Count : 0;
@@ -224,13 +224,16 @@ public class Shoot : MonoBehaviour
 
         if (powerBarSlider != null)
         {
+            powerBarUI = powerBarSlider.GetComponent<JolenPowerBarUI>();
+            if (powerBarUI == null)
+            {
+                powerBarUI = powerBarSlider.gameObject.AddComponent<JolenPowerBarUI>();
+            }
+
+            powerBarUI.EnsureUpgradedVisuals();
             powerBarSlider.minValue = 0f;
             powerBarSlider.maxValue = maxForce;
             powerBarSlider.value = 0f;
-            if (powerBarSlider.fillRect != null)
-            {
-                powerFillImage = powerBarSlider.fillRect.GetComponent<Image>();
-            }
             powerBarSlider.gameObject.SetActive(false);
         }
 
@@ -505,9 +508,9 @@ public class Shoot : MonoBehaviour
             powerBarSlider.value = effectiveForce;
         }
 
-        if (powerFillImage != null)
+        if (powerBarUI != null)
         {
-            powerFillImage.color = currentPowerColor;
+            powerBarUI.UpdatePower(effectiveForce, maxForce);
         }
     }
 
