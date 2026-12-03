@@ -193,9 +193,50 @@ public class TutorialManagerTirador : MonoBehaviour
         };
     }
 
+    private void Awake()
+    {
+        // Example objects placed in the scene (Brick, rail, pendulum...) must be switched off BEFORE the first physics step.
+        // If they are active for even a moment, their Rigidbody settles or is pushed out of the floor, and they end up
+        // somewhere else (the "Brick goes up when I press Play" bug). Their start pose is saved so the step can put them back.
+        HideSceneExamples();
+    }
+
     private void Start()
     {
         HideAllPanels();
+    }
+
+    private class SavedPose { public Vector3 position; public Quaternion rotation; }
+    private readonly Dictionary<GameObject, SavedPose> sceneExamplePoses = new Dictionary<GameObject, SavedPose>();
+
+    private void HideSceneExamples()
+    {
+        if (steps == null) return;
+        for (int s = 0; s < steps.Length; s++)
+        {
+            if (steps[s] == null || steps[s].showDuringStep == null) continue;
+            for (int k = 0; k < steps[s].showDuringStep.Length; k++)
+            {
+                GameObject ex = steps[s].showDuringStep[k];
+                if (ex == null || !ex.scene.IsValid()) continue;
+                if (!sceneExamplePoses.ContainsKey(ex))
+                    sceneExamplePoses[ex] = new SavedPose { position = ex.transform.position, rotation = ex.transform.rotation };
+                ex.SetActive(false);
+            }
+        }
+    }
+
+    // Puts a scene example back exactly where it was placed in the editor, and stops any leftover movement
+    private void RestoreExamplePose(GameObject ex)
+    {
+        SavedPose pose;
+        if (!sceneExamplePoses.TryGetValue(ex, out pose)) return;
+        ex.transform.SetPositionAndRotation(pose.position, pose.rotation);
+        Rigidbody[] bodies = ex.GetComponentsInChildren<Rigidbody>(true);
+        for (int i = 0; i < bodies.Length; i++)
+        {
+            if (!bodies[i].isKinematic) { bodies[i].velocity = Vector3.zero; bodies[i].angularVelocity = Vector3.zero; }
+        }
     }
 
     // ------------------------------------------------------------------ pause (Esc is the strongest panel)
@@ -373,15 +414,7 @@ public class TutorialManagerTirador : MonoBehaviour
         BuildControls();
 
         // Example objects placed in the scene stay hidden until their step
-        for (int s = 0; s < steps.Length; s++)
-        {
-            if (steps[s] == null || steps[s].showDuringStep == null) continue;
-            for (int k = 0; k < steps[s].showDuringStep.Length; k++)
-            {
-                GameObject ex = steps[s].showDuringStep[k];
-                if (ex != null && ex.scene.IsValid()) ex.SetActive(false);
-            }
-        }
+        HideSceneExamples();
 
         // 2. Play every step in order
         for (int i = 0; i < steps.Length; i++)
@@ -572,8 +605,13 @@ public class TutorialManagerTirador : MonoBehaviour
             GameObject go = step.showDuringStep[i];
             if (go == null) continue;
 
-            if (go.scene.IsValid())
+            // An object that sits inside a Canvas (for example under TUTORIAL UI) must not be used in place: the Canvas is rescaled
+            // to the screen when the game starts, so everything under it jumps (the Brick "flew up"). Those are copied out into the
+            // world in front of the player, like a prefab. Objects placed in the world itself are still switched on where they are.
+            bool inWorld = go.scene.IsValid() && go.GetComponentInParent<Canvas>(true) == null;
+            if (inWorld)
             {
+                RestoreExamplePose(go);
                 go.SetActive(true);                       // already in the scene
                 if (examplesDisplayOnly) MakeDisplayOnly(go, true);
             }

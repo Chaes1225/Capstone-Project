@@ -47,6 +47,12 @@ public class TrajectoryLineStyle : MonoBehaviour
     public bool showImpactMarker = true;
     [Tooltip("Only show the ring while the Trajectory Beam power-up is on (normal shots only show a short guide line, so no landing spot).")]
     public bool markerOnlyWithBeam = true;
+    [Tooltip("ON: the ring sits on the spot where the current rock will LAND (it changes with the rock's weight and the pull), for every shot. This is the ring players should aim with. OFF: the old behavior, a ring at the end of the line.")]
+    public bool markerAtLandingSpot = true;
+    [Tooltip("The ring gets bigger with distance so it stays easy to see on far targets.")]
+    public bool markerGrowsWithDistance = true;
+    [Tooltip("Largest the ring can grow (1 = never grows).")]
+    public float markerMaxDistanceScale = 3f;
     public float markerSize = 0.5f;
     public float markerPulse = 0.2f;
     public float markerSpinSpeed = 90f;
@@ -254,7 +260,9 @@ public class TrajectoryLineStyle : MonoBehaviour
         mat.mainTextureOffset = new Vector2(scroll, 0f);
         lr.widthMultiplier = width * (1f + Mathf.Sin(t * pulseSpeed) * pulseAmount);
 
-        bool markerOn = marker != null && (!markerOnlyWithBeam || beam);
+        bool markerOn = marker != null && (markerAtLandingSpot
+            ? (shooter != null && shooter.LandingValid)
+            : (!markerOnlyWithBeam || beam));
         if (marker != null && marker.gameObject.activeSelf != markerOn) marker.gameObject.SetActive(markerOn);
         if (markerOn) UpdateMarker(count, beam, t);
     }
@@ -267,6 +275,7 @@ public class TrajectoryLineStyle : MonoBehaviour
 
         Vector3 end = lr.GetPosition(count - 1);
         if (!lr.useWorldSpace) end = transform.TransformPoint(end);
+        if (markerAtLandingSpot && shooter != null && shooter.LandingValid) end = shooter.LandingPoint;
 
         Vector3 pos = end;
         if (cam != null)
@@ -275,7 +284,10 @@ public class TrajectoryLineStyle : MonoBehaviour
             marker.rotation = cam.transform.rotation * Quaternion.Euler(0f, 0f, t * markerSpinSpeed);
         }
         marker.position = pos;
-        marker.localScale = Vector3.one * markerSize * (1f + Mathf.Sin(t * pulseSpeed * 1.5f) * markerPulse);
+        float grow = 1f;
+        if (markerGrowsWithDistance && cam != null)
+            grow = Mathf.Clamp(Vector3.Distance(cam.transform.position, end) / 10f, 1f, Mathf.Max(1f, markerMaxDistanceScale));
+        marker.localScale = Vector3.one * markerSize * grow * (1f + Mathf.Sin(t * pulseSpeed * 1.5f) * markerPulse);
         markerSr.color = beam ? markerBeamColor : markerColor;
     }
 

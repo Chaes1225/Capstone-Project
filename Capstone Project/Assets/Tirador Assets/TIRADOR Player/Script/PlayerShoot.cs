@@ -648,8 +648,54 @@ public class PlayerShoot : MonoBehaviour
     {
         if (trajectoryLine == null || currentAmmo == null) return;
 
+        UpdateLandingSpot(forceToApply);
+
         if (isTrajectoryBeamActive) DrawFullTrajectory(forceToApply);
         else DrawGuideTrajectory(forceToApply);
+    }
+
+    // ------------------------------------------------------------------ landing ring
+    [Header("Landing Ring (aim with the ring, not the crosshair)")]
+    [Tooltip("ON: a ring shows where THIS rock will land with the current pull. A light rock flies higher than the crosshair, a heavy rock drops below it, so the ring is what players should aim with. The ring itself is drawn by the Trajectory Line Style component.")]
+    [SerializeField] private bool showLandingRing = true;
+    [Tooltip("ON: the guide line follows the whole arc to the landing spot. OFF: it is a short line of 'Guide Line Length'.")]
+    [SerializeField] private bool fullArcGuide = true;
+
+    private bool landingValid;
+    private Vector3 landingPoint, landingNormal;
+
+    /// <summary>True while pulling and the current rock's path hits something.</summary>
+    public bool LandingValid => showLandingRing && isCharging && landingValid;
+    public Vector3 LandingPoint => landingPoint;
+    public Vector3 LandingNormal => landingNormal;
+
+    // Follows the real path of the current rock (same speed, same gravity) until it meets a surface
+    private void UpdateLandingSpot(float force)
+    {
+        landingValid = false;
+        if (!showLandingRing || currentAmmo == null || firePoint == null) return;
+
+        Vector3 start = firePoint.position;
+        Vector3 v0 = LaunchVelocity(firePoint.forward, firePoint.up, force, currentAmmo.mass);
+        int mask = trajectoryCollisionMask.value != 0 ? trajectoryCollisionMask.value : ~0;
+        const float step = 0.03f;
+
+        Vector3 prev = start;
+        for (int i = 1; i <= 260; i++)
+        {
+            float t = i * step;
+            Vector3 cur = start + (v0 * t) + (Physics.gravity * 0.5f * t * t);
+            Vector3 seg = cur - prev;
+            float len = seg.magnitude;
+            if (len > 0.0001f && Physics.Raycast(prev, seg / len, out RaycastHit hit, len, mask, QueryTriggerInteraction.Ignore))
+            {
+                landingPoint = hit.point;
+                landingNormal = hit.normal;
+                landingValid = true;
+                return;
+            }
+            prev = cur;
+        }
     }
 
     // Normal shots: a short guide of fixed length that follows the real path but never shows where the bullet lands.
@@ -659,7 +705,7 @@ public class PlayerShoot : MonoBehaviour
         Vector3 initialVelocity = LaunchVelocity(firePoint.forward, firePoint.up, forceToApply, currentAmmo.mass);
 
         float step = Mathf.Max(0.01f, timeBetweenPoints * 0.5f);
-        float remaining = Mathf.Max(0.5f, guideLineLength);
+        float remaining = fullArcGuide ? 1000f : Mathf.Max(0.5f, guideLineLength);
 
         guidePoints.Clear();
         guidePoints.Add(startPosition);
