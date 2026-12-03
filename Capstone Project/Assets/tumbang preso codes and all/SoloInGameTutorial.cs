@@ -123,6 +123,32 @@ public class SoloInGameTutorial : MonoBehaviour
             Destroy(highlightFrameRoot.gameObject);
     }
 
+    // Tinatawag ng PauseManager kapag nag-Restart, Select Mode, o Back to Plaza
+    public void ResetTutorial()
+    {
+        StopAllCoroutines();
+
+        Camera cam = mainCamera != null ? mainCamera : Camera.main;
+        overrideCamera = false;
+        if (cam != null && savedCamParent != null)
+        {
+            cam.transform.SetParent(savedCamParent, worldPositionStays: true);
+            savedCamParent = null;
+        }
+        PauseExternalCameraScripts(cam, false);
+
+        SetLataGlow(null, false);
+        ClearHighlight();
+        HideTutorialUI();
+        SuppressCountdownObject();
+
+        sawExistingPanelOpen = false;
+        isRunning = false;
+        isCountingDown = false;
+        hasFinished = false;
+        nextPressed = false;
+    }
+
     void Update()
     {
         if (gameManager == null || player == null) return;
@@ -242,6 +268,14 @@ public class SoloInGameTutorial : MonoBehaviour
         foreach (MonoBehaviour mb in FindObjectsOfType<MonoBehaviour>(true))
         {
             if (mb == null || mb == this) continue;
+
+            if (mb is InteractiveTutorial inter)
+            {
+                inter.StopAllCoroutines();
+                inter.HideAllStepObjects();
+                inter.enabled = false;
+                continue;
+            }
 
             string typeName = mb.GetType().Name;
             bool referencesTutorial = typeName.Contains("Tutorial") || typeName.Contains("Countdown");
@@ -376,7 +410,10 @@ public class SoloInGameTutorial : MonoBehaviour
 
         overrideCamera = false;
         if (cam != null && savedCamParent != null)
+        {
             cam.transform.SetParent(savedCamParent, worldPositionStays: true);
+            savedCamParent = null;
+        }
 
         player.ResetAimRotation();
         EnsureCameraActive(cam);

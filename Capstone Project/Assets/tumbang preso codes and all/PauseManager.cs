@@ -106,10 +106,11 @@ public class PauseManager : MonoBehaviour
         ClearUISelection();
     }
 
-    // 2. RESTART BUTTON (gumagana sa Solo at 2-Player)
+    // 2. RESTART BUTTON (gumagana sa Solo at 2-Player, kasama ang pag-reset ng Tutorial)
     public void Restart()
     {
         Resume();
+        ResetAllTutorials();
 
         if (TwoPlayerManager.Active && TwoPlayerManager.Instance != null)
         {
@@ -119,7 +120,10 @@ public class PauseManager : MonoBehaviour
         {
             gameManager.LoadLevel(gameManager.currentLevelIndex);
             if (playerThrow != null)
+            {
+                playerThrow.inputLocked = false;
                 playerThrow.ResetPlayerForNewLevel();
+            }
         }
     }
 
@@ -127,6 +131,7 @@ public class PauseManager : MonoBehaviour
     public void SelectMode()
     {
         Resume();
+        ResetAllTutorials();
 
         if (TwoPlayerManager.Active && TwoPlayerManager.Instance != null)
             TwoPlayerManager.Instance.StopMatch();
@@ -140,9 +145,21 @@ public class PauseManager : MonoBehaviour
     {
         Time.timeScale = 1f;
         isPaused = false;
+        ResetAllTutorials();
         ClearUISelection();
 
         SceneManager.LoadScene(plazaHubSceneName);
+    }
+
+    void ResetAllTutorials()
+    {
+        SoloInGameTutorial soloTut = FindObjectOfType<SoloInGameTutorial>(true);
+        if (soloTut != null)
+            soloTut.ResetTutorial();
+
+        InteractiveTutorial interTut = FindObjectOfType<InteractiveTutorial>(true);
+        if (interTut != null)
+            interTut.ResetTutorial();
     }
 
     void ClearUISelection()
