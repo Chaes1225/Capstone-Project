@@ -228,7 +228,7 @@ GameObject:
   - component: {fileID: 6667917917941674615}
   m_Layer: 0
   m_Name: Pendulum_Target_Prefab
-  m_TagString: Untagged
+  m_TagString: Target
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -286,7 +286,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   swingAngle: 45
-  swingSpeed: 2
+  swingSpeed: 1
   swingAxis: {x: 0, y: 0, z: 1}
   hitEffectPrefab: {fileID: 0}
 --- !u!114 &6667917917941674615
@@ -502,6 +502,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Bottle
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 13dcb6e9a0f449e41ba627054495d591, type: 3}
+      propertyPath: m_TagString
+      value: Target
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -512,6 +516,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 13dcb6e9a0f449e41ba627054495d591, type: 3}
       insertIndex: -1
       addedObject: {fileID: 787394171871602008}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 13dcb6e9a0f449e41ba627054495d591, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4924574697050814287}
   m_SourcePrefab: {fileID: 100100000, guid: 13dcb6e9a0f449e41ba627054495d591, type: 3}
 --- !u!1 &5824211586675695055 stripped
 GameObject:
@@ -537,7 +544,7 @@ MeshCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 5
-  m_Convex: 0
+  m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: -2680789426419352816, guid: 13dcb6e9a0f449e41ba627054495d591, type: 3}
 --- !u!114 &787394171871602008
@@ -563,6 +570,24 @@ MonoBehaviour:
   pulseAmount: 0.35
   glowOnStart: 1
   edgeSmoothing: 0.6
+--- !u!114 &4924574697050814287
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5824211586675695055}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8ea259bc8f4ec84187e4354fe1ea85f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  explosionParticlePrefab: {fileID: 1226031520979461127, guid: 9c692d73cd82e0d409bec909e987a5b8, type: 3}
+  centerOnTarget: 1
+  scaleToTarget: 1
+  prefabSizeAtScaleOne: 2
+  sizeMultiplier: 1
+  extraOffset: {x: 0, y: 0, z: 0}
 --- !u!4 &6600044186566952821 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 13dcb6e9a0f449e41ba627054495d591, type: 3}
