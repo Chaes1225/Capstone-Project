@@ -31,4 +31,4 @@ MonoBehaviour:
   randomizeWindDirection: 1
   fixedWindAngle: 0
   minDistanceFromShooter: 6
-  missAddsWeight: 1
+  missAddsWeight: 0

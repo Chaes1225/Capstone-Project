@@ -21,6 +21,7 @@ MonoBehaviour:
   showObstacles: 0
   enableMovingObstacles: 0
   timeLimitSeconds: 100000
+  groundFrictionMode: 1
   windStrength: 0
   windSide: 0
   startingJolens: 2
