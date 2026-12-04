@@ -234008,6 +234008,7 @@ MonoBehaviour:
   exampleSpacing: 4.5
   pendulumHeight: 1.5
   examplesDisplayOnly: 1
+  placeExamplesInFront: 0
   showControls: 1
   allowSkipStep: 1
   skipKey: 9
