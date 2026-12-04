@@ -52,6 +52,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: NPC 3 Idle NEW RIG
       objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 994fe8cebdcee594185ac5a63a53d331, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: f466a374dbfc8bc4991dc6cb6e696708, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

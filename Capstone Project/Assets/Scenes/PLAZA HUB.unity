@@ -196333,7 +196333,7 @@ MonoBehaviour:
   playerController: {fileID: 2018421795}
   spawnOnAwake: 1
   characterVisualPrefabs:
-  - {fileID: 534663191356503731, guid: 446edd9f422ed1b4f9fd666aec45838a, type: 3}
+  - {fileID: 2405751947094445325, guid: ba1cfdb23e653924498e3147113c4752, type: 3}
   - {fileID: 8739620518842649317, guid: c8161ceb8bfbfbe4a9e086ef80024a4a, type: 3}
   - {fileID: 4792170225922132971, guid: 623bbbda13eb4de4ca5bfa8377d8b99e, type: 3}
 --- !u!4 &1440573889
@@ -234920,6 +234920,68 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1716380397}
   m_Mesh: {fileID: 9072326194541110355, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
+--- !u!1001 &1716447281
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2121646100}
+    m_Modifications:
+    - target: {fileID: 6231925328730338752, guid: 6eea60ed565d76049a7df79ff8bdb323, type: 3}
+      propertyPath: m_Name
+      value: NPC 3 Idle NEW RIG
+      objectReference: {fileID: 0}
+    - target: {fileID: 6717100968150527866, guid: 6eea60ed565d76049a7df79ff8bdb323, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6717100968150527866, guid: 6eea60ed565d76049a7df79ff8bdb323, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.95
+      objectReference: {fileID: 0}
+    - target: {fileID: 6717100968150527866, guid: 6eea60ed565d76049a7df79ff8bdb323, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6717100968150527866, guid: 6eea60ed565d76049a7df79ff8bdb323, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6717100968150527866, guid: 6eea60ed565d76049a7df79ff8bdb323, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6717100968150527866, guid: 6eea60ed565d76049a7df79ff8bdb323, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6717100968150527866, guid: 6eea60ed565d76049a7df79ff8bdb323, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6717100968150527866, guid: 6eea60ed565d76049a7df79ff8bdb323, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6717100968150527866, guid: 6eea60ed565d76049a7df79ff8bdb323, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6717100968150527866, guid: 6eea60ed565d76049a7df79ff8bdb323, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 6eea60ed565d76049a7df79ff8bdb323, type: 3}
+--- !u!4 &1716447282 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6717100968150527866, guid: 6eea60ed565d76049a7df79ff8bdb323, type: 3}
+  m_PrefabInstance: {fileID: 1716447281}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1716486152
 GameObject:
   m_ObjectHideFlags: 0
@@ -288904,6 +288966,7 @@ Transform:
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 1124553491}
+  - {fileID: 1716447282}
   - {fileID: 278518973}
   - {fileID: 2117234112}
   - {fileID: 898648161}
@@ -292189,6 +292252,10 @@ PrefabInstance:
     - target: {fileID: 5159224627525087540, guid: 417a8b1d2e6779a49812db783e47a44e, type: 3}
       propertyPath: m_Name
       value: NPC 3 IdleV2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5159224627525087540, guid: 417a8b1d2e6779a49812db783e47a44e, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5535750612960160654, guid: 417a8b1d2e6779a49812db783e47a44e, type: 3}
       propertyPath: m_LocalScale.x
