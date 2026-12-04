@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using UnityEngine.Serialization;
 using TMPro;
 
 // 2 Player Pass-and-Play: Pamano, Round, Turn, Puntos, at Panalo.
@@ -44,7 +45,7 @@ public class TwoPlayerManager : MonoBehaviour
     public GameObject[] hideIn2P;
 
     [Header("Itatago habang PAMANO (ibabalik pagdating ng Level 1)")]
-    [Tooltip("I-drag dito ang PlayerHudText, RoundText, at TsinelasCountText para PAMANO lang ang kita.")]
+    [Tooltip("I-drag dito ang PlayerHudText, RoundText, at TsinelasCountText para itago habang nagpa-Pamano.")]
     public GameObject[] hideInPamano;
 
     [Header("Habang may Panel: panel lang ang makikita (i-drag dito ang mga Panel)")]
@@ -55,7 +56,10 @@ public class TwoPlayerManager : MonoBehaviour
 
     [Header("HUD ng 2P")]
     public GameObject hudRoot;                // Optional: parent ng mga HUD ng 2P
-    public TextMeshProUGUI playerHudText;     // PLAYER 1 / PLAYER 2
+    public TextMeshProUGUI playerHudText;     // PLAYER 1 / PLAYER 2 (para sa Level 1+)
+    [FormerlySerializedAs("pamanoPlayerIndicatorText")]
+    [Tooltip("Hiwalay na Text (TMP) para sa 'PLAYER 1' / 'PLAYER 2' habang nagpa-Pamano lang.")]
+    public TextMeshProUGUI pamanoPlayerText;  // PLAYER 1 / PLAYER 2 (habang Pamano lang)
     public TextMeshProUGUI roundText;         // LEVEL 1
     public TextMeshProUGUI tsinelasCountText; // 3/3 (o TSINELAS: 3/3)
     [Tooltip("Optional na text bago ang bilang (hal. 'TSINELAS: ' o 'ATTEMPTS: '). Iwang blangko kung '3/3' lang.")]
@@ -150,6 +154,12 @@ public class TwoPlayerManager : MonoBehaviour
     private int cansDown;
     private int canFell;
 
+    // Camera rig defaults para siguradong babalik sa player pagka-Restart
+    private Transform savedMainCamParent;
+    private Vector3 savedMainCamLocalPos;
+    private Quaternion savedMainCamLocalRot;
+    private bool mainCamDefaultsSaved = false;
+
     // Pamano lata glow state
     private Transform glowingPamanoCan;
     private Light pamanoCanGlowLight;
@@ -181,6 +191,7 @@ public class TwoPlayerManager : MonoBehaviour
         Instance = this;
         Active = false;
 
+        CacheMainCameraDefaults();
         CacheHighlightDefaults();
 
         if (turnContinueButton != null) turnContinueButton.onClick.AddListener(OnContinuePressed);
@@ -192,6 +203,7 @@ public class TwoPlayerManager : MonoBehaviour
         HidePanels();
         if (scoreText != null) scoreText.gameObject.SetActive(false);
         if (hudRoot != null) hudRoot.SetActive(false);
+        if (pamanoPlayerText != null) pamanoPlayerText.gameObject.SetActive(false);
     }
 
     void OnDestroy()
@@ -200,6 +212,49 @@ public class TwoPlayerManager : MonoBehaviour
         SetPamanoCanGlow(null, false);
         Active = false;
         if (Instance == this) Instance = null;
+    }
+
+    void CacheMainCameraDefaults()
+    {
+        if (mainCamera == null)
+            mainCamera = Camera.main;
+
+        if (mainCamera != null && !mainCamDefaultsSaved)
+        {
+            savedMainCamParent = mainCamera.transform.parent;
+            savedMainCamLocalPos = mainCamera.transform.localPosition;
+            savedMainCamLocalRot = mainCamera.transform.localRotation;
+            mainCamDefaultsSaved = true;
+        }
+    }
+
+    void ResetCamerasAndPlayerAim(bool unlockPlayerControls)
+    {
+        CacheMainCameraDefaults();
+
+        if (focusCamera != null)
+            focusCamera.enabled = false;
+
+        if (mainCamera != null)
+        {
+            mainCamera.enabled = true;
+            if (mainCamDefaultsSaved)
+            {
+                mainCamera.transform.SetParent(savedMainCamParent, false);
+                mainCamera.transform.localPosition = savedMainCamLocalPos;
+                mainCamera.transform.localRotation = savedMainCamLocalRot;
+            }
+        }
+
+        if (player != null)
+        {
+            player.ReturnTsinelasToHand();
+            player.ForceResetAim();
+            player.ResetAimRotation();
+            player.ResetPlayerForNewLevel();
+            player.ApplyTsinelasStats();
+            EnableAllPlayerThrowControls(unlockPlayerControls);
+        }
     }
 
     void CacheHighlightDefaults()
@@ -329,12 +384,31 @@ public class TwoPlayerManager : MonoBehaviour
         if (scoreText != null) scoreText.gameObject.SetActive(false);
         if (hudRoot != null) hudRoot.SetActive(true);
 
-        if (isPamanoActive && hideInPamano != null)
+        if (isPamanoActive)
         {
-            for (int i = 0; i < hideInPamano.Length; i++)
+            if (hideInPamano != null)
             {
-                if (hideInPamano[i] != null) hideInPamano[i].SetActive(false);
+                for (int i = 0; i < hideInPamano.Length; i++)
+                {
+                    if (hideInPamano[i] == null) continue;
+                    // Huwag itago kung sakaling naisama ang pamanoPlayerText sa hideInPamano
+                    if (pamanoPlayerText != null &&
+                        (hideInPamano[i] == pamanoPlayerText.gameObject || pamanoPlayerText.transform.IsChildOf(hideInPamano[i].transform)))
+                        continue;
+
+                    hideInPamano[i].SetActive(false);
+                }
             }
+
+            if (pamanoPlayerText != null)
+                pamanoPlayerText.gameObject.SetActive(true);
+            else if (playerHudText != null)
+                playerHudText.gameObject.SetActive(true);
+        }
+        else
+        {
+            if (pamanoPlayerText != null)
+                pamanoPlayerText.gameObject.SetActive(false);
         }
     }
 
@@ -409,6 +483,9 @@ public class TwoPlayerManager : MonoBehaviour
     public void StartMatch()
     {
         StopAllCoroutines();
+        throwSettled = false;
+        continuePressed = false;
+
         SetPlayerCapsuleHidden(false);
         ResetPanelMode();
         SetPamanoHidden(false);
@@ -416,8 +493,10 @@ public class TwoPlayerManager : MonoBehaviour
 
         progress = new int[2];
         resultNote = "";
+        resultType = BannerHeader.Level;
         left = new int[] { tsinelasPerPlayer, tsinelasPerPlayer };
         round = 1;
+        firstPlayer = 0;
         currentPlayer = 0;
 
         // Itago ang mga UI na pang-Solo (kunin ang totoong state kahit may nakabukas na panel)
@@ -436,13 +515,9 @@ public class TwoPlayerManager : MonoBehaviour
         if (hudRoot != null) hudRoot.SetActive(true);
 
         if (player != null)
-        {
             player.twoPlayerMode = true;
-            EnableAllPlayerThrowControls(false);
-            player.ResetAimRotation();
-            player.ApplyTsinelasStats();
-        }
 
+        ResetCamerasAndPlayerAim(false);
         HidePanels();
         UpdateHud();
         StartCoroutine(MatchRoutine());
@@ -452,13 +527,14 @@ public class TwoPlayerManager : MonoBehaviour
     public void StopMatch()
     {
         StopAllCoroutines();
+        throwSettled = false;
+        continuePressed = false;
+
         SetPlayerCapsuleHidden(false);
         ResetPanelMode();
         SetPamanoHidden(false);
         Active = false;
 
-        if (focusCamera != null) focusCamera.enabled = false;
-        if (mainCamera != null) mainCamera.enabled = true;
         HidePanels();
 
         for (int i = 0; i < hideIn2P.Length; i++)
@@ -479,13 +555,18 @@ public class TwoPlayerManager : MonoBehaviour
                 hudRoot.SetActive(false);
         }
 
-        if (player != null)
+        if (pamanoPlayerText != null)
         {
-            player.twoPlayerMode = false;
-            EnableAllPlayerThrowControls(true);
-            player.ReturnTsinelasToHand();
-            player.ApplyTsinelasStats();
+            if (isCanvasHidden && canvasSavedStates.ContainsKey(pamanoPlayerText.gameObject))
+                canvasSavedStates[pamanoPlayerText.gameObject] = false;
+            else
+                pamanoPlayerText.gameObject.SetActive(false);
         }
+
+        if (player != null)
+            player.twoPlayerMode = false;
+
+        ResetCamerasAndPlayerAim(true);
 
         // Ibalik lang ang mga lata na binago natin sa pamano at tanggalin ang glow
         RestoreCans();
@@ -526,7 +607,7 @@ public class TwoPlayerManager : MonoBehaviour
 
     IEnumerator PamanoRoutine()
     {
-        // Itago ang Player, Level, at Tsinelas count habang nagpa-Pamano
+        // Itago ang normal HUD (Hide In Pamano) at ipakita ang hiwalay na Pamano Player Text
         SetPamanoHidden(true);
 
         while (true)
@@ -538,7 +619,15 @@ public class TwoPlayerManager : MonoBehaviour
 
             for (int p = 0; p < 2; p++)
             {
-                if (player != null) player.ResetAimRotation();
+                // I-update ang Pamano Player Text para alam kung sino ang tumitira (PLAYER 1 / PLAYER 2)
+                currentPlayer = p;
+                UpdateHud();
+
+                if (player != null)
+                {
+                    player.ForceResetAim();
+                    player.ResetAimRotation();
+                }
 
                 // Walang dash: "PLAYER 1'S TURN" sa gitna, mechanics sa ilalim, at "PASS THE CONTROLS" sa baba
                 yield return ShowTurnBanner(BannerHeader.Pamano, "PAMANO", "PLAYER " + (p + 1) + "'S TURN", true);
@@ -563,41 +652,82 @@ public class TwoPlayerManager : MonoBehaviour
             break;
         }
 
-        // Ibalik ang Player, Level, at Tsinelas count bago magsimula ang Level 1
+        // Itago ang Pamano Player Text at ibalik ang normal HUD bago magsimula ang Level 1
         SetPamanoHidden(false);
     }
 
     void SetPamanoHidden(bool hide)
     {
         isPamanoActive = hide;
-        if (hideInPamano == null) return;
 
         if (hide)
         {
-            pamanoHiddenWasActive = new bool[hideInPamano.Length];
-            for (int i = 0; i < hideInPamano.Length; i++)
+            if (hideInPamano != null)
             {
-                if (hideInPamano[i] == null) continue;
-                bool realState = (isCanvasHidden && canvasSavedStates.ContainsKey(hideInPamano[i]))
-                    ? canvasSavedStates[hideInPamano[i]]
-                    : hideInPamano[i].activeSelf;
-                pamanoHiddenWasActive[i] = realState;
-                hideInPamano[i].SetActive(false);
+                pamanoHiddenWasActive = new bool[hideInPamano.Length];
+                for (int i = 0; i < hideInPamano.Length; i++)
+                {
+                    if (hideInPamano[i] == null) continue;
+                    bool realState = (isCanvasHidden && canvasSavedStates.ContainsKey(hideInPamano[i]))
+                        ? canvasSavedStates[hideInPamano[i]]
+                        : hideInPamano[i].activeSelf;
+                    pamanoHiddenWasActive[i] = realState;
+
+                    // Huwag itago kung sakaling naisama ang pamanoPlayerText sa hideInPamano
+                    if (pamanoPlayerText != null &&
+                        (hideInPamano[i] == pamanoPlayerText.gameObject || pamanoPlayerText.transform.IsChildOf(hideInPamano[i].transform)))
+                    {
+                        if (isCanvasHidden && canvasSavedStates.ContainsKey(hideInPamano[i]))
+                            canvasSavedStates[hideInPamano[i]] = true;
+                        else
+                            hideInPamano[i].SetActive(true);
+                        continue;
+                    }
+
+                    hideInPamano[i].SetActive(false);
+                }
+            }
+
+            if (pamanoPlayerText != null)
+            {
+                if (isCanvasHidden && canvasSavedStates.ContainsKey(pamanoPlayerText.gameObject))
+                    canvasSavedStates[pamanoPlayerText.gameObject] = true;
+                else
+                    pamanoPlayerText.gameObject.SetActive(true);
+            }
+            else if (playerHudText != null)
+            {
+                // Fallback lang kung hindi pa naka-assign ang Pamano Player Text
+                if (isCanvasHidden && canvasSavedStates.ContainsKey(playerHudText.gameObject))
+                    canvasSavedStates[playerHudText.gameObject] = true;
+                else
+                    playerHudText.gameObject.SetActive(true);
             }
         }
-        else if (pamanoHiddenWasActive != null)
+        else
         {
-            for (int i = 0; i < hideInPamano.Length && i < pamanoHiddenWasActive.Length; i++)
+            if (hideInPamano != null && pamanoHiddenWasActive != null)
             {
-                if (hideInPamano[i] != null)
+                for (int i = 0; i < hideInPamano.Length && i < pamanoHiddenWasActive.Length; i++)
                 {
-                    if (isCanvasHidden && canvasSavedStates.ContainsKey(hideInPamano[i]))
-                        canvasSavedStates[hideInPamano[i]] = pamanoHiddenWasActive[i];
-                    else
-                        hideInPamano[i].SetActive(pamanoHiddenWasActive[i]);
+                    if (hideInPamano[i] != null)
+                    {
+                        if (isCanvasHidden && canvasSavedStates.ContainsKey(hideInPamano[i]))
+                            canvasSavedStates[hideInPamano[i]] = pamanoHiddenWasActive[i];
+                        else
+                            hideInPamano[i].SetActive(pamanoHiddenWasActive[i]);
+                    }
                 }
             }
             pamanoHiddenWasActive = null;
+
+            if (pamanoPlayerText != null)
+            {
+                if (isCanvasHidden && canvasSavedStates.ContainsKey(pamanoPlayerText.gameObject))
+                    canvasSavedStates[pamanoPlayerText.gameObject] = false;
+                else
+                    pamanoPlayerText.gameObject.SetActive(false);
+            }
         }
     }
 
@@ -845,6 +975,7 @@ public class TwoPlayerManager : MonoBehaviour
 
     IEnumerator ShowMeasurement(int p, float meters, bool outOfCourt, Vector3 tsinelasPos)
     {
+        CacheMainCameraDefaults();
         Vector3 canPos = singleCan != null ? singleCan.transform.position : tsinelasPos + Vector3.forward;
 
         // Itago ang player capsule habang naka-zoom out ang camera
@@ -1140,7 +1271,11 @@ public class TwoPlayerManager : MonoBehaviour
 
         currentPlayer = p;
         UpdateHud();
-        if (player != null) player.ResetAimRotation();
+        if (player != null)
+        {
+            player.ForceResetAim();
+            player.ResetAimRotation();
+        }
         yield return ShowTurnBanner(headerType, headerText, bodyText, true);
         resultNote = "";
 
@@ -1384,6 +1519,9 @@ public class TwoPlayerManager : MonoBehaviour
         if (playerHudText != null)
             playerHudText.text = "PLAYER " + (currentPlayer + 1);
 
+        if (pamanoPlayerText != null)
+            pamanoPlayerText.text = "PLAYER " + (currentPlayer + 1);
+
         if (tsinelasCountText != null)
             tsinelasCountText.text = tsinelasPrefix + left[currentPlayer] + "/" + tsinelasPerPlayer;
 
@@ -1444,6 +1582,7 @@ public class TwoPlayerManager : MonoBehaviour
 
     void OnGameHub()
     {
+        Time.timeScale = 1f;
         StopMatch();
         SceneManager.LoadScene(gameHubSceneName);
     }

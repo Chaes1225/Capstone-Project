@@ -15,15 +15,22 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
 
     [Header("Card Layout & Styling (Matches Tutorial Theme)")]
     [SerializeField] private TMP_FontAsset introFont;
-    [SerializeField] private Vector2 cardAnchoredPosition = new Vector2(0f, -55f);
-    [SerializeField] private Vector2 cardSize = new Vector2(820f, 360f);
-    [SerializeField] private Color backdropDimColor = new Color(0.04f, 0.05f, 0.08f, 0.32f);
+    [SerializeField] private Vector2 cardAnchoredPosition = new Vector2(0f, -20f);
+    [SerializeField] private Vector2 cardSize = new Vector2(1500f, 660f);
+    [SerializeField] private Color backdropDimColor = new Color(0.04f, 0.05f, 0.08f, 0.40f);
     [SerializeField] private Color cardBackgroundColor = new Color(0.93f, 0.87f, 0.77f, 0.98f);
     [SerializeField] private Color cardBorderColor = new Color(0.14f, 0.10f, 0.06f, 1f);
     [SerializeField] private Color accentBarColor = new Color(0.85f, 0.45f, 0.08f, 1f);
     [SerializeField] private Color titleTextColor = new Color(0.14f, 0.09f, 0.05f, 1f);
     [SerializeField] private Color bodyTextColor = new Color(0.14f, 0.10f, 0.07f, 1f);
     [SerializeField] private Color highlightFooterColor = new Color(0.66f, 0.27f, 0.02f, 1f);
+
+    [Header("Typography Sizes")]
+    [SerializeField] private float headerFontSize = 28f;
+    [SerializeField] private float titleFontSize = 42f;
+    [SerializeField] private float bodyFontSize = 32f;
+    [SerializeField] private float liveStatusFontSize = 29f;
+    [SerializeField] private float buttonFontSize = 27f;
 
     [Header("Highlight Outline Styling")]
     [SerializeField] private Color outlineColor = new Color(1f, 0.84f, 0.16f, 1f);
@@ -300,7 +307,7 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
 
             liveStatusText.text = BuildLiveFrictionSummary();
 
-            if (nextButtonLabel != null) nextButtonLabel.text = "NEXT: WIND  ▶";
+            if (nextButtonLabel != null) nextButtonLabel.text = "NEXT: WIND  >";
         }
         else
         {
@@ -315,7 +322,7 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
 
             liveStatusText.text = BuildLiveWindSummary();
 
-            if (nextButtonLabel != null) nextButtonLabel.text = "START LEVEL 1  ▶";
+            if (nextButtonLabel != null) nextButtonLabel.text = "START LEVEL 1  >";
         }
 
         UpdateCardLayout();
@@ -364,29 +371,29 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
     {
         if (cardRt == null || titleText == null || descriptionText == null || liveStatusText == null) return;
 
-        float width = Mathf.Max(cardSize.x, 760f);
-        float sidePadding = 28f;
+        float width = Mathf.Max(cardSize.x, 1460f);
+        float sidePadding = 48f;
         float contentWidth = width - (sidePadding * 2f);
 
         cardRt.anchoredPosition = cardAnchoredPosition;
 
-        float cursorY = -76f;
-        SetTopAnchoredRect(titleText.rectTransform, sidePadding, -sidePadding, cursorY, cursorY - 36f);
-        cursorY -= 44f;
+        float cursorY = -108f;
+        SetTopAnchoredRect(titleText.rectTransform, sidePadding, -sidePadding, cursorY, cursorY - 54f);
+        cursorY -= 68f;
 
-        float descHeight = Mathf.Max(110f, descriptionText.GetPreferredValues(descriptionText.text, contentWidth, 0f).y + 8f);
+        float descHeight = Mathf.Max(210f, descriptionText.GetPreferredValues(descriptionText.text, contentWidth, 0f).y + 18f);
         SetTopAnchoredRect(descriptionText.rectTransform, sidePadding, -sidePadding, cursorY, cursorY - descHeight);
-        cursorY -= (descHeight + 14f);
+        cursorY -= (descHeight + 24f);
 
         if (footerDividerRt != null)
         {
             SetTopAnchoredRect(footerDividerRt, sidePadding, -sidePadding, cursorY, cursorY - 2f);
-            cursorY -= 12f;
+            cursorY -= 20f;
         }
 
-        float statusHeight = Mathf.Max(28f, liveStatusText.GetPreferredValues(liveStatusText.text, contentWidth, 0f).y + 6f);
+        float statusHeight = Mathf.Max(44f, liveStatusText.GetPreferredValues(liveStatusText.text, contentWidth, 0f).y + 12f);
         SetTopAnchoredRect(liveStatusText.rectTransform, sidePadding, -sidePadding, cursorY, cursorY - statusHeight);
-        cursorY -= (statusHeight + 68f);
+        cursorY -= (statusHeight + 112f);
 
         float finalHeight = Mathf.Max(cardSize.y, Mathf.Abs(cursorY));
         cardRt.sizeDelta = new Vector2(width, finalHeight);
@@ -608,7 +615,7 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
 
         pointerArrowText = arrowObj.AddComponent<TextMeshProUGUI>();
         pointerArrowText.text = "▲";
-        pointerArrowText.fontSize = 34f;
+        pointerArrowText.fontSize = 36f;
         pointerArrowText.fontStyle = FontStyles.Bold;
         pointerArrowText.alignment = TextAlignmentOptions.Center;
         pointerArrowText.color = outlineColor;
@@ -633,7 +640,7 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
 
         Outline cardBorder = cardRoot.AddComponent<Outline>();
         cardBorder.effectColor = cardBorderColor;
-        cardBorder.effectDistance = new Vector2(3.5f, -3.5f);
+        cardBorder.effectDistance = new Vector2(4.5f, -4.5f);
 
         // Top Accent Bar
         GameObject accentObj = new GameObject("TopAccentBar", typeof(RectTransform), typeof(Image));
@@ -643,39 +650,39 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
         accentRt.anchorMax = new Vector2(1f, 1f);
         accentRt.pivot = new Vector2(0.5f, 1f);
         accentRt.anchoredPosition = Vector2.zero;
-        accentRt.sizeDelta = new Vector2(0f, 14f);
+        accentRt.sizeDelta = new Vector2(0f, 22f);
         topAccentImage = accentObj.GetComponent<Image>();
         topAccentImage.color = accentBarColor;
         topAccentImage.raycastTarget = false;
 
         // Header Step Counter
         headerBadgeText = CreateCardText("HeaderBadge", cardRoot.transform,
-            new Vector2(28f, -26f), new Vector2(-210f, -62f),
-            18f, FontStyles.Bold, TextAlignmentOptions.Left, new Color(0.36f, 0.27f, 0.18f, 1f));
+            new Vector2(48f, -38f), new Vector2(-300f, -84f),
+            headerFontSize, FontStyles.Bold, TextAlignmentOptions.Left, new Color(0.36f, 0.27f, 0.18f, 1f));
 
         // Title
         titleText = CreateCardText("IntroTitle", cardRoot.transform,
-            new Vector2(28f, -76f), new Vector2(-28f, -112f),
-            26f, FontStyles.Bold, TextAlignmentOptions.Left, titleTextColor);
+            new Vector2(48f, -108f), new Vector2(-48f, -162f),
+            titleFontSize, FontStyles.Bold, TextAlignmentOptions.Left, titleTextColor);
 
         // Description
         descriptionText = CreateCardText("IntroDescription", cardRoot.transform,
-            new Vector2(28f, -120f), new Vector2(-28f, -240f),
-            20f, FontStyles.Normal, TextAlignmentOptions.TopLeft, bodyTextColor);
-        descriptionText.lineSpacing = 6f;
+            new Vector2(48f, -176f), new Vector2(-48f, -386f),
+            bodyFontSize, FontStyles.Normal, TextAlignmentOptions.TopLeft, bodyTextColor);
+        descriptionText.lineSpacing = 12f;
 
         // Divider Line
         GameObject divObj = new GameObject("FooterDivider", typeof(RectTransform), typeof(Image));
         divObj.transform.SetParent(cardRoot.transform, false);
         footerDividerRt = divObj.GetComponent<RectTransform>();
         Image divImg = divObj.GetComponent<Image>();
-        divImg.color = new Color(0.25f, 0.18f, 0.12f, 0.25f);
+        divImg.color = new Color(0.25f, 0.18f, 0.12f, 0.28f);
         divImg.raycastTarget = false;
 
         // Live Highlight Status Line
         liveStatusText = CreateCardText("LiveStatusText", cardRoot.transform,
-            new Vector2(28f, -252f), new Vector2(-28f, -288f),
-            19f, FontStyles.Bold, TextAlignmentOptions.Left, highlightFooterColor);
+            new Vector2(48f, -410f), new Vector2(-48f, -460f),
+            liveStatusFontSize, FontStyles.Bold, TextAlignmentOptions.Left, highlightFooterColor);
 
         // Skip Button (Top-Right)
         if (allowSkipWithTab)
@@ -683,8 +690,8 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
             skipButton = CreateActionButton(
                 "SkipIntroButton", cardRoot.transform,
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-24f, -22f), new Vector2(166f, 40f),
-                new Color(0.26f, 0.23f, 0.20f, 0.96f), "SKIP [TAB]", 16f,
+                new Vector2(-38f, -34f), new Vector2(240f, 60f),
+                new Color(0.26f, 0.23f, 0.20f, 0.96f), "SKIP [TAB]", 24f,
                 out skipLabelText);
             skipButton.onClick.AddListener(CompleteIntro);
         }
@@ -693,8 +700,8 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
         backButton = CreateActionButton(
             "BackButton", cardRoot.transform,
             new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
-            new Vector2(28f, 20f), new Vector2(170f, 44f),
-            new Color(0.34f, 0.28f, 0.22f, 0.96f), "◀  BACK", 18f,
+            new Vector2(48f, 28f), new Vector2(250f, 68f),
+            new Color(0.34f, 0.28f, 0.22f, 0.96f), "<  BACK", buttonFontSize,
             out _);
         backButton.onClick.AddListener(OnBackClicked);
 
@@ -702,8 +709,8 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
         nextButton = CreateActionButton(
             "NextButton", cardRoot.transform,
             new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
-            new Vector2(-28f, 20f), new Vector2(240f, 44f),
-            new Color(0.18f, 0.56f, 0.20f, 1f), "NEXT: WIND  ▶", 18f,
+            new Vector2(-48f, 28f), new Vector2(360f, 68f),
+            new Color(0.18f, 0.56f, 0.20f, 1f), "NEXT: WIND  >", buttonFontSize,
             out nextButtonLabel);
         nextButton.onClick.AddListener(OnNextClicked);
     }
@@ -730,7 +737,7 @@ public class JolenEnvironmentIntroManager : MonoBehaviour
 
         Outline border = btnObj.AddComponent<Outline>();
         border.effectColor = new Color(0.12f, 0.09f, 0.06f, 1f);
-        border.effectDistance = new Vector2(2f, -2f);
+        border.effectDistance = new Vector2(2.5f, -2.5f);
 
         GameObject txtObj = new GameObject("Label", typeof(RectTransform));
         txtObj.transform.SetParent(btnObj.transform, false);
