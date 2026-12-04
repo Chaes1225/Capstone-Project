@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
+[DefaultExecutionOrder(-500)]   // runs its Awake before other scripts, so the scene examples are saved and switched off before anything else touches them
 public class TutorialManagerTirador : MonoBehaviour
 {
     // What a step waits for before the next one starts
@@ -90,6 +91,8 @@ public class TutorialManagerTirador : MonoBehaviour
     [SerializeField] private float pendulumHeight = 1.5f;
     [Tooltip("ON: the objects in 'Show During Step' are for looking only. Rocks pass through them and they never count as targets. This also covers objects you placed in the scene by hand. They go back to normal when the step ends. An armored Brick cannot be broken by the tutorial rocks, so leave this ON.")]
     [SerializeField] private bool examplesDisplayOnly = true;
+    [Tooltip("ON: every example, even the ones you placed in the scene, is copied in front of the player and set on the ground. OFF (default): examples from the scene are shown exactly where you placed them.")]
+    [SerializeField] private bool placeExamplesInFront = false;
 
     [Header("Step feedback: done flash, pop, sounds, progress, buttons")]
     [Tooltip("Show the progress dots and the NEXT / SKIP buttons at the bottom of the screen.")]
@@ -235,8 +238,14 @@ public class TutorialManagerTirador : MonoBehaviour
         Rigidbody[] bodies = ex.GetComponentsInChildren<Rigidbody>(true);
         for (int i = 0; i < bodies.Length; i++)
         {
+            if (bodies[i].gameObject == ex)
+            {
+                bodies[i].position = pose.position;
+                bodies[i].rotation = pose.rotation;
+            }
             if (!bodies[i].isKinematic) { bodies[i].velocity = Vector3.zero; bodies[i].angularVelocity = Vector3.zero; }
         }
+        Physics.SyncTransforms();
     }
 
     // ------------------------------------------------------------------ pause (Esc is the strongest panel)
@@ -608,20 +617,28 @@ public class TutorialManagerTirador : MonoBehaviour
             // An object that sits inside a Canvas (for example under TUTORIAL UI) must not be used in place: the Canvas is rescaled
             // to the screen when the game starts, so everything under it jumps (the Brick "flew up"). Those are copied out into the
             // world in front of the player, like a prefab. Objects placed in the world itself are still switched on where they are.
-            bool inWorld = go.scene.IsValid() && go.GetComponentInParent<Canvas>(true) == null;
+            bool inWorld = go.scene.IsValid() && !placeExamplesInFront && go.GetComponentInParent<Canvas>(true) == null;
             if (inWorld)
             {
-                RestoreExamplePose(go);
                 go.SetActive(true);                       // already in the scene
+                // Scripts such as Target Pivot Fix move the object the moment it wakes up (that is what made the Brick jump up).
+                // Put it back exactly where it was placed in the editor.
+                RestoreExamplePose(go);
                 if (examplesDisplayOnly) MakeDisplayOnly(go, true);
             }
             else
             {
                 Vector3 pos = player.position + forward * exampleDistance + right * ((index - (count - 1) * 0.5f) * exampleSpacing);
+                bool grounded = false;
                 if (Physics.Raycast(pos + Vector3.up * 15f, Vector3.down, out RaycastHit hit, 40f, ~0, QueryTriggerInteraction.Ignore))
+                {
                     pos = hit.point;
+                    grounded = true;
+                }
 
                 GameObject example = Instantiate(go, pos, Quaternion.Euler(0f, yaw, 0f) * go.transform.rotation);
+                // A scene object can sit under a scaled parent: keep the size it really has in the world
+                if (go.scene.IsValid()) example.transform.localScale = go.transform.lossyScale;
                 example.SetActive(true);
 
                 // A pendulum swings from a pivot above it: raise it so the ball hangs above the ground, not inside it
@@ -637,6 +654,21 @@ public class TutorialManagerTirador : MonoBehaviour
                         if (!found || low < lowest) { lowest = low; found = true; }
                     }
                     if (found) example.transform.position += Vector3.up * (pos.y + pendulumHeight - lowest);
+                }
+
+                else if (grounded)
+                {
+                    // Everything else rests ON the ground: lift it so its lowest point touches the floor (not half inside it, not in the air)
+                    bool foundLow = false;
+                    float lowestY = 0f;
+                    Renderer[] rs = example.GetComponentsInChildren<Renderer>();
+                    for (int k = 0; k < rs.Length; k++)
+                    {
+                        if (rs[k] is ParticleSystemRenderer || rs[k] is TrailRenderer || rs[k] is LineRenderer) continue;
+                        float low = rs[k].bounds.min.y;
+                        if (!foundLow || low < lowestY) { lowestY = low; foundLow = true; }
+                    }
+                    if (foundLow) example.transform.position += Vector3.up * (pos.y - lowestY);
                 }
 
                 if (examplesDisplayOnly) MakeDisplayOnly(example, false);
