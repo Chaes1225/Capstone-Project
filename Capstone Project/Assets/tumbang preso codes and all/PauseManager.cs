@@ -22,8 +22,22 @@ public class PauseManager : MonoBehaviour
     void Awake()
     {
         isPaused = false;
+        ResolveReferences();
+
         if (pauseMenuUI != null)
             pauseMenuUI.SetActive(false);
+    }
+
+    void ResolveReferences()
+    {
+        if (gameManager == null)
+            gameManager = FindObjectOfType<GameManager>(true);
+
+        if (playerThrow == null)
+            playerThrow = FindObjectOfType<PlayerThrow>(true);
+
+        if (modeSelectUI == null)
+            modeSelectUI = FindObjectOfType<ModeSelectUI>(true);
     }
 
     void OnDisable()
@@ -73,6 +87,7 @@ public class PauseManager : MonoBehaviour
     public void Pause()
     {
         if (isPaused) return;
+        ResolveReferences();
 
         if (pauseMenuUI != null)
         {
@@ -109,6 +124,7 @@ public class PauseManager : MonoBehaviour
     // 2. RESTART BUTTON (gumagana sa Solo at 2-Player, kasama ang pag-reset ng Tutorial)
     public void Restart()
     {
+        ResolveReferences();
         Resume();
         ResetAllTutorials();
 
@@ -130,14 +146,20 @@ public class PauseManager : MonoBehaviour
     // 3. SELECT MODE BUTTON
     public void SelectMode()
     {
+        ResolveReferences();
         Resume();
         ResetAllTutorials();
 
         if (TwoPlayerManager.Active && TwoPlayerManager.Instance != null)
             TwoPlayerManager.Instance.StopMatch();
 
+        if (playerThrow != null)
+            playerThrow.inputLocked = true;
+
         if (modeSelectUI != null)
             modeSelectUI.Show();
+        else
+            Debug.LogWarning("PauseManager: Walang nahanap na ModeSelectUI sa scene!");
     }
 
     // 4. BACK TO PLAZA BUTTON
