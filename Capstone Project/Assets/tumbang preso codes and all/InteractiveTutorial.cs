@@ -112,9 +112,53 @@ public class InteractiveTutorial : MonoBehaviour
 
     void OnDisable()
     {
+        StopAllCoroutines();
         isTransitioningStep = false;
+        isCountingDown = false;
         ResetBreathingDefaults();
         ResetPanelVisualAppearance();
+        HideAllStepObjects();
+    }
+
+    // Tinatawag ng PauseManager kapag nag-Restart, Select Mode, o Back to Plaza
+    public void ResetTutorial()
+    {
+        StopAllCoroutines();
+
+        currentStep = 0;
+        tutorialComplete = false;
+        isCountingDown = false;
+        isTransitioningStep = false;
+        hasStartedTutorial = false;
+
+        ResetKeyFlags();
+        ResetBreathingDefaults();
+        ResetPanelVisualAppearance();
+        HideAllStepObjects();
+
+        if (countdownText != null)
+        {
+            countdownText.text = "";
+            countdownText.gameObject.SetActive(false);
+        }
+
+        if (tutorialPanel != null)
+        {
+            tutorialPanel.SetActive(true);
+        }
+
+        SetPanelVisualsVisible(false);
+        this.enabled = true;
+    }
+
+    public void HideAllStepObjects()
+    {
+        if (tutorialSteps == null) return;
+        for (int i = 0; i < tutorialSteps.Length; i++)
+        {
+            if (tutorialSteps[i] != null && tutorialSteps[i].activeSelf)
+                tutorialSteps[i].SetActive(false);
+        }
     }
 
     bool IsTwoPlayerBannerOpen()
@@ -125,16 +169,6 @@ public class InteractiveTutorial : MonoBehaviour
         return (tpm.turnBanner != null && tpm.turnBanner.activeInHierarchy) ||
                (tpm.pamanoResultPanel != null && tpm.pamanoResultPanel.activeInHierarchy) ||
                (tpm.winPanel != null && tpm.winPanel.activeInHierarchy);
-    }
-
-    void HideAllStepObjects()
-    {
-        if (tutorialSteps == null) return;
-        for (int i = 0; i < tutorialSteps.Length; i++)
-        {
-            if (tutorialSteps[i] != null && tutorialSteps[i].activeSelf)
-                tutorialSteps[i].SetActive(false);
-        }
     }
 
     void CachePanelDefaults()
@@ -171,12 +205,15 @@ public class InteractiveTutorial : MonoBehaviour
     {
         if (hasStartedTutorial && TwoPlayerManager.Active != startedInTwoPlayer)
         {
+            StopAllCoroutines();
             hasStartedTutorial = false;
             tutorialComplete = false;
             currentStep = 0;
             isCountingDown = false;
             isTransitioningStep = false;
             ResetKeyFlags();
+            ResetBreathingDefaults();
+            ResetPanelVisualAppearance();
             HideAllStepObjects();
         }
 
@@ -184,6 +221,7 @@ public class InteractiveTutorial : MonoBehaviour
         {
             ResetBreathingDefaults();
             ResetPanelVisualAppearance();
+            HideAllStepObjects();
             if (tutorialPanel != null && tutorialPanel.activeSelf)
                 tutorialPanel.SetActive(false);
             return;
@@ -216,6 +254,7 @@ public class InteractiveTutorial : MonoBehaviour
 
         if (currentStep == 4)
         {
+            HideAllStepObjects();
             if (tutorialPanel != null && tutorialPanel.activeSelf)
             {
                 tutorialPanel.SetActive(false);
@@ -243,12 +282,16 @@ public class InteractiveTutorial : MonoBehaviour
             SetPanelVisualsVisible(true);
         }
 
-        if (tutorialSteps != null &&
-            currentStep < tutorialSteps.Length &&
-            tutorialSteps[currentStep] != null &&
-            !tutorialSteps[currentStep].activeSelf)
+        // Siguraduhing currentStep lang ang active at nakatago ang ibang steps
+        if (tutorialSteps != null)
         {
-            tutorialSteps[currentStep].SetActive(true);
+            for (int i = 0; i < tutorialSteps.Length; i++)
+            {
+                if (tutorialSteps[i] == null) continue;
+                bool shouldBeActive = (i == currentStep);
+                if (tutorialSteps[i].activeSelf != shouldBeActive)
+                    tutorialSteps[i].SetActive(shouldBeActive);
+            }
         }
 
         UpdateBreathingEffect();
@@ -543,6 +586,7 @@ public class InteractiveTutorial : MonoBehaviour
 
         if (currentStep == 4)
         {
+            HideAllStepObjects();
             if (tutorialPanel != null)
             {
                 tutorialPanel.SetActive(false);
@@ -557,6 +601,7 @@ public class InteractiveTutorial : MonoBehaviour
             currentStep >= tutorialSteps.Length)
         {
             tutorialComplete = true;
+            HideAllStepObjects();
             UnlockAllControls();
 
             if (tutorialPanel != null)

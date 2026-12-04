@@ -30,6 +30,10 @@ public class ModeSelectUI : MonoBehaviour
     public TwoPlayerManager twoPlayer;
     public GameObject panel;                // Ang ModeSelectPanel
 
+    [Header("Panel Drop Animation")]
+    [Tooltip("Optional: I-drag dito ang board na may PanelDropAnimator. Kusang hahanapin sa loob ng Panel kung blangko.")]
+    public PanelDropAnimator panelAnimator;
+
     [Header("Mga Button")]
     public Button soloButton;
     public Button twoPlayerButton;
@@ -45,9 +49,17 @@ public class ModeSelectUI : MonoBehaviour
 
     private int tapCount = 0;
     private float firstTapTime = 0f;
+    private bool isTransitioning = false;
+
+    void Awake()
+    {
+        FindAnimatorIfNeeded();
+    }
 
     void Start()
     {
+        FindAnimatorIfNeeded();
+
         if (soloButton != null) soloButton.onClick.AddListener(OnSolo);
         if (twoPlayerButton != null) twoPlayerButton.onClick.AddListener(OnTwoPlayer);
         if (secretButton != null) secretButton.onClick.AddListener(OnSecretTap);
@@ -55,14 +67,23 @@ public class ModeSelectUI : MonoBehaviour
         Refresh();
     }
 
+    void FindAnimatorIfNeeded()
+    {
+        if (panelAnimator == null && panel != null)
+        {
+            panelAnimator = panel.GetComponentInChildren<PanelDropAnimator>(true);
+        }
+    }
+
     void OnDestroy()
     {
         IsOpen = false;
+        isTransitioning = false;
     }
 
     void Update()
     {
-        if (!IsOpen || !enableKeyboardShortcut) return;
+        if (!IsOpen || isTransitioning || !enableKeyboardShortcut) return;
 
         bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
         bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
@@ -77,16 +98,27 @@ public class ModeSelectUI : MonoBehaviour
     public void Show()
     {
         if (panel == null) return;
+
+        isTransitioning = false;
+        FindAnimatorIfNeeded();
+
         panel.SetActive(true);
         panel.transform.SetAsLastSibling();
         IsOpen = true;
         ClearSelection();
         Refresh();
+
+        if (panelAnimator != null)
+        {
+            panelAnimator.PlayDropIn();
+        }
     }
 
     public void Hide()
     {
         if (panel == null) return;
+
+        isTransitioning = false;
         panel.SetActive(false);
         IsOpen = false;
         ClearSelection();
@@ -102,27 +134,67 @@ public class ModeSelectUI : MonoBehaviour
 
     void OnSolo()
     {
+        if (isTransitioning) return;
         ClearSelection();
+        FindAnimatorIfNeeded();
+
+        if (panelAnimator != null)
+        {
+            isTransitioning = true;
+            panelAnimator.PlayRiseOut(() =>
+            {
+                StartSoloMode();
+            });
+        }
+        else
+        {
+            StartSoloMode();
+        }
+    }
+
+    void StartSoloMode()
+    {
         Hide();
 
-        if (twoPlayer != null && TwoPlayerManager.Active) twoPlayer.StopMatch();
+        if (twoPlayer != null && TwoPlayerManager.Active)
+            twoPlayer.StopMatch();
 
-        if (gameManager != null) gameManager.BeginSolo();
+        if (gameManager != null)
+            gameManager.BeginSolo();
     }
 
     void OnTwoPlayer()
     {
+        if (isTransitioning || !TwoPlayerUnlocked) return;
         ClearSelection();
-        if (!TwoPlayerUnlocked) return;
+        FindAnimatorIfNeeded();
 
+        if (panelAnimator != null)
+        {
+            isTransitioning = true;
+            panelAnimator.PlayRiseOut(() =>
+            {
+                StartTwoPlayerMode();
+            });
+        }
+        else
+        {
+            StartTwoPlayerMode();
+        }
+    }
+
+    void StartTwoPlayerMode()
+    {
         Hide();
-        if (twoPlayer != null) twoPlayer.StartMatch();
+
+        if (twoPlayer != null)
+            twoPlayer.StartMatch();
     }
 
     // I-click nang mabilis ang kandado para ma-unlock ang 2P (para sa demo)
     void OnSecretTap()
     {
-        if (TwoPlayerUnlocked) return;
+        if (TwoPlayerUnlocked || isTransitioning) return;
 
         if (tapCount == 0 || Time.unscaledTime - firstTapTime > secretWindow)
         {
