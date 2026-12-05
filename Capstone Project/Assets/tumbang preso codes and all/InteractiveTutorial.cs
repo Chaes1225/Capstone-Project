@@ -29,6 +29,20 @@ public class InteractiveTutorial : MonoBehaviour
     [Tooltip("Naka-check by default para sa Solo Mode: pagkatapos ng Enter + green flash, mag-zoom agad sa lata ang SoloInGameTutorial.")]
     public bool skipEarlyCountdownForCameraZoom = true;
 
+    [Header("Step Complete SFX")]
+    [Tooltip("I-drag dito ang sound effect (ding/chime/pop) kapag nagawa ang bawat tutorial step.")]
+    public AudioClip stepCompleteSfx;
+    [Tooltip("Optional: Mas astig na chime/fanfare kapag natapos ang huling step (Enter). Kung blangko, gagamitin pa rin ang Step Complete SFX.")]
+    public AudioClip tutorialAllCompleteSfx;
+    [Range(0f, 1f)]
+    public float sfxVolume = 0.9f;
+    [Tooltip("Tumataas ang pitch sa bawat step (Step 1 -> Step 4) para parang combo/level-up.")]
+    public bool escalatePitchPerStep = true;
+    public float pitchIncrementPerStep = 0.08f;
+    public float finalStepPitch = 1.25f;
+    [Tooltip("Optional: Pwede mag-drag ng sariling AudioSource. Kusang gagawa kung blangko.")]
+    public AudioSource sfxSource;
+
     [Header("Step Complete Green Flash Effect")]
     [Tooltip("Optional: I-drag dito ang Image ng TutorialPanel. Kusang kukunin sa TutorialPanel kung blangko.")]
     public Image tutorialPanelImage;
@@ -50,6 +64,8 @@ public class InteractiveTutorial : MonoBehaviour
     private bool isTransitioningStep = false;
     private bool hasStartedTutorial = false;
     private bool startedInTwoPlayer = false;
+    private bool forceAllowInTwoPlayer = false;
+    private bool createdCustomSfxSource = false;
 
     // Single-press trackers
     private bool pressedA = false;
@@ -68,6 +84,12 @@ public class InteractiveTutorial : MonoBehaviour
 
     void Awake()
     {
+        if (gameManager == null)
+            gameManager = FindObjectOfType<GameManager>(true);
+
+        if (playerThrowScript == null)
+            playerThrowScript = FindObjectOfType<PlayerThrow>(true);
+
         if (tutorialPanel == null)
         {
             if (tutorialSteps != null && tutorialSteps.Length > 0 && tutorialSteps[0] != null && tutorialSteps[0].transform.parent != null)
@@ -120,6 +142,14 @@ public class InteractiveTutorial : MonoBehaviour
         HideAllStepObjects();
     }
 
+    void OnDestroy()
+    {
+        if (createdCustomSfxSource && sfxSource != null)
+        {
+            Destroy(sfxSource.gameObject);
+        }
+    }
+
     // Tinatawag ng PauseManager kapag nag-Restart, Select Mode, o Back to Plaza
     public void ResetTutorial()
     {
@@ -130,6 +160,7 @@ public class InteractiveTutorial : MonoBehaviour
         isCountingDown = false;
         isTransitioningStep = false;
         hasStartedTutorial = false;
+        forceAllowInTwoPlayer = false;
 
         ResetKeyFlags();
         ResetBreathingDefaults();
@@ -149,6 +180,64 @@ public class InteractiveTutorial : MonoBehaviour
 
         SetPanelVisualsVisible(false);
         this.enabled = true;
+    }
+
+    // Tinatawag ng TwoPlayerManager para kina Player 1 at Player 2 bago ang unang Pamano throw nila
+    public void RestartTutorialFor2P()
+    {
+        StopAllCoroutines();
+
+        if (tutorialPanel != null)
+        {
+            Transform parent = tutorialPanel.transform.parent;
+            while (parent != null && parent.GetComponent<Canvas>() == null)
+            {
+                if (!parent.gameObject.activeSelf)
+                    parent.gameObject.SetActive(true);
+                parent = parent.parent;
+            }
+
+            tutorialPanel.SetActive(true);
+            tutorialPanel.transform.SetAsLastSibling();
+        }
+
+        this.enabled = true;
+        currentStep = 0;
+        tutorialComplete = false;
+        isCountingDown = false;
+        isTransitioningStep = false;
+        hasStartedTutorial = true;
+        startedInTwoPlayer = true;
+        forceAllowInTwoPlayer = true;
+
+        CachePanelDefaults();
+        ResetKeyFlags();
+        ResetBreathingDefaults();
+        ResetPanelVisualAppearance();
+        HideAllStepObjects();
+
+        if (countdownText != null)
+        {
+            countdownText.text = "";
+            countdownText.gameObject.SetActive(false);
+        }
+
+        if (tutorialSteps != null && tutorialSteps.Length > 0 && tutorialSteps[0] != null)
+        {
+            tutorialSteps[0].SetActive(true);
+        }
+
+        SetPanelVisualsVisible(true);
+        LockAllControls();
+
+        if (playerThrowScript != null)
+        {
+            playerThrowScript.ForceResetAim();
+            playerThrowScript.ResetAimRotation();
+            playerThrowScript.inputLocked = false;
+            playerThrowScript.allowA = true;
+            playerThrowScript.allowD = true;
+        }
     }
 
     public void HideAllStepObjects()
@@ -208,6 +297,7 @@ public class InteractiveTutorial : MonoBehaviour
             StopAllCoroutines();
             hasStartedTutorial = false;
             tutorialComplete = false;
+            forceAllowInTwoPlayer = false;
             currentStep = 0;
             isCountingDown = false;
             isTransitioningStep = false;
@@ -228,7 +318,7 @@ public class InteractiveTutorial : MonoBehaviour
         }
 
         bool allowedInCurrentMode = TwoPlayerManager.Active
-            ? playInTwoPlayerMode
+            ? (playInTwoPlayerMode || forceAllowInTwoPlayer)
             : (gameManager != null && gameManager.currentLevelIndex == 0);
 
         if (gameManager == null ||
@@ -371,9 +461,40 @@ public class InteractiveTutorial : MonoBehaviour
         }
     }
 
+    void PlayStepCompleteSound(bool isFinalStep)
+    {
+        AudioClip clipToPlay = (isFinalStep && tutorialAllCompleteSfx != null)
+            ? tutorialAllCompleteSfx
+            : stepCompleteSfx;
+
+        if (clipToPlay == null) return;
+
+        if (sfxSource == null)
+        {
+            GameObject sfxObj = new GameObject("TutorialStepSFXPlayer");
+            sfxSource = sfxObj.AddComponent<AudioSource>();
+            sfxSource.playOnAwake = false;
+            sfxSource.spatialBlend = 0f;
+            createdCustomSfxSource = true;
+        }
+
+        float pitch = 1f;
+        if (escalatePitchPerStep)
+        {
+            pitch = isFinalStep
+                ? finalStepPitch
+                : 1f + (currentStep * pitchIncrementPerStep);
+        }
+
+        sfxSource.pitch = pitch;
+        sfxSource.PlayOneShot(clipToPlay, sfxVolume);
+    }
+
     IEnumerator CompleteStepWithGreenFlash(bool startCountdownAfter)
     {
         isTransitioningStep = true;
+        PlayStepCompleteSound(currentStep == 3);
+
         CachePanelDefaults();
         ResetBreathingDefaults();
 
@@ -410,6 +531,7 @@ public class InteractiveTutorial : MonoBehaviour
         {
             HideAllStepObjects();
             tutorialComplete = true;
+            forceAllowInTwoPlayer = false;
             ResetKeyFlags();
 
             if (tutorialPanel != null)
