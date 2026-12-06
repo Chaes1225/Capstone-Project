@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TMPro;
 using System.Collections;
 
@@ -49,9 +50,15 @@ public class PlayerThrow : MonoBehaviour
     public BouncingTrajectory bouncingTrajectory; // BAGO: i-drag dito ang object na may BouncingTrajectory
 
     [Header("Throw Settings")]
+    public float minPower = 5f;
     public float maxPower = 25f;
     public float currentPower = 0f;
+    [Tooltip("Lakas ng dagdag/bawas sa power bar kada ikot ng mouse scroll wheel.")]
+    public float scrollPowerStep = 1.5f;
+    [Tooltip("Kung naka-check, pwede pa ring i-hold ang Spacebar para mag-charge kapag hindi ginamit ang scroll wheel.")]
+    public bool allowSpaceHoldCharge = true;
     private bool isCharging = false;
+    private bool hasScrollPower = false;
     public float throwAngle = 45f;
 
     [Header("Environment")]
@@ -119,6 +126,7 @@ public class PlayerThrow : MonoBehaviour
     {
         startRotation = transform.localRotation;
         currentYaw = 0f;
+        tsinelasLeft = maxTsinelas;
 
         playerCamera = GetComponentInChildren<Camera>(true);
         if (playerCamera != null && playerCamera.transform != transform)
@@ -127,11 +135,17 @@ public class PlayerThrow : MonoBehaviour
             camStartLocalRot = playerCamera.transform.localRotation;
         }
 
-        tsinelasStartPos = tsinelasTransform.localPosition;
-        tsinelasStartRot = tsinelasTransform.localRotation;
+        if (tsinelasTransform != null)
+        {
+            tsinelasStartPos = tsinelasTransform.localPosition;
+            tsinelasStartRot = tsinelasTransform.localRotation;
 
-        tsinelasRenderer = tsinelasTransform.GetComponentInChildren<Renderer>();
-        if (tsinelasRenderer != null) originalMaterial = tsinelasRenderer.sharedMaterial;
+            tsinelasRenderer = tsinelasTransform.GetComponentInChildren<Renderer>();
+            if (tsinelasRenderer != null) originalMaterial = tsinelasRenderer.sharedMaterial;
+        }
+
+        if (bouncingTrajectory == null)
+            bouncingTrajectory = FindObjectOfType<BouncingTrajectory>(true);
 
         // Siguraduhing iisang LineRenderer ang gamit
         if (trajectoryLine == null && bouncingTrajectory != null)
@@ -143,8 +157,31 @@ public class PlayerThrow : MonoBehaviour
         wasTutorialPractice = isTutorialPractice;
         wasAllowThrow = allowThrow;
 
-        if (trajectoryLine != null) trajectoryLine.enabled = false;
+        SetTrajectoryVisible(false);
         ApplyTsinelasStats();
+    }
+
+    void SetTrajectoryVisible(bool visible)
+    {
+        if (trajectoryLine == null && bouncingTrajectory != null)
+            trajectoryLine = bouncingTrajectory.lineRenderer;
+
+        if (trajectoryLine != null)
+        {
+            trajectoryLine.enabled = visible;
+            if (!visible) trajectoryLine.positionCount = 0;
+        }
+
+        if (bouncingTrajectory != null && bouncingTrajectory.lineRenderer != null)
+        {
+            bouncingTrajectory.lineRenderer.enabled = visible;
+            if (!visible) bouncingTrajectory.lineRenderer.positionCount = 0;
+        }
+    }
+
+    bool IsPointerOverUI()
+    {
+        return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
     }
 
     void Update()
@@ -157,7 +194,8 @@ public class PlayerThrow : MonoBehaviour
         wasTutorialPractice = isTutorialPractice;
         wasAllowThrow = allowThrow;
 
-        if (isThrown || inputLocked || QuestUI.IsOpen || LevelSelectUI.IsOpen || ModeSelectUI.IsOpen) return;
+        if (isThrown || inputLocked || PauseManager.isPaused || QuestUI.IsOpen || LevelSelectUI.IsOpen || ModeSelectUI.IsOpen)
+            return;
 
         float turnInput = 0f;
         if (allowA && Input.GetKey(KeyCode.A)) turnInput -= 1f;
@@ -175,17 +213,58 @@ public class PlayerThrow : MonoBehaviour
 
         throwAngle = Mathf.Clamp(throwAngle, 0f, 80f);
 
-        if (allowCharge && Input.GetKeyDown(KeyCode.Space))
+        // 1. MOUSE SCROLL WHEEL CONTROL PARA SA POWER BAR
+        float scroll = Input.mouseScrollDelta.y;
+        if (allowCharge && !isCharging && Mathf.Abs(scroll) > 0.01f && !IsPointerOverUI())
         {
-            isCharging = true;
-            currentPower = 5f;
-            if (trajectoryLine != null) trajectoryLine.enabled = true;
+            if (!hasScrollPower)
+            {
+                hasScrollPower = true;
+                currentPower = Mathf.Clamp(currentPower < minPower ? minPower : currentPower, minPower, maxPower);
+            }
+
+            currentPower += scroll * scrollPowerStep;
+            currentPower = Mathf.Clamp(currentPower, minPower, maxPower);
+            SetTrajectoryVisible(true);
         }
 
-        if (allowCharge && Input.GetKey(KeyCode.Space) && isCharging)
+        // Tuloy-tuloy na i-update ang trajectory habang naka-set ang power sa scroll wheel
+        if (hasScrollPower && !isCharging)
+        {
+            SetTrajectoryVisible(true);
+            DrawTrajectory();
+
+            // Right-click para i-reset/itago ang preview kung gusto
+            if (Input.GetMouseButtonDown(1))
+            {
+                hasScrollPower = false;
+                currentPower = 0f;
+                SetTrajectoryVisible(false);
+            }
+        }
+
+        // 2. SPACEBAR: Ibato agad kung naka-set sa scroll wheel, o i-hold para mag-charge kung hindi pa
+        if (Input.GetKeyDown(KeyCode.Space))
+        {
+            if (hasScrollPower)
+            {
+                if (allowThrow)
+                {
+                    ThrowTsinelas();
+                }
+            }
+            else if (allowCharge && allowSpaceHoldCharge)
+            {
+                isCharging = true;
+                currentPower = minPower;
+                SetTrajectoryVisible(true);
+            }
+        }
+
+        if (allowCharge && allowSpaceHoldCharge && Input.GetKey(KeyCode.Space) && isCharging)
         {
             currentPower += 15f * Time.deltaTime;
-            currentPower = Mathf.Clamp(currentPower, 5f, maxPower);
+            currentPower = Mathf.Clamp(currentPower, minPower, maxPower);
             DrawTrajectory();
         }
 
@@ -205,7 +284,8 @@ public class PlayerThrow : MonoBehaviour
             {
                 // I-cancel lang ang charge para hindi matapon sa tutorial
                 isCharging = false;
-                if (trajectoryLine != null) trajectoryLine.enabled = false;
+                hasScrollPower = false;
+                SetTrajectoryVisible(false);
                 currentPower = 0f;
                 if (powerBar != null) powerBar.value = 0f;
             }
@@ -214,12 +294,17 @@ public class PlayerThrow : MonoBehaviour
 
     void DrawTrajectory()
     {
-        if (bouncingTrajectory == null) return;
+        if (bouncingTrajectory == null)
+            bouncingTrajectory = FindObjectOfType<BouncingTrajectory>(true);
+
+        if (bouncingTrajectory == null || tsinelasTransform == null || tsinelasRb == null)
+            return;
 
         Vector3 startPosition = tsinelasTransform.position;
         float angleRad = throwAngle * Mathf.Deg2Rad;
         Vector3 throwDirection = transform.forward * Mathf.Cos(angleRad) + transform.up * Mathf.Sin(angleRad);
-        Vector3 initialVelocity = (throwDirection.normalized * currentPower * speedMultiplier) / tsinelasRb.mass;
+        float mass = Mathf.Max(0.001f, tsinelasRb.mass);
+        Vector3 initialVelocity = (throwDirection.normalized * currentPower * speedMultiplier) / mass;
 
         // Walang wind sa preview, para straight ang trajectory line
         bouncingTrajectory.DrawBouncingTrajectory(startPosition, initialVelocity, Vector3.zero);
@@ -227,9 +312,12 @@ public class PlayerThrow : MonoBehaviour
 
     void ThrowTsinelas()
     {
+        if (tsinelasTransform == null || tsinelasRb == null) return;
+
         isThrown = true;
         isCharging = false;
-        if (trajectoryLine != null) trajectoryLine.enabled = false;
+        hasScrollPower = false;
+        SetTrajectoryVisible(false);
         if (!isTutorialPractice) tsinelasLeft--;
 
         tsinelasTransform.SetParent(null);
@@ -279,21 +367,28 @@ public class PlayerThrow : MonoBehaviour
     // Ibinabalik ang tsinelas sa kamay ng player
     public void ReturnTsinelasToHand()
     {
-        if (!tsinelasRb.isKinematic)
+        if (tsinelasRb != null)
         {
-            tsinelasRb.velocity = Vector3.zero;
-            tsinelasRb.angularVelocity = Vector3.zero;
+            if (!tsinelasRb.isKinematic)
+            {
+                tsinelasRb.velocity = Vector3.zero;
+                tsinelasRb.angularVelocity = Vector3.zero;
+            }
+            tsinelasRb.isKinematic = true;
         }
-        tsinelasRb.isKinematic = true;
 
-        tsinelasTransform.SetParent(this.transform);
-        tsinelasTransform.localPosition = tsinelasStartPos;
-        tsinelasTransform.localRotation = tsinelasStartRot;
+        if (tsinelasTransform != null)
+        {
+            tsinelasTransform.SetParent(this.transform);
+            tsinelasTransform.localPosition = tsinelasStartPos;
+            tsinelasTransform.localRotation = tsinelasStartRot;
+        }
 
         currentPower = 0f;
         isThrown = false;
         isCharging = false;
-        if (trajectoryLine != null) trajectoryLine.enabled = false;
+        hasScrollPower = false;
+        SetTrajectoryVisible(false);
     }
 
     // Tinatawag ng SoloInGameTutorial para tanggalin ang naka-stuck na
@@ -301,11 +396,9 @@ public class PlayerThrow : MonoBehaviour
     public void ForceResetAim()
     {
         isCharging = false;
+        hasScrollPower = false;
         currentPower = 0f;
-
-        if (trajectoryLine != null) trajectoryLine.enabled = false;
-        if (bouncingTrajectory != null && bouncingTrajectory.lineRenderer != null)
-            bouncingTrajectory.lineRenderer.enabled = false;
+        SetTrajectoryVisible(false);
 
         if (powerBar != null) powerBar.value = 0f;
 
@@ -402,19 +495,28 @@ public class PlayerThrow : MonoBehaviour
 
         tsinelasLeft = maxTsinelas;
 
-        if (!tsinelasRb.isKinematic)
+        if (tsinelasRb != null)
         {
-            tsinelasRb.velocity = Vector3.zero;
-            tsinelasRb.angularVelocity = Vector3.zero;
+            if (!tsinelasRb.isKinematic)
+            {
+                tsinelasRb.velocity = Vector3.zero;
+                tsinelasRb.angularVelocity = Vector3.zero;
+            }
+            tsinelasRb.isKinematic = true;
         }
-        tsinelasRb.isKinematic = true;
 
-        tsinelasTransform.SetParent(this.transform);
-        tsinelasTransform.localPosition = tsinelasStartPos;
-        tsinelasTransform.localRotation = tsinelasStartRot;
+        if (tsinelasTransform != null)
+        {
+            tsinelasTransform.SetParent(this.transform);
+            tsinelasTransform.localPosition = tsinelasStartPos;
+            tsinelasTransform.localRotation = tsinelasStartRot;
+        }
 
         currentPower = 0f;
         isThrown = false;
+        isCharging = false;
+        hasScrollPower = false;
+        SetTrajectoryVisible(false);
 
         ApplyLevelWind();
         ApplyTsinelasStats();

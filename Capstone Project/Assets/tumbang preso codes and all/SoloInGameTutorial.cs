@@ -33,6 +33,17 @@ public class SoloInGameTutorial : MonoBehaviour
     [Header("Keyboard Prompt Settings")]
     public KeyCode nextStepKey = KeyCode.Space;
 
+    [Header("Continue Green Flash Effect")]
+    [Tooltip("Optional: I-drag dito ang Image ng DescriptionPanel. Kusang kukunin sa DescriptionPanel kung blangko.")]
+    public Image descriptionPanelImage;
+    public Color successPanelColor = new Color(0.3f, 0.95f, 0.45f, 1f);
+    public float greenFlashDuration = 0.4f;
+    public float successPopScale = 1.05f;
+    [Tooltip("Optional: Sound effect kapag pinindot ang Space para mag-continue.")]
+    public AudioClip continueSfx;
+    [Range(0f, 1f)]
+    public float sfxVolume = 0.9f;
+
     [Header("Panel Positioning (Mas negative X = mas pakaliwa)")]
     public Vector2 lataPanelOffsetFromCenter = new Vector2(-250f, 155f);
     public Vector2 windPanelOffset = new Vector2(-460f, 115f);
@@ -70,8 +81,16 @@ public class SoloInGameTutorial : MonoBehaviour
     private bool sawExistingPanelOpen = false;
     private bool isRunning = false;
     private bool isCountingDown = false;
+    private bool isFlashingPanel = false;
     private bool hasFinished = false;
     private bool nextPressed = false;
+
+    // DescriptionPanel color & scale cache para sa green flash
+    private Color originalPanelColor = Color.white;
+    private Vector3 originalPanelScale = Vector3.one;
+    private bool panelDefaultsCached = false;
+    private AudioSource sfxSource;
+    private bool createdCustomSfxSource = false;
 
     // Camera override sa LateUpdate para zero shake
     private bool overrideCamera = false;
@@ -114,6 +133,7 @@ public class SoloInGameTutorial : MonoBehaviour
             }
         }
 
+        CacheDescriptionPanelDefaults();
         HideTutorialUI();
     }
 
@@ -121,6 +141,39 @@ public class SoloInGameTutorial : MonoBehaviour
     {
         if (highlightFrameRoot != null)
             Destroy(highlightFrameRoot.gameObject);
+
+        if (createdCustomSfxSource && sfxSource != null)
+            Destroy(sfxSource.gameObject);
+    }
+
+    void CacheDescriptionPanelDefaults()
+    {
+        if (panelDefaultsCached) return;
+
+        if (descriptionPanel != null)
+        {
+            if (descriptionPanelImage == null)
+                descriptionPanelImage = descriptionPanel.GetComponent<Image>();
+
+            originalPanelScale = descriptionPanel.localScale;
+            if (originalPanelScale.sqrMagnitude < 0.001f)
+                originalPanelScale = Vector3.one;
+        }
+
+        if (descriptionPanelImage != null)
+        {
+            originalPanelColor = descriptionPanelImage.color;
+            panelDefaultsCached = true;
+        }
+    }
+
+    void ResetDescriptionPanelAppearance()
+    {
+        if (descriptionPanelImage != null && panelDefaultsCached)
+            descriptionPanelImage.color = originalPanelColor;
+
+        if (descriptionPanel != null && panelDefaultsCached)
+            descriptionPanel.localScale = originalPanelScale;
     }
 
     // Tinatawag ng PauseManager kapag nag-Restart, Select Mode, o Back to Plaza
@@ -137,14 +190,23 @@ public class SoloInGameTutorial : MonoBehaviour
         }
         PauseExternalCameraScripts(cam, false);
 
+        // Ibalik ang InteractiveTutorial para gumana ulit sa susunod na Solo o Multiplayer match
+        foreach (InteractiveTutorial inter in FindObjectsOfType<InteractiveTutorial>(true))
+        {
+            if (inter != null)
+                inter.enabled = true;
+        }
+
         SetLataGlow(null, false);
         ClearHighlight();
+        ResetDescriptionPanelAppearance();
         HideTutorialUI();
         SuppressCountdownObject();
 
         sawExistingPanelOpen = false;
         isRunning = false;
         isCountingDown = false;
+        isFlashingPanel = false;
         hasFinished = false;
         nextPressed = false;
     }
@@ -192,7 +254,7 @@ public class SoloInGameTutorial : MonoBehaviour
         {
             player.inputLocked = true;
 
-            if (!isCountingDown)
+            if (!isCountingDown && !isFlashingPanel)
             {
                 if (Input.GetKeyDown(nextStepKey) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
                 {
@@ -331,6 +393,8 @@ public class SoloInGameTutorial : MonoBehaviour
 
     void UnlockPlayerControls()
     {
+        if (player == null) return;
+
         player.enabled = true;
         player.inputLocked = false;
 
@@ -346,12 +410,13 @@ public class SoloInGameTutorial : MonoBehaviour
     {
         isRunning = true;
         isCountingDown = false;
-        player.inputLocked = true;
+        isFlashingPanel = false;
+        if (player != null) player.inputLocked = true;
 
         Camera cam = mainCamera != null ? mainCamera : Camera.main;
         EnsureCameraActive(cam);
 
-        // AYOS: I-center muna ang player at camera bago kunin ang origCamPos/origCamRot
+        // I-center muna ang player at camera bago kunin ang origCamPos/origCamRot
         // para hindi ma-save yung nakalingon na angle mula sa A/D practice step.
         ResetPlayerTrajectoryAndCharge();
 
@@ -379,7 +444,8 @@ public class SoloInGameTutorial : MonoBehaviour
         {
             Vector3 dirToPlayer = origCamPos - lata.position;
             dirToPlayer.y = 0f;
-            if (dirToPlayer.sqrMagnitude < 0.01f) dirToPlayer = -player.transform.forward;
+            if (dirToPlayer.sqrMagnitude < 0.01f && player != null) dirToPlayer = -player.transform.forward;
+            if (dirToPlayer.sqrMagnitude < 0.01f) dirToPlayer = Vector3.back;
             dirToPlayer.Normalize();
 
             Vector3 targetPos = lata.position + (dirToPlayer * zoomDistanceFromLata) + (Vector3.up * zoomHeightOffset);
@@ -415,7 +481,7 @@ public class SoloInGameTutorial : MonoBehaviour
             savedCamParent = null;
         }
 
-        player.ResetAimRotation();
+        if (player != null) player.ResetAimRotation();
         EnsureCameraActive(cam);
         PauseExternalCameraScripts(cam, false);
 
@@ -557,6 +623,8 @@ public class SoloInGameTutorial : MonoBehaviour
             glowingLata = null;
             return;
         }
+
+        if (lata == null) return;
 
         glowingLata = lata;
         lataMaterials.Clear();
@@ -878,6 +946,9 @@ public class SoloInGameTutorial : MonoBehaviour
 
     void ShowDescription(string title, string body, string promptLabel)
     {
+        CacheDescriptionPanelDefaults();
+        ResetDescriptionPanelAppearance();
+
         if (descriptionPanel != null)
         {
             descriptionPanel.gameObject.SetActive(true);
@@ -899,16 +970,70 @@ public class SoloInGameTutorial : MonoBehaviour
 
     void HideTutorialUI()
     {
+        ResetDescriptionPanelAppearance();
         if (darkOverlayPanel != null) darkOverlayPanel.SetActive(false);
         if (descriptionPanel != null) descriptionPanel.gameObject.SetActive(false);
         if (pointerArrow != null) pointerArrow.gameObject.SetActive(false);
         if (highlightFrameRoot != null) highlightFrameRoot.gameObject.SetActive(false);
     }
 
+    void PlayContinueSound()
+    {
+        if (continueSfx == null) return;
+
+        if (sfxSource == null)
+        {
+            GameObject sfxObj = new GameObject("SoloTutorialContinueSFX");
+            sfxSource = sfxObj.AddComponent<AudioSource>();
+            sfxSource.playOnAwake = false;
+            sfxSource.spatialBlend = 0f;
+            createdCustomSfxSource = true;
+        }
+
+        sfxSource.PlayOneShot(continueSfx, sfxVolume);
+    }
+
+    IEnumerator FlashDescriptionPanelGreen()
+    {
+        isFlashingPanel = true;
+        PlayContinueSound();
+        CacheDescriptionPanelDefaults();
+
+        float duration = Mathf.Max(0.05f, greenFlashDuration);
+        float elapsed = 0f;
+
+        Color targetGreen = successPanelColor;
+        if (panelDefaultsCached)
+            targetGreen.a = originalPanelColor.a;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+
+            float colorCurve = Mathf.Sin(t * Mathf.PI);
+            if (descriptionPanelImage != null)
+                descriptionPanelImage.color = Color.Lerp(originalPanelColor, targetGreen, Mathf.Clamp01(colorCurve * 1.35f));
+
+            if (descriptionPanel != null)
+            {
+                float pop = Mathf.Sin(t * Mathf.PI);
+                float scaleMult = Mathf.Lerp(1f, successPopScale, pop);
+                descriptionPanel.localScale = originalPanelScale * scaleMult;
+            }
+
+            yield return null;
+        }
+
+        ResetDescriptionPanelAppearance();
+        isFlashingPanel = false;
+    }
+
     IEnumerator WaitForNext()
     {
         nextPressed = false;
         yield return new WaitUntil(() => nextPressed);
+        yield return FlashDescriptionPanelGreen();
     }
 
     IEnumerator MoveCamera(Vector3 fromPos, Quaternion fromRot, Vector3 toPos, Quaternion toRot, float duration)
@@ -929,8 +1054,9 @@ public class SoloInGameTutorial : MonoBehaviour
 
     Transform FindLevel1Lata()
     {
-        if (gameManager.ActiveLevels == null || gameManager.ActiveLevels.Length == 0) return null;
-        LataDetector lata = gameManager.ActiveLevels[0].GetComponentInChildren<LataDetector>();
+        if (gameManager == null || gameManager.ActiveLevels == null || gameManager.ActiveLevels.Length == 0) return null;
+        if (gameManager.ActiveLevels[0] == null) return null;
+        LataDetector lata = gameManager.ActiveLevels[0].GetComponentInChildren<LataDetector>(true);
         return lata != null ? lata.transform : null;
     }
 }

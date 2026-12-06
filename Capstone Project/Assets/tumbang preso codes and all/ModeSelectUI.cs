@@ -30,6 +30,14 @@ public class ModeSelectUI : MonoBehaviour
     public Button twoPlayerButton;
     public Button startButton;              // Ang START button sa ibaba
 
+    [Header("Hover Sound Effect (Solo & Multiplayer Cards)")]
+    [Tooltip("I-drag dito ang audio clip na tutunog kapag na-hover ang Solo o Multiplayer card.")]
+    public AudioClip hoverSFX;
+    [Range(0f, 1f)]
+    public float hoverVolume = 1f;
+    [Tooltip("Optional: Kusang gagawa ng 2D AudioSource kung iiwang blangko.")]
+    public AudioSource sfxSource;
+
     [Header("Mode Cards Hover & Selected Highlight Effects")]
     public float hoverScale = 1.05f;
     public float selectedScale = 1.09f;
@@ -69,6 +77,7 @@ public class ModeSelectUI : MonoBehaviour
 
     void Awake()
     {
+        EnsureAudioSource();
         FindReferencesIfNeeded();
         CacheOriginalDefaults();
         PrepareButtonComponents();
@@ -78,6 +87,7 @@ public class ModeSelectUI : MonoBehaviour
 
     void Start()
     {
+        EnsureAudioSource();
         FindReferencesIfNeeded();
         CacheOriginalDefaults();
         PrepareButtonComponents();
@@ -86,6 +96,29 @@ public class ModeSelectUI : MonoBehaviour
 
         ResetSelectionState();
         Refresh();
+    }
+
+    void EnsureAudioSource()
+    {
+        if (sfxSource == null)
+        {
+            sfxSource = GetComponent<AudioSource>();
+            if (sfxSource == null)
+                sfxSource = gameObject.AddComponent<AudioSource>();
+        }
+
+        sfxSource.playOnAwake = false;
+        sfxSource.loop = false;
+        sfxSource.spatialBlend = 0f; // 2D sound para malinaw ang UI SFX
+    }
+
+    void PlayHoverSFX()
+    {
+        if (hoverSFX == null) return;
+
+        EnsureAudioSource();
+        if (sfxSource != null)
+            sfxSource.PlayOneShot(hoverSFX, hoverVolume);
     }
 
     void BindButtonEvents()
@@ -97,7 +130,12 @@ public class ModeSelectUI : MonoBehaviour
         {
             soloButton.onClick.AddListener(OnSelectSolo);
             AddHoverEvents(soloButton.gameObject,
-                () => { isHoveringSolo = true; },
+                () =>
+                {
+                    if (!isHoveringSolo && !isTransitioning)
+                        PlayHoverSFX();
+                    isHoveringSolo = true;
+                },
                 () => { isHoveringSolo = false; });
         }
 
@@ -105,7 +143,12 @@ public class ModeSelectUI : MonoBehaviour
         {
             twoPlayerButton.onClick.AddListener(OnSelectTwoPlayer);
             AddHoverEvents(twoPlayerButton.gameObject,
-                () => { isHoveringTwoPlayer = true; },
+                () =>
+                {
+                    if (!isHoveringTwoPlayer && !isTransitioning)
+                        PlayHoverSFX();
+                    isHoveringTwoPlayer = true;
+                },
                 () => { isHoveringTwoPlayer = false; });
         }
 
@@ -267,6 +310,7 @@ public class ModeSelectUI : MonoBehaviour
         }
 
         isTransitioning = false;
+        EnsureAudioSource();
         FindReferencesIfNeeded();
         CacheOriginalDefaults();
         PrepareButtonComponents();

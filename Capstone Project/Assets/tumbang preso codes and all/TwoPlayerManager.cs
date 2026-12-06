@@ -32,6 +32,8 @@ public class TwoPlayerManager : MonoBehaviour
     public int tsinelasPerPlayer = 3;
     [Tooltip("Fallback lang ito. Ginagamit lang kapag blangko ang Pamano Level sa GameManager.")]
     public int pamanoLevelIndex = 0;       // Aling level ang gagamitin sa pamano (0 = Level 1)
+    [Tooltip("Kapag naka-check, parehong dadaan sa tutorial sina Player 1 at Player 2 bago ang unang tira nila sa Pamano.")]
+    public bool runTutorialBeforePamano = true;
     public float unitsToMeters = 1f;       // 1 unit sa Unity = ilang metro
     public float outOfCourtDistance = 99f; // Bilang kapag lumabas ang tsinelas sa court
     public float measureSeconds = 3.5f;    // Gaano katagal ipapakita ang sukat
@@ -140,6 +142,7 @@ public class TwoPlayerManager : MonoBehaviour
     private int round = 1;
     private int firstPlayer = 0;
     private int currentPlayer = 0;
+    private bool[] pamanoTutorialDone = new bool[2];
 
     private bool continuePressed;
     private bool throwSettled;
@@ -248,6 +251,7 @@ public class TwoPlayerManager : MonoBehaviour
 
         if (player != null)
         {
+            player.isTutorialPractice = false;
             player.ReturnTsinelasToHand();
             player.ForceResetAim();
             player.ResetAimRotation();
@@ -328,6 +332,16 @@ public class TwoPlayerManager : MonoBehaviour
             }
         }
         else if (isCanvasHidden)
+        {
+            RestoreCanvasIfNoActivePanel();
+        }
+    }
+
+    void RestoreCanvasIfNoActivePanel()
+    {
+        if (GetActiveSoloPanel() != null) return;
+
+        if (isCanvasHidden)
         {
             foreach (var item in canvasSavedStates)
             {
@@ -476,6 +490,53 @@ public class TwoPlayerManager : MonoBehaviour
         player.inputLocked = !unlocked;
     }
 
+    // I-reset ang InteractiveTutorial para sa kasalukuyang player (P1 o P2) bago tumira ng Pamano
+    void RestartInteractiveTutorialForPlayer()
+    {
+        RestoreCanvasIfNoActivePanel();
+
+        InteractiveTutorial[] tutorials = FindObjectsOfType<InteractiveTutorial>(true);
+        for (int i = 0; i < tutorials.Length; i++)
+        {
+            InteractiveTutorial inter = tutorials[i];
+            if (inter == null) continue;
+
+            if (inter.tutorialPanel != null)
+            {
+                canvasSavedStates.Remove(inter.tutorialPanel);
+                Transform parent = inter.tutorialPanel.transform.parent;
+                while (parent != null && parent.GetComponent<Canvas>() == null)
+                {
+                    canvasSavedStates.Remove(parent.gameObject);
+                    if (!parent.gameObject.activeSelf)
+                        parent.gameObject.SetActive(true);
+                    parent = parent.parent;
+                }
+            }
+
+            inter.StopAllCoroutines();
+            inter.HideAllStepObjects();
+            inter.enabled = true;
+            inter.RestartTutorialFor2P();
+        }
+    }
+
+    void StopInteractiveTutorials()
+    {
+        if (player != null)
+            player.isTutorialPractice = false;
+
+        InteractiveTutorial[] tutorials = FindObjectsOfType<InteractiveTutorial>(true);
+        for (int i = 0; i < tutorials.Length; i++)
+        {
+            InteractiveTutorial inter = tutorials[i];
+            if (inter == null) continue;
+
+            inter.StopAllCoroutines();
+            inter.HideAllStepObjects();
+        }
+    }
+
     // =====================================================
     //  SIMULA AT TAPOS NG MATCH
     // =====================================================
@@ -485,10 +546,12 @@ public class TwoPlayerManager : MonoBehaviour
         StopAllCoroutines();
         throwSettled = false;
         continuePressed = false;
+        pamanoTutorialDone = new bool[2];
 
         SetPlayerCapsuleHidden(false);
         ResetPanelMode();
         SetPamanoHidden(false);
+        StopInteractiveTutorials();
         Active = true;
 
         progress = new int[2];
@@ -529,10 +592,12 @@ public class TwoPlayerManager : MonoBehaviour
         StopAllCoroutines();
         throwSettled = false;
         continuePressed = false;
+        pamanoTutorialDone = new bool[2];
 
         SetPlayerCapsuleHidden(false);
         ResetPanelMode();
         SetPamanoHidden(false);
+        StopInteractiveTutorials();
         Active = false;
 
         HidePanels();
@@ -564,7 +629,10 @@ public class TwoPlayerManager : MonoBehaviour
         }
 
         if (player != null)
+        {
             player.twoPlayerMode = false;
+            player.isTutorialPractice = false;
+        }
 
         ResetCamerasAndPlayerAim(true);
 
@@ -625,13 +693,19 @@ public class TwoPlayerManager : MonoBehaviour
 
                 if (player != null)
                 {
+                    player.isTutorialPractice = false;
                     player.ForceResetAim();
                     player.ResetAimRotation();
                 }
 
                 // Walang dash: "PLAYER 1'S TURN" sa gitna, mechanics sa ilalim, at "PASS THE CONTROLS" sa baba
                 yield return ShowTurnBanner(BannerHeader.Pamano, "PAMANO", "PLAYER " + (p + 1) + "'S TURN", true);
-                yield return WaitForThrow();
+
+                bool shouldRunTutorial = runTutorialBeforePamano && !pamanoTutorialDone[p];
+                if (shouldRunTutorial)
+                    pamanoTutorialDone[p] = true;
+
+                yield return WaitForThrow(shouldRunTutorial);
 
                 // ISANG numero lang ang gagamitin sa lahat (linya, label, result panel)
                 dist[p] = MeasureDistance(settledPos, out isOut[p]);
@@ -651,6 +725,8 @@ public class TwoPlayerManager : MonoBehaviour
             yield return ShowPamanoResult(dist, isOut);
             break;
         }
+
+        StopInteractiveTutorials();
 
         // Itago ang Pamano Player Text at ibalik ang normal HUD bago magsimula ang Level 1
         SetPamanoHidden(false);
@@ -1253,6 +1329,7 @@ public class TwoPlayerManager : MonoBehaviour
         ResetHighlightBoxes();
         if (pamanoResultPanel != null) pamanoResultPanel.SetActive(false);
         ExitPanelMode();
+        RestoreCanvasIfNoActivePanel();
     }
 
     // =====================================================
@@ -1273,6 +1350,7 @@ public class TwoPlayerManager : MonoBehaviour
         UpdateHud();
         if (player != null)
         {
+            player.isTutorialPractice = false;
             player.ForceResetAim();
             player.ResetAimRotation();
         }
@@ -1298,7 +1376,7 @@ public class TwoPlayerManager : MonoBehaviour
         while (left[p] > 0 && !cleared)
         {
             canFell = 0;
-            yield return WaitForThrow();
+            yield return WaitForThrow(false);
 
             left[p]--;
             UpdateHud();
@@ -1336,10 +1414,14 @@ public class TwoPlayerManager : MonoBehaviour
         throwSettled = true;
     }
 
-    IEnumerator WaitForThrow()
+    IEnumerator WaitForThrow(bool startTutorialFirst = false)
     {
         throwSettled = false;
         EnableAllPlayerThrowControls(true);
+
+        if (startTutorialFirst)
+            RestartInteractiveTutorialForPlayer();
+
         yield return new WaitUntil(() => throwSettled);
         EnableAllPlayerThrowControls(false);
     }
@@ -1388,6 +1470,7 @@ public class TwoPlayerManager : MonoBehaviour
 
         if (turnBanner != null) turnBanner.SetActive(false);
         ExitPanelMode();
+        RestoreCanvasIfNoActivePanel();
     }
 
     IEnumerator ShowMessage(BannerHeader type, string header, string body)
@@ -1410,6 +1493,7 @@ public class TwoPlayerManager : MonoBehaviour
 
         if (turnBanner != null) turnBanner.SetActive(false);
         ExitPanelMode();
+        RestoreCanvasIfNoActivePanel();
     }
 
     // Hinihinto ang tutorial habang may panel
