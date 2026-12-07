@@ -15,14 +15,14 @@ MonoBehaviour:
   levelNumber: 5
   levelName: Level 5
   targetCount: 6
-  circleRadius: 4
+  circleRadius: 5
   clusterSpacing: 1.2
   heavyTargetCount: 0
-  showObstacles: 0
-  enableMovingObstacles: 0
+  showObstacles: 1
+  enableMovingObstacles: 1
   timeLimitSeconds: 15
   groundFrictionMode: 2
-  windStrength: 15
+  windStrength: 10
   windSide: 0
   startingJolens: 2
   startingHeavyJolens: 1

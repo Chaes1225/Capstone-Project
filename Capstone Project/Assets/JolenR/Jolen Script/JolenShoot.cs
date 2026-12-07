@@ -85,7 +85,7 @@ public class Shoot : MonoBehaviour
     [SerializeField] private float brakingDamping = 2.5f;
     [SerializeField] private float defaultDrag = 0.05f;
     [SerializeField] private float defaultAngularDrag = 0.05f;
-    [SerializeField] private float highFrictionDrag = 2.5f;
+    [SerializeField] private float highFrictionDrag = 3f;
     [SerializeField] private float highFrictionAngularDrag = 2.5f;
     [SerializeField] private float highFrictionRollDamping = 3.5f;
     [SerializeField] private float lowFrictionDrag = 0.01f;
