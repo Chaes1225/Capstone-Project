@@ -11,7 +11,7 @@ public class JolenGroundFriction : MonoBehaviour
     [SerializeField] private bool randomizeIfNoLevelData = true;
     [Range(0f, 1f)]
     [Tooltip("Chance (0 to 1) of picking High Friction when Random is chosen. 0.5 = 50/50 split")]
-    [SerializeField] private float highFrictionChance = 0.5f;
+    [SerializeField] private float highFrictionChance = 4f;
     [SerializeField] private bool randomizeOnInterval = false;
     [SerializeField] private float changeIntervalSeconds = 12f;
 

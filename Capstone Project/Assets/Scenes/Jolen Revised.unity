@@ -35,7 +35,7 @@ RenderSettings:
   m_DefaultReflectionMode: 0
   m_DefaultReflectionResolution: 128
   m_ReflectionBounces: 1
-  m_ReflectionIntensity: 0.658
+  m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 14192582}
   m_UseRadianceAmbientProbe: 0
@@ -120146,6 +120146,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 878779992}
   m_Mesh: {fileID: -3847608924098119925, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
+--- !u!1 &879604827
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 879604828}
+  m_Layer: 0
+  m_Name: GameObject
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &879604828
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 879604827}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -5.0359344, y: 0.91124, z: 12.239776}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &881923907
 GameObject:
   m_ObjectHideFlags: 0
@@ -174444,6 +174475,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   gameplayHUDParent: {fileID: 1860282431}
+  showWindAndFrictionInTutorial: 1
   targetHitEffectPrefab: {fileID: 0}
   knockOutPoints: 100
   chainBonusPoints: 50
@@ -178314,10 +178346,10 @@ MonoBehaviour:
   unselectedSlotScale: 0.9
   selectedCardColor: {r: 0.2, g: 0.16, b: 0.12, a: 0.34}
   unselectedCardColor: {r: 0.2, g: 0.16, b: 0.12, a: 0.14}
-  starterLightSprite: {fileID: 0}
-  starterHeavySprite: {fileID: 0}
-  collectedLightSprite: {fileID: 0}
-  collectedHeavySprite: {fileID: 0}
+  starterLightSprite: {fileID: 21300000, guid: d745c140c7a9dbe43a2bcdf82015f71e, type: 3}
+  starterHeavySprite: {fileID: 21300000, guid: 01706193ff4d77a468f8f2367142940a, type: 3}
+  collectedLightSprite: {fileID: 21300000, guid: d745c140c7a9dbe43a2bcdf82015f71e, type: 3}
+  collectedHeavySprite: {fileID: 21300000, guid: 01706193ff4d77a468f8f2367142940a, type: 3}
   selectionTextPosition: {x: 28, y: 28}
   selectionTextFontSize: 24
   textVisibleDuration: 1.8
@@ -257199,6 +257231,22 @@ MonoBehaviour:
   boundaryTag: OutOfBounds
   respawnYOffset: 0.05
   shootScript: {fileID: 1903033749}
+--- !u!114 &1903033764
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 661771463}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 637a260636f0e594d875dc89b9ce4214, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  stopStuckJolenInHighFriction: 1
+  stuckSecondsBeforeStop: 1.5
+  stuckSpeedThreshold: 0.15
+  minFlightDuration: 0.3
 --- !u!1 &1904162364
 GameObject:
   m_ObjectHideFlags: 0
@@ -291517,6 +291565,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4757415008652226440, guid: c1a0e07e3553dc3489a324f266ec92b8, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1903033759}
+    - targetCorrespondingSourceObject: {fileID: 4757415008652226440, guid: c1a0e07e3553dc3489a324f266ec92b8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1903033764}
   m_SourcePrefab: {fileID: 100100000, guid: c1a0e07e3553dc3489a324f266ec92b8, type: 3}
 --- !u!23 &5161253481671151983
 MeshRenderer:
@@ -292477,3 +292528,4 @@ SceneRoots:
   - {fileID: 392313611}
   - {fileID: 1303512204}
   - {fileID: 646804891}
+  - {fileID: 879604828}

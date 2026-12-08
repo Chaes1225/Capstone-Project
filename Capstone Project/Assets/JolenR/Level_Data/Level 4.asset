@@ -14,15 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JolenLevelData
   levelNumber: 4
   levelName: Level 4
-  targetCount: 5
+  targetCount: 6
   circleRadius: 2.5
   clusterSpacing: 1.2
   heavyTargetCount: 0
-  showObstacles: 0
-  enableMovingObstacles: 0
+  showObstacles: 1
+  enableMovingObstacles: 1
   timeLimitSeconds: 12
   groundFrictionMode: 2
-  windStrength: 15
+  windStrength: 10
   windSide: 0
   startingJolens: 2
   startingHeavyJolens: 1
