@@ -117942,7 +117942,7 @@ MonoBehaviour:
   pickMovingBone: 1
   nameContains: hand
   side: .L
-  watchSeconds: 1.5
+  watchSeconds: 1
   boneName: hand_ik.L
   characterRoot: {fileID: 0}
   localPosition: {x: 0, y: 0.0015, z: 0}
@@ -341053,7 +341053,7 @@ Transform:
   m_GameObject: {fileID: 2018421794}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.94, y: 1.49, z: 1.35}
+  m_LocalPosition: {x: 0.71, y: 1.49, z: 3.45}
   m_LocalScale: {x: 0.5, y: 0.5, z: 0.5}
   m_ConstrainProportionsScale: 1
   m_Children: []
@@ -352794,14 +352794,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2063919204}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.015571466, z: -0, w: 0.9998788}
-  m_LocalPosition: {x: 0.04, y: 1.07, z: -5.63}
+  m_LocalRotation: {x: -0, y: 0.5680657, z: -0, w: 0.8229832}
+  m_LocalPosition: {x: -4.64, y: 1.07, z: -0.21}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2121646100}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 1.784, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 69.231, z: 0}
 --- !u!1 &2063946079
 GameObject:
   m_ObjectHideFlags: 0
