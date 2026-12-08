@@ -174444,6 +174444,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   gameplayHUDParent: {fileID: 1860282431}
+  showWindAndFrictionInTutorial: 1
   targetHitEffectPrefab: {fileID: 0}
   knockOutPoints: 100
   chainBonusPoints: 50
@@ -178314,10 +178315,10 @@ MonoBehaviour:
   unselectedSlotScale: 0.9
   selectedCardColor: {r: 0.2, g: 0.16, b: 0.12, a: 0.34}
   unselectedCardColor: {r: 0.2, g: 0.16, b: 0.12, a: 0.14}
-  starterLightSprite: {fileID: 0}
-  starterHeavySprite: {fileID: 0}
-  collectedLightSprite: {fileID: 0}
-  collectedHeavySprite: {fileID: 0}
+  starterLightSprite: {fileID: 21300000, guid: d745c140c7a9dbe43a2bcdf82015f71e, type: 3}
+  starterHeavySprite: {fileID: 21300000, guid: 01706193ff4d77a468f8f2367142940a, type: 3}
+  collectedLightSprite: {fileID: 21300000, guid: d745c140c7a9dbe43a2bcdf82015f71e, type: 3}
+  collectedHeavySprite: {fileID: 21300000, guid: 01706193ff4d77a468f8f2367142940a, type: 3}
   selectionTextPosition: {x: 28, y: 28}
   selectionTextFontSize: 24
   textVisibleDuration: 1.8
