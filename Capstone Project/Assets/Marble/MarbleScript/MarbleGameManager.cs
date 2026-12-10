@@ -20,6 +20,9 @@ public class HudElementLayout
     [Tooltip("Tilt of the whole panel in degrees (also editable live in HUD Edit Mode)")]
     [Range(-90f, 90f)] public float rotation = 0f;
 
+    [Tooltip("Nudges the text inside the panel. Use this when your background image has transparent margins")]
+    public int padLeft, padTop, padRight, padBottom;
+
     public HudElementLayout() { }
 
     public void CopyFrom(HudElementLayout other)
@@ -31,6 +34,7 @@ public class HudElementLayout
         fontSize = other.fontSize;
         textAlign = other.textAlign;
         rotation = other.rotation;
+        padLeft = other.padLeft; padTop = other.padTop; padRight = other.padRight; padBottom = other.padBottom;
     }
 
     public HudElementLayout(HudAnchor anchor, Vector2 offset, Vector2 size, int fontSize, TextAnchor textAlign = TextAnchor.MiddleCenter)
@@ -118,7 +122,7 @@ public class MarbleGameManager : MonoBehaviour
     [Tooltip("Load the layout you saved with the HUD Edit 'Save' button when the game starts")]
     public bool hudLoadSavedLayout = true;
     public HudElementLayout hudBanner = new HudElementLayout(HudAnchor.TopCenter, new Vector2(0f, 20f), new Vector2(0f, 42f), 16);
-    public HudElementLayout hudStandings = new HudElementLayout(HudAnchor.TopRight, new Vector2(20f, 72f), new Vector2(300f, 0f), 14, TextAnchor.MiddleLeft);
+    public HudElementLayout hudStandings = new HudElementLayout(HudAnchor.TopRight, new Vector2(20f, 72f), new Vector2(300f, 0f), 14, TextAnchor.MiddleCenter);
     public HudElementLayout hudForceBar = new HudElementLayout(HudAnchor.TopLeft, new Vector2(20f, 72f), new Vector2(290f, 26f), 14);
     public HudElementLayout hudHint = new HudElementLayout(HudAnchor.TopLeft, new Vector2(20f, 124f), new Vector2(595f, 26f), 13);
     [Tooltip("Position of the button row (Change Mode / Toss / Target). Size = first button")]
@@ -1988,7 +1992,9 @@ public class MarbleGameManager : MonoBehaviour
         GUI.Box(bannerRect, GUIContent.none, bannerBoxStyle);
         GUIStyle bannerLabel = MakeHudLabelStyle(hudBanner.fontSize, hudBanner.textAlign, FontStyle.Bold);
         FitHudText(bannerLabel, statusBanner, bannerRect.width - 24f);
-        DrawHudLabel(new Rect(bannerRect.x + 12f, bannerRect.y, bannerRect.width - 24f, bannerRect.height), statusBanner, bannerLabel);
+        Rect bannerText = PadRect(bannerRect, hudBanner);
+        bannerText.x += 12f; bannerText.width -= 24f;
+        DrawHudLabel(bannerText, statusBanner, bannerLabel);
         EndHudRotation(mBanner);
 
         // ---- Standings ----
@@ -2000,8 +2006,16 @@ public class MarbleGameManager : MonoBehaviour
             ? $"BILOG / TATSING (Pot: {CountActiveTayaInBilog()})"
             : standingsTitleText;
         GUIStyle titleStyle = MakeHudLabelStyle(hudStandings.fontSize, hudStandings.textAlign, FontStyle.Bold);
-        FitHudText(titleStyle, standingsTitle, standingsRect.width - 28f);
-        DrawHudLabel(new Rect(standingsRect.x + 14f, standingsRect.y + 6f, standingsRect.width - 28f, 22f), standingsTitle, titleStyle);
+        Rect standingsInner = PadRect(standingsRect, hudStandings);
+        standingsInner.x += 14f; standingsInner.width -= 28f;
+        float standingsContentH = 28f + playerSlots.Count * 24f;
+        int standingsV = (int)hudStandings.textAlign / 3; // 0 top, 1 middle, 2 bottom
+        float standingsTop = standingsV == 0 ? standingsInner.y + 4f
+            : standingsV == 1 ? standingsInner.y + (standingsInner.height - standingsContentH) * 0.5f
+            : standingsInner.yMax - standingsContentH - 4f;
+
+        FitHudText(titleStyle, standingsTitle, standingsInner.width);
+        DrawHudLabel(new Rect(standingsInner.x, standingsTop, standingsInner.width, 22f), standingsTitle, titleStyle);
 
         for (int i = 0; i < playerSlots.Count; i++)
         {
@@ -2027,8 +2041,8 @@ public class MarbleGameManager : MonoBehaviour
                     .Replace("{taya}", s.tayaStakesWon.ToString());
 
             GUIStyle rowStyle = MakeHudLabelStyle(hudStandings.fontSize, hudStandings.textAlign);
-            FitHudText(rowStyle, row, standingsRect.width - 28f);
-            DrawHudLabel(new Rect(standingsRect.x + 14f, standingsRect.y + 30f + i * 24f, standingsRect.width - 28f, 22f), row, rowStyle);
+            FitHudText(rowStyle, row, standingsInner.width);
+            DrawHudLabel(new Rect(standingsInner.x, standingsTop + 28f + i * 24f, standingsInner.width, 22f), row, rowStyle);
         }
         EndHudRotation(mStandings);
 
@@ -2052,7 +2066,9 @@ public class MarbleGameManager : MonoBehaviour
 
             GUIStyle forceLabel = MakeHudLabelStyle(hudForceBar.fontSize, hudForceBar.textAlign, FontStyle.Bold);
             FitHudText(forceLabel, stateLabel, forceRect.width - 12f);
-            DrawHudLabel(new Rect(forceRect.x + 6f, forceRect.y, forceRect.width - 12f, forceRect.height), stateLabel, forceLabel);
+            Rect forceText = PadRect(forceRect, hudForceBar);
+            forceText.x += 6f; forceText.width -= 12f;
+            DrawHudLabel(forceText, stateLabel, forceLabel);
 
             float sliderVal = GUI.HorizontalSlider(new Rect(forceRect.x, forceRect.yMax + 4f, forceRect.width, 18f), normalizedPower, 0f, 1f);
             if (!Mathf.Approximately(sliderVal, normalizedPower))
@@ -2072,7 +2088,9 @@ public class MarbleGameManager : MonoBehaviour
             GUI.Box(hintRect, GUIContent.none, MakeHudBoxStyle(hudHintBackground, hudHint.fontSize, TextAnchor.MiddleCenter));
             GUIStyle hintLabel = MakeHudLabelStyle(hudHint.fontSize, hudHint.textAlign);
             FitHudText(hintLabel, controlsHint, hintRect.width - 20f);
-            DrawHudLabel(new Rect(hintRect.x + 10f, hintRect.y, hintRect.width - 20f, hintRect.height), controlsHint, hintLabel);
+            Rect hintText = PadRect(hintRect, hudHint);
+            hintText.x += 10f; hintText.width -= 20f;
+            DrawHudLabel(hintText, controlsHint, hintLabel);
             EndHudRotation(mHint);
 
             // ---- Buttons ----
@@ -2292,6 +2310,12 @@ public class MarbleGameManager : MonoBehaviour
         if (GUI.Button(new Rect(bar.x + 380f, bar.y + 26f, 160f, 28f), "Close Edit Mode")) hudEditMode = false;
     }
 
+    private Rect PadRect(Rect r, HudElementLayout l)
+    {
+        return new Rect(r.x + l.padLeft, r.y + l.padTop,
+            Mathf.Max(10f, r.width - l.padLeft - l.padRight), Mathf.Max(10f, r.height - l.padTop - l.padBottom));
+    }
+
     private Matrix4x4 BeginHudRotation(Rect r, float degrees)
     {
         Matrix4x4 saved = GUI.matrix;
@@ -2322,7 +2346,7 @@ public class MarbleGameManager : MonoBehaviour
     private Rect GetHudEditPanelRect()
     {
         if (!hudEditMode) return new Rect(-1000f, -1000f, 0f, 0f);
-        float w = 420f, h = 470f;
+        float w = 420f, h = 560f;
         return new Rect(Screen.width - w - 16f, Screen.height - h - 16f, w, h);
     }
 
@@ -2338,6 +2362,12 @@ public class MarbleGameManager : MonoBehaviour
         if (v == value) return false;
         value = v;
         return true;
+    }
+
+    private int HudPadSlider(Rect r, string label, int value)
+    {
+        GUI.Label(new Rect(r.x, r.y, 44f, r.height), label);
+        return Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(r.x + 46f, r.y + 5f, r.width - 76f, 16f), value, -40f, 120f));
     }
 
     private void DrawHudEditPanel()
@@ -2416,6 +2446,19 @@ public class MarbleGameManager : MonoBehaviour
             }
             l.textAlign = (TextAnchor)(vAlign * 3 + hAlign);
             y += 32f;
+        }
+
+        if (hudSelectedId != 4)
+        {
+            GUI.Label(new Rect(p.x + 10f, y, p.width - 20f, 20f), "Text padding (nudge text inside the image):");
+            y += 22f;
+            float half = (p.width - 30f) * 0.5f;
+            l.padLeft = HudPadSlider(new Rect(p.x + 10f, y, half, 20f), "Left", l.padLeft);
+            l.padRight = HudPadSlider(new Rect(p.x + 20f + half, y, half, 20f), "Right", l.padRight);
+            y += 24f;
+            l.padTop = HudPadSlider(new Rect(p.x + 10f, y, half, 20f), "Top", l.padTop);
+            l.padBottom = HudPadSlider(new Rect(p.x + 20f + half, y, half, 20f), "Bottom", l.padBottom);
+            y += 30f;
         }
 
         GUI.Label(new Rect(p.x + 10f, y, 130f, 20f), $"Tilt: {l.rotation:F0}°");
