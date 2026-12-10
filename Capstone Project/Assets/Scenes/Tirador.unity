@@ -869481,7 +869481,7 @@ MonoBehaviour:
   unselectedTint: {r: 0.62, g: 0.62, b: 0.62, a: 1}
   showWeightLabels: 1
   weightFontSize: 18
-  weightFont: {fileID: 0}
+  weightFont: {fileID: 11400000, guid: 8a89fa14b10d46a99122fd4f73fca9a2, type: 2}
   weightTextColor: {r: 1, g: 1, b: 1, a: 1}
   weightEdgeWidth: 0.018
   weightBold: 1
