@@ -234107,6 +234107,71 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 443678042}
   m_Mesh: {fileID: -9016012264875678013, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
+--- !u!1 &443846471
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 443846473}
+  - component: {fileID: 443846472}
+  m_Layer: 0
+  m_Name: Reflection Probe
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!215 &443846472
+ReflectionProbe:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 443846471}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Type: 0
+  m_Mode: 0
+  m_RefreshMode: 0
+  m_TimeSlicingMode: 0
+  m_Resolution: 128
+  m_UpdateFrequency: 0
+  m_BoxSize: {x: 500, y: 100, z: 500}
+  m_BoxOffset: {x: 0, y: 0, z: 0}
+  m_NearClip: 0.3
+  m_FarClip: 1000
+  m_ShadowDistance: 100
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IntensityMultiplier: 1
+  m_BlendDistance: 1
+  m_HDR: 1
+  m_BoxProjection: 0
+  m_RenderDynamicObjects: 0
+  m_UseOcclusionCulling: 1
+  m_Importance: 1
+  m_CustomBakedTexture: {fileID: 0}
+--- !u!4 &443846473
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 443846471}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.12, y: 5.6432266, z: -38}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &443882481
 GameObject:
   m_ObjectHideFlags: 0
@@ -379140,7 +379205,7 @@ MonoBehaviour:
   minForce: 10
   maxForce: 40
   chargeSpeed: 1
-  maxPullEnergy: 10
+  maxPullEnergy: 20
   loftSpeed: 0.06
   showTargetGoal: 1
   goalAimRadius: 0.8
@@ -869416,7 +869481,7 @@ MonoBehaviour:
   unselectedTint: {r: 0.62, g: 0.62, b: 0.62, a: 1}
   showWeightLabels: 1
   weightFontSize: 18
-  weightFont: {fileID: 11400000, guid: 8a89fa14b10d46a99122fd4f73fca9a2, type: 2}
+  weightFont: {fileID: 0}
   weightTextColor: {r: 1, g: 1, b: 1, a: 1}
   weightEdgeWidth: 0.018
   weightBold: 1
@@ -1228203,7 +1228268,7 @@ MeshRenderer:
   - {fileID: 2086600976039516832, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
   - {fileID: 4362962105363994262, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
   - {fileID: 2295699958525706655, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
-  - {fileID: 3498384624342873181, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
+  - {fileID: 3498384624342873181, guid: 098ad748800ece74dbc9a21d3200c4df, type: 3}
   - {fileID: 237733358978200451, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
   - {fileID: -8927722946271601295, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
   - {fileID: -7545873477151259802, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
@@ -1237486,3 +1237551,4 @@ SceneRoots:
   - {fileID: 2490251780034313623}
   - {fileID: 1820102075}
   - {fileID: 1347648709}
+  - {fileID: 443846473}
