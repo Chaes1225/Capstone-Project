@@ -9,12 +9,12 @@ public class JolenGameManager : MonoBehaviour
 {
     public static JolenGameManager Instance { get; private set; }
 
-    [Header("Gameplay HUD / UI to Hide in Menu")]
-    [SerializeField] private GameObject gameplayHUDParent;
+    [Header("Startup Settings")]
+    [Tooltip("Level loaded automatically when the scene starts (0 = Tutorial, 1 = Level 1).")]
+    [SerializeField] private int startingLevel = 0;
 
-    [Header("Tutorial HUD Visibility")]
-    [Tooltip("ON = keeps the Wind and Ground Friction panels visible during the Tutorial. OFF = hides both until Level 1.")]
-    [SerializeField] private bool showWindAndFrictionInTutorial = true;
+    [Header("Gameplay HUD / UI")]
+    [SerializeField] private GameObject gameplayHUDParent;
 
     [Header("Hit Effects")]
     [SerializeField] private GameObject targetHitEffectPrefab;
@@ -37,22 +37,12 @@ public class JolenGameManager : MonoBehaviour
     [SerializeField] private GameObject winLevelPanel;
     [SerializeField] private GameObject gameOverPanel;
     [SerializeField] private GameObject pausePanel;
-    [SerializeField] private GameObject levelSelectPanel;
 
     [Header("Win Panel UI & Buttons")]
     [SerializeField] private TextMeshProUGUI winTitleText;
     [SerializeField] private TextMeshProUGUI roundScoreSummaryText;
     [SerializeField] private TextMeshProUGUI clearTimeText;
     [SerializeField] private Button nextLevelButton;
-
-    [Header("Win Panel Captured Photo")]
-    [Tooltip("Optional: drag the inner parchment frame RectTransform here. Leave empty to auto-detect it inside WinLevelPanel.")]
-    [SerializeField] private RectTransform winPhotoTarget;
-    [Tooltip("Real-time seconds into slow-motion before snapping the victory photo.")]
-    [SerializeField] private float photoCaptureDelay = 0.35f;
-    [Tooltip("Inset padding (Left, Bottom, Right, Top) inside the parchment paper so its border and Next Level button stay visible.")]
-    [SerializeField] private Vector4 photoFramePadding = new Vector4(12f, 48f, 12f, 12f);
-    [SerializeField] private Color photoInnerBorderColor = new Color(0.14f, 0.10f, 0.06f, 1f);
 
     [Header("Countdown Timer Settings")]
     [Tooltip("OFF = no time limit: you only lose when you run out of jolens. ON = the old countdown (time-bonus power-ups come back too)")]
@@ -68,21 +58,21 @@ public class JolenGameManager : MonoBehaviour
     private Coroutine powerUpSpawnRoutine;
     private GameObject activePowerUpInstance;
 
-    [Header("Level Buttons (UI List)")]
-    [SerializeField] private Button[] levelButtons;
-
     [Header("Cinematic Slow-Motion")]
     [SerializeField] private float slowMoScale = 0.2f;
     [SerializeField] private float slowMoDuration = 2.0f;
 
     [Header("Dependencies")]
+    [SerializeField] private bool keepPreplacedTargets = true;
     [SerializeField] private TargetSpawner targetSpawner;
     [SerializeField] private Shoot playerShoot;
     [SerializeField] private JolenTargetOrderUI targetOrderUI;
     [SerializeField] private JolenInventory jolenInventory;
+    [SerializeField] private JolenMechanicsIntroPanel mechanicsIntroPanel;
 
-    private static int currentLevel = 1;
-    private static int highestUnlockedLevel = 1;
+    // 0 = Tutorial (Element 0), 1 = Level 1 (Element 1), ..., 5 = Level 5 (Element 5)
+    private static int currentLevel = 0;
+    private static int highestUnlockedLevel = 0;
     private static int currentScore = 0;
 
     private int activeTargetCount = 0;
@@ -90,264 +80,31 @@ public class JolenGameManager : MonoBehaviour
     private int knocksThisShot = 0;
     private bool isTransitioning = false;
     private bool isPaused = false;
-    private bool enforceTutorialNormalFriction = false;
-    private JolenLevelData runtimeTutorialNormalData;
 
-    // Captured Win Photo state
-    private Texture2D capturedWinPhoto;
-    private RawImage winPhotoRawImage;
-    private RectTransform winPhotoContainerRect;
+    private readonly List<TargetJolen> preplacedSceneTargets = new List<TargetJolen>();
 
     public bool IsRoundEnding => isTransitioning || activeTargetCount <= 0;
 
-    private JolenLevelData ResolveLevelDataForSlot(int slotNumber)
+    private JolenMechanicsIntroPanel ActiveMechanicsIntro =>
+        mechanicsIntroPanel != null ? mechanicsIntroPanel : JolenMechanicsIntroPanel.Instance;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
     {
-        if (targetSpawner == null) return null;
-
-        // Slot 1 is Tutorial (which uses Level Number 0 in Tutorial.asset)
-        if (slotNumber == 1)
-        {
-            JolenLevelData zeroData = targetSpawner.GetCurrentLevelData(0);
-            if (zeroData != null && !string.IsNullOrEmpty(zeroData.levelName) &&
-                zeroData.levelName.IndexOf("tutorial", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return zeroData;
-            }
-
-            JolenLevelData oneData = targetSpawner.GetCurrentLevelData(1);
-            if (oneData != null && !string.IsNullOrEmpty(oneData.levelName) &&
-                oneData.levelName.IndexOf("tutorial", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return oneData;
-            }
-
-            return zeroData;
-        }
-
-        // Slot 2+ corresponds to Level 1, Level 2, etc. (levelNumber = slotNumber - 1)
-        int expectedLevelNum = slotNumber - 1;
-        JolenLevelData byExpected = targetSpawner.GetCurrentLevelData(expectedLevelNum);
-        if (byExpected != null && !string.IsNullOrEmpty(byExpected.levelName) &&
-            byExpected.levelName.IndexOf("tutorial", System.StringComparison.OrdinalIgnoreCase) < 0 &&
-            byExpected.levelNumber == expectedLevelNum)
-        {
-            return byExpected;
-        }
-
-        JolenLevelData bySlot = targetSpawner.GetCurrentLevelData(slotNumber);
-        if (bySlot != null) return bySlot;
-
-        return byExpected;
+        Instance = null;
+        currentLevel = 0;
+        highestUnlockedLevel = 0;
+        currentScore = 0;
     }
 
-    private bool IsTutorialSlot(int slotNumber, JolenLevelData data)
+    private bool IsTutorialLevel(JolenLevelData data)
     {
-        if (slotNumber == 1) return true;
-        if (data != null && !string.IsNullOrEmpty(data.levelName))
+        if (currentLevel == 0) return true;
+        if (data != null && !string.IsNullOrEmpty(data.levelName) && data.levelName.ToLower().Contains("tutorial"))
         {
-            return data.levelName.IndexOf("tutorial", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            return true;
         }
         return false;
-    }
-
-    private void ApplyTutorialNormalFriction()
-    {
-        if (JolenGroundFriction.Instance == null) return;
-
-        if (runtimeTutorialNormalData == null)
-        {
-            runtimeTutorialNormalData = ScriptableObject.CreateInstance<JolenLevelData>();
-            runtimeTutorialNormalData.name = "RuntimeTutorialNormalFriction";
-            runtimeTutorialNormalData.levelNumber = 0;
-            runtimeTutorialNormalData.levelName = "Tutorial";
-        }
-
-        runtimeTutorialNormalData.groundFrictionMode = JolenFrictionMode.Normal;
-        JolenGroundFriction.Instance.SetupForLevel(runtimeTutorialNormalData);
-        JolenGroundFriction.Instance.SetUIVisible(showWindAndFrictionInTutorial);
-    }
-
-    private void EnsureInventoryUIVisible()
-    {
-        if (jolenInventory == null)
-        {
-            jolenInventory = FindFirstObjectByType<JolenInventory>(FindObjectsInactive.Include);
-        }
-
-        if (jolenInventory != null)
-        {
-            if (!jolenInventory.gameObject.activeSelf)
-            {
-                jolenInventory.gameObject.SetActive(true);
-            }
-            jolenInventory.enabled = true;
-            jolenInventory.SetUIVisible(true);
-
-            // Ensure any child UI containers or CanvasGroups are visible and not pushed below screen edge
-            RectTransform[] childRects = jolenInventory.GetComponentsInChildren<RectTransform>(true);
-            for (int i = 0; i < childRects.Length; i++)
-            {
-                RectTransform rt = childRects[i];
-                if (rt == null) continue;
-
-                if (!rt.gameObject.activeSelf &&
-                    (rt.name.IndexOf("Inventory", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     rt.name.IndexOf("Slot", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     rt.name.IndexOf("Panel", System.StringComparison.OrdinalIgnoreCase) >= 0))
-                {
-                    rt.gameObject.SetActive(true);
-                }
-
-                CanvasGroup cg = rt.GetComponent<CanvasGroup>();
-                if (cg != null)
-                {
-                    cg.alpha = 1f;
-                    cg.interactable = true;
-                    cg.blocksRaycasts = true;
-                }
-
-                // If bottom-anchored container was shifted below the bottom edge, lift it onto screen
-                if (rt.parent != null && rt.parent.GetComponent<Canvas>() != null &&
-                    Mathf.Approximately(rt.anchorMin.y, 0f) && Mathf.Approximately(rt.anchorMax.y, 0f) &&
-                    rt.anchoredPosition.y < 16f)
-                {
-                    rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, 24f);
-                }
-            }
-        }
-    }
-
-    private JolenEnvironmentIntroManager EnsureEnvironmentIntroManager()
-    {
-        if (JolenEnvironmentIntroManager.Instance != null)
-        {
-            return JolenEnvironmentIntroManager.Instance;
-        }
-
-        JolenEnvironmentIntroManager existing = FindFirstObjectByType<JolenEnvironmentIntroManager>();
-        if (existing != null)
-        {
-            return existing;
-        }
-
-        GameObject introObj = new GameObject("JolenEnvironmentIntroManager");
-        introObj.transform.SetParent(transform, false);
-        return introObj.AddComponent<JolenEnvironmentIntroManager>();
-    }
-
-    // ---------------------------------------------------------------
-    //  LEVEL SELECT MENU: find it by itself and hide it for real
-    // ---------------------------------------------------------------
-    private readonly List<GameObject> levelSelectPanels = new List<GameObject>();
-    private bool isLevelSelectHidden = false;
-
-    private static bool IsRelated(Transform t, GameObject other)
-    {
-        return other != null && (t == other.transform || other.transform.IsChildOf(t));
-    }
-
-    private bool IsProtectedPanel(Transform t)
-    {
-        if (t == null) return true;
-
-        Canvas ownCanvas = t.GetComponent<Canvas>();
-        if (ownCanvas != null && ownCanvas.isRootCanvas) return true;
-
-        return IsRelated(t, winLevelPanel) || IsRelated(t, gameOverPanel) ||
-               IsRelated(t, pausePanel) || IsRelated(t, gameplayHUDParent);
-    }
-
-    private void AddLevelSelectPanel(GameObject go)
-    {
-        if (go == null || !go.scene.IsValid()) return;
-        if (IsProtectedPanel(go.transform)) return;
-        if (!levelSelectPanels.Contains(go)) levelSelectPanels.Add(go);
-    }
-
-    private void AddPanelContaining(Transform leaf)
-    {
-        if (leaf == null) return;
-
-        Canvas parentCanvas = leaf.GetComponentInParent<Canvas>(true);
-        if (parentCanvas == null) return;
-
-        Transform rootCanvasTransform = parentCanvas.rootCanvas.transform;
-        Transform current = leaf;
-
-        while (current.parent != null && current.parent != rootCanvasTransform)
-        {
-            current = current.parent;
-        }
-
-        if (current.parent == rootCanvasTransform)
-        {
-            AddLevelSelectPanel(current.gameObject);
-        }
-    }
-
-    private void ResolveLevelSelectPanels()
-    {
-        levelSelectPanels.Clear();
-
-        AddLevelSelectPanel(levelSelectPanel);
-
-        if (levelButtons != null)
-        {
-            for (int i = 0; i < levelButtons.Length; i++)
-            {
-                if (levelButtons[i] != null) AddPanelContaining(levelButtons[i].transform);
-            }
-        }
-
-        Button[] sceneButtons = FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        for (int i = 0; i < sceneButtons.Length; i++)
-        {
-            Button btn = sceneButtons[i];
-            if (btn == null || !btn.gameObject.scene.IsValid()) continue;
-
-            int count = btn.onClick.GetPersistentEventCount();
-            for (int e = 0; e < count; e++)
-            {
-                string method = btn.onClick.GetPersistentMethodName(e);
-                if (string.IsNullOrEmpty(method)) continue;
-
-                if (method == "PlayTutorial" || method.StartsWith("PlayLevel") ||
-                    method == "LoadSelectedLevel" || method == "OnLevelButtonClicked")
-                {
-                    AddPanelContaining(btn.transform);
-                    break;
-                }
-            }
-        }
-    }
-
-    private void SetLevelSelectVisible(bool visible)
-    {
-        isLevelSelectHidden = !visible;
-
-        ResolveLevelSelectPanels();
-
-        if (levelSelectPanels.Count == 0)
-        {
-            Debug.LogWarning("JolenGameManager: could not find the Level Select panel. Drag it into the 'Level Select Panel' field of the GameManager.");
-            return;
-        }
-
-        for (int i = 0; i < levelSelectPanels.Count; i++)
-        {
-            if (levelSelectPanels[i] == null) continue;
-            levelSelectPanels[i].SetActive(visible);
-        }
-    }
-
-    private bool IsLevelSelectVisible()
-    {
-        for (int i = 0; i < levelSelectPanels.Count; i++)
-        {
-            if (levelSelectPanels[i] != null && levelSelectPanels[i].activeInHierarchy) return true;
-        }
-
-        return levelSelectPanel != null && levelSelectPanel.activeInHierarchy;
     }
 
     private void Awake()
@@ -363,10 +120,38 @@ public class JolenGameManager : MonoBehaviour
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
 
-        highestUnlockedLevel = Mathf.Max(
-            PlayerPrefs.GetInt("HighestUnlockedLevel", 1),
-            PlayerPrefs.GetInt("Jolen_HighestUnlockedIndex", 1));
+        if (!PlayerPrefs.HasKey("HighestUnlockedLevel") && !PlayerPrefs.HasKey("Jolen_HighestUnlockedIndex"))
+        {
+            PlayerPrefs.SetInt("HighestUnlockedLevel", 0);
+            PlayerPrefs.SetInt("Jolen_HighestUnlockedIndex", 0);
+            PlayerPrefs.Save();
+        }
 
+        highestUnlockedLevel = Mathf.Max(
+            startingLevel,
+            Mathf.Max(
+                PlayerPrefs.GetInt("HighestUnlockedLevel", 0),
+                PlayerPrefs.GetInt("Jolen_HighestUnlockedIndex", 0)));
+
+        CachePreplacedSceneTargets();
+        ResolveDependencies();
+    }
+
+    private void CachePreplacedSceneTargets()
+    {
+        preplacedSceneTargets.Clear();
+        TargetJolen[] found = FindObjectsByType<TargetJolen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < found.Length; i++)
+        {
+            if (found[i] != null && found[i].gameObject.scene.IsValid())
+            {
+                preplacedSceneTargets.Add(found[i]);
+            }
+        }
+    }
+
+    private void ResolveDependencies()
+    {
         if (targetSpawner == null)
         {
             targetSpawner = FindFirstObjectByType<TargetSpawner>(FindObjectsInactive.Include);
@@ -377,20 +162,19 @@ public class JolenGameManager : MonoBehaviour
             playerShoot = FindFirstObjectByType<Shoot>(FindObjectsInactive.Include);
         }
 
+        if (targetOrderUI == null)
+        {
+            targetOrderUI = FindFirstObjectByType<JolenTargetOrderUI>(FindObjectsInactive.Include);
+        }
+
         if (jolenInventory == null)
         {
             jolenInventory = FindFirstObjectByType<JolenInventory>(FindObjectsInactive.Include);
         }
 
-        EnsureEnvironmentIntroManager();
-    }
-
-    private void OnDestroy()
-    {
-        ClearCapturedWinPhoto();
-        if (runtimeTutorialNormalData != null)
+        if (mechanicsIntroPanel == null)
         {
-            Destroy(runtimeTutorialNormalData);
+            mechanicsIntroPanel = FindFirstObjectByType<JolenMechanicsIntroPanel>(FindObjectsInactive.Include);
         }
     }
 
@@ -405,44 +189,35 @@ public class JolenGameManager : MonoBehaviour
             PlayerPrefs.SetInt("IsRetrying", 0);
             PlayerPrefs.Save();
 
-            int retryLevel = PlayerPrefs.GetInt("LastActiveLevel", 1);
+            int retryLevel = PlayerPrefs.GetInt("LastActiveLevel", startingLevel);
             LoadSelectedLevel(retryLevel);
         }
         else
         {
-            OpenLevelSelectMenu();
+            LoadSelectedLevel(startingLevel);
         }
     }
 
     private void Update()
     {
-        bool isIntroActive = (JolenEnvironmentIntroManager.Instance != null && JolenEnvironmentIntroManager.Instance.IsIntroActive);
-
-        // Guarantee Tutorial panel never lingers outside the Tutorial level
-        if (currentLevel != 1 && JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive)
-        {
-            JolenTutorialManager.Instance.CloseTutorialPanel();
-        }
+        bool isIntroOpen = (ActiveMechanicsIntro != null && ActiveMechanicsIntro.IsIntroActive);
 
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            bool isMainUIOpen = IsLevelSelectVisible() ||
-                               (winLevelPanel != null && winLevelPanel.activeInHierarchy) ||
-                               (gameOverPanel != null && gameOverPanel.activeInHierarchy);
+            bool isEndPanelOpen =
+                (winLevelPanel != null && winLevelPanel.activeInHierarchy) ||
+                (gameOverPanel != null && gameOverPanel.activeInHierarchy);
 
-            bool isTutorialActive = (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive);
+            bool isTutorialActive = (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive) || isIntroOpen;
 
-            if (!isMainUIOpen && !isTransitioning && !isTutorialActive && !isIntroActive)
+            if (!isEndPanelOpen && !isTransitioning && !isTutorialActive)
             {
                 if (isPaused) ResumeGame();
                 else PauseGame();
             }
         }
 
-        JolenLevelData currentData = ResolveLevelDataForSlot(currentLevel);
-        bool isTutorial = IsTutorialSlot(currentLevel, currentData);
-
-        if (isTimerRunning && !isTransitioning && !isPaused && !isIntroActive && !isTutorial)
+        if (isTimerRunning && !isTransitioning && !isPaused && !isIntroOpen && currentLevel > 0)
         {
             currentCountdownTimer -= Time.deltaTime;
 
@@ -460,24 +235,71 @@ public class JolenGameManager : MonoBehaviour
         }
     }
 
-    private void LateUpdate()
+    private void ActivatePreplacedTargets()
     {
-        if (enforceTutorialNormalFriction && JolenGroundFriction.Instance != null)
+        int alreadyActiveCount = 0;
+
+        for (int i = 0; i < preplacedSceneTargets.Count; i++)
         {
-            if (JolenGroundFriction.Instance.CurrentMode != JolenFrictionMode.Normal)
+            TargetJolen target = preplacedSceneTargets[i];
+            if (target == null) continue;
+
+            if (target.gameObject.activeInHierarchy)
             {
-                ApplyTutorialNormalFriction();
+                alreadyActiveCount++;
             }
-            enforceTutorialNormalFriction = false;
+            else
+            {
+                Transform parent = target.transform.parent;
+                if (parent != null && !parent.gameObject.activeSelf && parent.name == "Jolens")
+                {
+                    parent.gameObject.SetActive(true);
+                }
+
+                if (!target.gameObject.activeSelf)
+                {
+                    target.gameObject.SetActive(true);
+                }
+            }
         }
 
-        if (!isLevelSelectHidden) return;
+        activeTargetCount = alreadyActiveCount;
+        totalTargetCount = alreadyActiveCount;
+    }
 
-        for (int i = 0; i < levelSelectPanels.Count; i++)
+    private void ActivateGameplayCameraAndAim()
+    {
+        GameObject mainVcam = GameObject.Find("Virtual Camera");
+        if (mainVcam != null && !mainVcam.activeSelf)
         {
-            if (levelSelectPanels[i] != null && levelSelectPanels[i].activeSelf)
+            mainVcam.SetActive(true);
+        }
+
+        GameObject menuVcam = GameObject.Find("Virtual Camera (1)");
+        if (menuVcam != null && menuVcam.activeSelf)
+        {
+            menuVcam.SetActive(false);
+        }
+
+        if (playerShoot != null)
+        {
+            if (!playerShoot.gameObject.activeSelf) playerShoot.gameObject.SetActive(true);
+            playerShoot.enabled = true;
+            playerShoot.FaceNearestTarget();
+
+            TargetJolen[] spawnedTargets = FindObjectsByType<TargetJolen>(FindObjectsSortMode.None);
+            if (spawnedTargets.Length == 0)
             {
-                levelSelectPanels[i].SetActive(false);
+                GameObject circleObj = GameObject.Find("TargetCircle");
+                if (circleObj != null)
+                {
+                    Vector3 flatDir = circleObj.transform.position - playerShoot.transform.position;
+                    flatDir.y = 0f;
+                    if (flatDir.sqrMagnitude > 0.001f)
+                    {
+                        playerShoot.transform.rotation = Quaternion.LookRotation(flatDir.normalized);
+                    }
+                }
             }
         }
     }
@@ -500,8 +322,8 @@ public class JolenGameManager : MonoBehaviour
         {
             yield return new WaitForSeconds(10f);
 
-            bool isIntroActive = (JolenEnvironmentIntroManager.Instance != null && JolenEnvironmentIntroManager.Instance.IsIntroActive);
-            if (!isTimerRunning || isPaused || isTransitioning || isIntroActive) continue;
+            bool isIntroOpen = (ActiveMechanicsIntro != null && ActiveMechanicsIntro.IsIntroActive);
+            if (!isTimerRunning || isPaused || isTransitioning || isIntroOpen) continue;
 
             if (activePowerUpInstance != null)
             {
@@ -548,7 +370,7 @@ public class JolenGameManager : MonoBehaviour
     public void PauseGame()
     {
         if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive) return;
-        if (JolenEnvironmentIntroManager.Instance != null && JolenEnvironmentIntroManager.Instance.IsIntroActive) return;
+        if (ActiveMechanicsIntro != null && ActiveMechanicsIntro.IsIntroActive) return;
 
         isPaused = true;
         Time.timeScale = 0f;
@@ -577,7 +399,7 @@ public class JolenGameManager : MonoBehaviour
 
     public void LoadSelectedLevel(int levelNumber)
     {
-        if (levelNumber > highestUnlockedLevel) return;
+        ResolveDependencies();
 
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
@@ -589,15 +411,16 @@ public class JolenGameManager : MonoBehaviour
         }
 
         isPaused = false;
-        currentLevel = levelNumber;
-        activeTargetCount = 0;
-        totalTargetCount = 0;
+        currentLevel = Mathf.Max(0, levelNumber);
+        if (currentLevel > highestUnlockedLevel)
+        {
+            highestUnlockedLevel = currentLevel;
+            SaveUnlockProgress();
+        }
+
         knocksThisShot = 0;
         isTransitioning = false;
         currentScore = 0;
-        enforceTutorialNormalFriction = false;
-
-        ClearCapturedWinPhoto();
 
         if (powerUpSpawnRoutine != null)
         {
@@ -617,36 +440,37 @@ public class JolenGameManager : MonoBehaviour
         if (winLevelPanel != null) winLevelPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
-        SetLevelSelectVisible(false);
 
         if (gameplayHUDParent != null) gameplayHUDParent.SetActive(true);
-        EnsureInventoryUIVisible();
+        if (jolenInventory != null) jolenInventory.SetUIVisible(true);
+        if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(true);
 
         if (playerShoot != null) playerShoot.ResetToOrigin();
 
-        if (targetSpawner != null) targetSpawner.SetupLevel(levelNumber);
+        bool hasPreplacedTargets = keepPreplacedTargets && preplacedSceneTargets.Count > 0;
+        if (hasPreplacedTargets)
+        {
+            ActivatePreplacedTargets();
+        }
+        else
+        {
+            activeTargetCount = 0;
+            totalTargetCount = 0;
+            if (targetSpawner != null) targetSpawner.SetupLevel(currentLevel);
+        }
 
-        JolenLevelData levelData = ResolveLevelDataForSlot(levelNumber);
-        bool isTutorial = IsTutorialSlot(levelNumber, levelData);
-
-        JolenEnvironmentIntroManager introManager = EnsureEnvironmentIntroManager();
+        JolenLevelData levelData = (targetSpawner != null) ? targetSpawner.GetCurrentLevelData(currentLevel) : null;
+        bool isTutorial = IsTutorialLevel(levelData);
 
         if (isTutorial)
         {
             isTimerRunning = false;
             if (timerText != null) timerText.gameObject.SetActive(false);
 
-            if (JolenWind.Instance != null)
+            if (ActiveMechanicsIntro != null)
             {
-                JolenWind.Instance.Clear();
-                JolenWind.Instance.SetUIVisible(showWindAndFrictionInTutorial);
+                ActiveMechanicsIntro.CloseIntroPanel();
             }
-
-            // Force Normal Ground Friction in the Tutorial level
-            ApplyTutorialNormalFriction();
-            enforceTutorialNormalFriction = true;
-
-            if (introManager != null) introManager.CloseIntroPanel();
 
             if (JolenTutorialManager.Instance != null)
             {
@@ -660,30 +484,20 @@ public class JolenGameManager : MonoBehaviour
                 JolenTutorialManager.Instance.CloseTutorialPanel();
             }
 
-            if (JolenWind.Instance != null)
-            {
-                JolenWind.Instance.SetUIVisible(true);
-            }
-
-            if (JolenGroundFriction.Instance != null)
-            {
-                JolenGroundFriction.Instance.SetUIVisible(true);
-                JolenGroundFriction.Instance.SetupForLevel(levelData);
-            }
-
             isTimerRunning = useTimeLimit;
             if (timerText != null) timerText.gameObject.SetActive(useTimeLimit);
             if (useTimeLimit) powerUpSpawnRoutine = StartCoroutine(PowerUpSpawnLoop());
+        }
 
-            // Show the Ground Friction & Wind intro card ONLY on Level 1
-            if (introManager != null && introManager.ShouldShowForLevel(levelNumber, levelData))
-            {
-                introManager.OpenIntroPanel();
-            }
-            else if (introManager != null)
-            {
-                introManager.CloseIntroPanel();
-            }
+        if (JolenGroundFriction.Instance != null)
+        {
+            JolenGroundFriction.Instance.SetUIVisible(true);
+            JolenGroundFriction.Instance.SetupForLevel(levelData);
+        }
+
+        if (!isTutorial && ActiveMechanicsIntro != null)
+        {
+            ActiveMechanicsIntro.TryOpenForLevel(currentLevel, levelData);
         }
 
         levelTimeLimit = (levelData != null && !isTutorial) ? levelData.timeLimitSeconds : 15f;
@@ -696,12 +510,14 @@ public class JolenGameManager : MonoBehaviour
             bool loseRule = (levelData == null || levelData.loseJolenOnMiss) && !isTutorial;
             playerShoot.SetLoseJolenOnMiss(loseRule);
             playerShoot.ResetWeightPenaltyCompletely();
-            playerShoot.FaceNearestTarget();
-            playerShoot.TriggerRoundOverview();
         }
 
-        // Re-verify Inventory UI after Shoot resets its jolen slots
-        EnsureInventoryUIVisible();
+        ActivateGameplayCameraAndAim();
+
+        if (playerShoot != null)
+        {
+            playerShoot.TriggerRoundOverview();
+        }
 
         UpdateScoreUI();
         UpdateTimerUI();
@@ -727,55 +543,13 @@ public class JolenGameManager : MonoBehaviour
 
     public void PlayNextLevel()
     {
-        int maxLevels = (targetSpawner != null) ? targetSpawner.GetTotalLevelCount() : 6;
-        if (currentLevel < maxLevels) LoadSelectedLevel(currentLevel + 1);
+        if (currentLevel < GetLastLevelNumber()) LoadSelectedLevel(currentLevel + 1);
     }
 
+    // Fallback in case any existing UI button still references OpenLevelSelectMenu
     public void OpenLevelSelectMenu()
     {
-        isPaused = false;
-        isTimerRunning = false;
-        enforceTutorialNormalFriction = false;
-        Time.timeScale = 0f;
-
-        if (SoundManager.Instance != null)
-        {
-            SoundManager.Instance.MuteBGM(true);
-        }
-
-        if (powerUpSpawnRoutine != null)
-        {
-            StopCoroutine(powerUpSpawnRoutine);
-            powerUpSpawnRoutine = null;
-        }
-
-        if (activePowerUpInstance != null)
-        {
-            Destroy(activePowerUpInstance);
-            activePowerUpInstance = null;
-        }
-
-        PlayerPrefs.SetInt("IsRetrying", 0);
-        PlayerPrefs.Save();
-
-        HidePowerBarUI();
-        if (gameplayHUDParent != null) gameplayHUDParent.SetActive(false);
-        if (jolenInventory != null) jolenInventory.SetUIVisible(false);
-        if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(false);
-        if (JolenGroundFriction.Instance != null) JolenGroundFriction.Instance.SetUIVisible(false);
-        if (JolenTutorialManager.Instance != null) JolenTutorialManager.Instance.CloseTutorialPanel();
-        if (JolenEnvironmentIntroManager.Instance != null) JolenEnvironmentIntroManager.Instance.CloseIntroPanel();
-
-        if (playerShoot != null) playerShoot.ResetToOrigin();
-        if (JolenWind.Instance != null) JolenWind.Instance.Clear();
-        if (winLevelPanel != null) winLevelPanel.SetActive(false);
-        if (gameOverPanel != null) gameOverPanel.SetActive(false);
-        if (pausePanel != null) pausePanel.SetActive(false);
-        SetLevelSelectVisible(true);
-
-        UpdateLevelButtonsState();
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        LoadSelectedLevel(startingLevel);
     }
 
     public void RegisterTarget()
@@ -819,8 +593,8 @@ public class JolenGameManager : MonoBehaviour
 
         currentScore += points;
 
-        JolenLevelData currentData = ResolveLevelDataForSlot(currentLevel);
-        if (IsTutorialSlot(currentLevel, currentData) && JolenTutorialManager.Instance != null)
+        JolenLevelData currentData = (targetSpawner != null) ? targetSpawner.GetCurrentLevelData(currentLevel) : null;
+        if (IsTutorialLevel(currentData) && JolenTutorialManager.Instance != null)
         {
             JolenTutorialManager.Instance.NotifyTargetHitInTutorial(activeTargetCount <= 0);
         }
@@ -859,8 +633,8 @@ public class JolenGameManager : MonoBehaviour
 
     private void TriggerGameOver()
     {
-        JolenLevelData currentData = ResolveLevelDataForSlot(currentLevel);
-        if (IsTutorialSlot(currentLevel, currentData)) return;
+        JolenLevelData currentData = (targetSpawner != null) ? targetSpawner.GetCurrentLevelData(currentLevel) : null;
+        if (IsTutorialLevel(currentData)) return;
 
         isTransitioning = true;
         isTimerRunning = false;
@@ -869,12 +643,11 @@ public class JolenGameManager : MonoBehaviour
         if (activePowerUpInstance != null) Destroy(activePowerUpInstance);
 
         if (SoundManager.Instance != null) SoundManager.Instance.PlayFailSound();
-        HidePowerBarUI();
         if (jolenInventory != null) jolenInventory.SetUIVisible(false);
         if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(false);
         if (JolenGroundFriction.Instance != null) JolenGroundFriction.Instance.SetUIVisible(false);
         if (JolenTutorialManager.Instance != null) JolenTutorialManager.Instance.CloseTutorialPanel();
-        if (JolenEnvironmentIntroManager.Instance != null) JolenEnvironmentIntroManager.Instance.CloseIntroPanel();
+        if (ActiveMechanicsIntro != null) ActiveMechanicsIntro.CloseIntroPanel();
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -885,316 +658,43 @@ public class JolenGameManager : MonoBehaviour
         isTransitioning = true;
         Time.timeScale = slowMoScale;
         Time.fixedDeltaTime = 0.02f * Time.timeScale;
-
-        float delayBeforeSnap = Mathf.Clamp(photoCaptureDelay, 0f, Mathf.Max(0f, slowMoDuration * 0.5f));
-        if (delayBeforeSnap > 0f)
-        {
-            yield return new WaitForSecondsRealtime(delayBeforeSnap);
-        }
-
-        yield return new WaitForEndOfFrame();
-        CaptureGameplaySnapshot();
-
-        float remainingSlowMo = Mathf.Max(0f, slowMoDuration - delayBeforeSnap);
-        if (remainingSlowMo > 0f)
-        {
-            yield return new WaitForSecondsRealtime(remainingSlowMo);
-        }
-
+        yield return new WaitForSecondsRealtime(slowMoDuration);
         Time.timeScale = 1.0f;
         Time.fixedDeltaTime = 0.02f;
         ShowWinPanel();
     }
 
-    // ---------------------------------------------------------------
-    //  WIN PANEL SNAPSHOT CAPTURE & PARCHMENT CARD DISPLAY
-    // ---------------------------------------------------------------
-    private void CaptureGameplaySnapshot()
-    {
-        Camera cam = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
-        if (cam == null) return;
-
-        int captureWidth = Mathf.Clamp(Screen.width, 640, 1920);
-        int captureHeight = Mathf.Clamp(Screen.height, 360, 1080);
-
-        RenderTexture rt = new RenderTexture(captureWidth, captureHeight, 24, RenderTextureFormat.ARGB32);
-        rt.antiAliasing = 2;
-
-        RenderTexture previousTarget = cam.targetTexture;
-        RenderTexture previousActive = RenderTexture.active;
-
-        try
-        {
-            cam.targetTexture = rt;
-            cam.Render();
-
-            RenderTexture.active = rt;
-            ClearCapturedWinPhoto();
-
-            capturedWinPhoto = new Texture2D(captureWidth, captureHeight, TextureFormat.RGB24, false);
-            capturedWinPhoto.wrapMode = TextureWrapMode.Clamp;
-            capturedWinPhoto.filterMode = FilterMode.Bilinear;
-            capturedWinPhoto.ReadPixels(new Rect(0, 0, captureWidth, captureHeight), 0, 0);
-            capturedWinPhoto.Apply(false, false);
-        }
-        finally
-        {
-            cam.targetTexture = previousTarget;
-            RenderTexture.active = previousActive;
-            rt.Release();
-            Destroy(rt);
-        }
-    }
-
-    private void ClearCapturedWinPhoto()
-    {
-        if (capturedWinPhoto != null)
-        {
-            Destroy(capturedWinPhoto);
-            capturedWinPhoto = null;
-        }
-    }
-
-    private void DisplayCapturedPhotoOnWinPanel()
-    {
-        if (winLevelPanel == null || capturedWinPhoto == null) return;
-
-        Canvas.ForceUpdateCanvases();
-
-        RectTransform targetFrame = ResolveWinPhotoFrame();
-        if (targetFrame == null) return;
-
-        EnsureWinPhotoDisplay(targetFrame);
-        if (winPhotoRawImage == null) return;
-
-        winPhotoRawImage.texture = capturedWinPhoto;
-        winPhotoRawImage.color = Color.white;
-        winPhotoRawImage.gameObject.SetActive(true);
-
-        Canvas.ForceUpdateCanvases();
-        ApplyAspectCropUV(winPhotoRawImage, capturedWinPhoto);
-    }
-
-    private RectTransform ResolveWinPhotoFrame()
-    {
-        if (winPhotoTarget != null)
-        {
-            return FindInnermostCardFrame(winPhotoTarget);
-        }
-
-        if (winLevelPanel == null) return null;
-
-        RectTransform panelRt = winLevelPanel.GetComponent<RectTransform>();
-        Image[] images = winLevelPanel.GetComponentsInChildren<Image>(true);
-
-        RectTransform bestRotatedCard = null;
-        float bestRotatedArea = 0f;
-
-        RectTransform bestCard = null;
-        float bestCardArea = 0f;
-
-        for (int i = 0; i < images.Length; i++)
-        {
-            Image img = images[i];
-            if (img == null || img.gameObject == winLevelPanel) continue;
-            if (img.GetComponent<Button>() != null || img.GetComponentInParent<Button>() != null) continue;
-            if (img.gameObject.name == "WinCapturedPhotoFrame" || img.gameObject.name == "WinCapturedPhoto") continue;
-
-            RectTransform rt = img.rectTransform;
-            Vector2 size = rt.rect.size;
-            if (size.x < 140f || size.y < 140f) continue;
-
-            if (panelRt != null && size.x > panelRt.rect.width * 0.72f && size.y > panelRt.rect.height * 0.72f)
-            {
-                continue;
-            }
-
-            float aspect = size.x / Mathf.Max(1f, size.y);
-            if (aspect > 1.75f || aspect < 0.45f) continue;
-
-            float area = size.x * size.y;
-            float zAngle = Mathf.Abs(Mathf.DeltaAngle(0f, rt.localEulerAngles.z));
-
-            if (zAngle > 0.5f && area > bestRotatedArea)
-            {
-                bestRotatedArea = area;
-                bestRotatedCard = rt;
-            }
-            else if (area > bestCardArea)
-            {
-                bestCardArea = area;
-                bestCard = rt;
-            }
-        }
-
-        RectTransform chosen = bestRotatedCard != null ? bestRotatedCard : bestCard;
-        winPhotoTarget = (chosen != null) ? FindInnermostCardFrame(chosen) : null;
-        return winPhotoTarget;
-    }
-
-    private RectTransform FindInnermostCardFrame(RectTransform rootCard)
-    {
-        if (rootCard == null) return null;
-
-        RectTransform current = rootCard;
-        bool foundChildCard = true;
-
-        while (foundChildCard)
-        {
-            foundChildCard = false;
-            float parentArea = Mathf.Max(1f, current.rect.width * current.rect.height);
-
-            for (int i = 0; i < current.childCount; i++)
-            {
-                Transform child = current.GetChild(i);
-                if (child == null || !child.gameObject.activeSelf) continue;
-                if (child.name == "WinCapturedPhotoFrame" || child.name == "WinCapturedPhoto") continue;
-                if (child.GetComponent<Button>() != null) continue;
-
-                Image childImg = child.GetComponent<Image>();
-                if (childImg == null) continue;
-
-                RectTransform childRt = childImg.rectTransform;
-                float childArea = childRt.rect.width * childRt.rect.height;
-
-                if (childArea >= parentArea * 0.45f && childRt.rect.width >= 120f && childRt.rect.height >= 120f)
-                {
-                    current = childRt;
-                    foundChildCard = true;
-                    break;
-                }
-            }
-        }
-
-        return current;
-    }
-
-    private void EnsureWinPhotoDisplay(RectTransform frameParent)
-    {
-        if (winPhotoRawImage == null || winPhotoContainerRect == null || winPhotoContainerRect.parent != frameParent)
-        {
-            Transform existing = frameParent.Find("WinCapturedPhotoFrame");
-            if (existing != null)
-            {
-                Destroy(existing.gameObject);
-            }
-
-            GameObject frameObj = new GameObject("WinCapturedPhotoFrame", typeof(RectTransform), typeof(Image));
-            frameObj.transform.SetParent(frameParent, false);
-
-            winPhotoContainerRect = frameObj.GetComponent<RectTransform>();
-            winPhotoContainerRect.anchorMin = Vector2.zero;
-            winPhotoContainerRect.anchorMax = Vector2.one;
-            winPhotoContainerRect.offsetMin = new Vector2(photoFramePadding.x, photoFramePadding.y);
-            winPhotoContainerRect.offsetMax = new Vector2(-photoFramePadding.z, -photoFramePadding.w);
-            winPhotoContainerRect.localRotation = Quaternion.identity;
-            winPhotoContainerRect.localScale = Vector3.one;
-
-            Image borderImg = frameObj.GetComponent<Image>();
-            borderImg.color = photoInnerBorderColor;
-            borderImg.raycastTarget = false;
-
-            GameObject photoObj = new GameObject("WinCapturedPhoto", typeof(RectTransform), typeof(RawImage));
-            photoObj.transform.SetParent(frameObj.transform, false);
-
-            RectTransform photoRt = photoObj.GetComponent<RectTransform>();
-            photoRt.anchorMin = Vector2.zero;
-            photoRt.anchorMax = Vector2.one;
-            photoRt.offsetMin = new Vector2(4f, 4f);
-            photoRt.offsetMax = new Vector2(-4f, -4f);
-
-            winPhotoRawImage = photoObj.GetComponent<RawImage>();
-            winPhotoRawImage.raycastTarget = false;
-        }
-
-        int targetSiblingIndex = frameParent.childCount - 1;
-        for (int i = 0; i < frameParent.childCount; i++)
-        {
-            Transform sibling = frameParent.GetChild(i);
-            if (sibling != null && sibling != winPhotoContainerRect && sibling.GetComponent<Button>() != null)
-            {
-                targetSiblingIndex = Mathf.Max(0, i - 1);
-                break;
-            }
-        }
-        winPhotoContainerRect.SetSiblingIndex(targetSiblingIndex);
-    }
-
-    private void ApplyAspectCropUV(RawImage rawImg, Texture tex)
-    {
-        if (rawImg == null || tex == null || tex.height == 0) return;
-
-        Rect rect = rawImg.rectTransform.rect;
-        if (rect.width <= 1f || rect.height <= 1f)
-        {
-            rawImg.uvRect = new Rect(0f, 0f, 1f, 1f);
-            return;
-        }
-
-        float targetAspect = rect.width / rect.height;
-        float texAspect = (float)tex.width / tex.height;
-
-        if (texAspect > targetAspect)
-        {
-            float normalizedWidth = targetAspect / texAspect;
-            float xOffset = (1f - normalizedWidth) * 0.5f;
-            rawImg.uvRect = new Rect(xOffset, 0f, normalizedWidth, 1f);
-        }
-        else
-        {
-            float normalizedHeight = texAspect / targetAspect;
-            float yOffset = (1f - normalizedHeight) * 0.5f;
-            rawImg.uvRect = new Rect(0f, yOffset, 1f, normalizedHeight);
-        }
-    }
-
-    private void HidePowerBarUI()
-    {
-        JolenPowerBarUI powerBar = FindFirstObjectByType<JolenPowerBarUI>(FindObjectsInactive.Exclude);
-        if (powerBar != null)
-        {
-            powerBar.gameObject.SetActive(false);
-        }
-    }
-
     private void ShowWinPanel()
     {
         if (SoundManager.Instance != null) SoundManager.Instance.PlayWinSound();
-        HidePowerBarUI();
         if (jolenInventory != null) jolenInventory.SetUIVisible(false);
         if (JolenWind.Instance != null) JolenWind.Instance.SetUIVisible(false);
         if (JolenGroundFriction.Instance != null) JolenGroundFriction.Instance.SetUIVisible(false);
         if (JolenTutorialManager.Instance != null) JolenTutorialManager.Instance.CloseTutorialPanel();
-        if (JolenEnvironmentIntroManager.Instance != null) JolenEnvironmentIntroManager.Instance.CloseIntroPanel();
+        if (ActiveMechanicsIntro != null) ActiveMechanicsIntro.CloseIntroPanel();
         if (winLevelPanel != null) winLevelPanel.SetActive(true);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
-        SetLevelSelectVisible(false);
-
-        DisplayCapturedPhotoOnWinPanel();
 
         if (powerUpSpawnRoutine != null) StopCoroutine(powerUpSpawnRoutine);
         if (activePowerUpInstance != null) Destroy(activePowerUpInstance);
 
-        int maxLevels = (targetSpawner != null) ? targetSpawner.GetTotalLevelCount() : 6;
+        int maxLevels = GetLastLevelNumber();
         if (currentLevel >= highestUnlockedLevel && currentLevel < maxLevels)
         {
             highestUnlockedLevel = currentLevel + 1;
-            PlayerPrefs.SetInt("HighestUnlockedLevel", highestUnlockedLevel);
-            PlayerPrefs.SetInt("Jolen_HighestUnlockedIndex", highestUnlockedLevel);
-            PlayerPrefs.Save();
+            SaveUnlockProgress();
         }
 
-        UpdateLevelButtonsState();
         if (nextLevelButton != null) nextLevelButton.interactable = (currentLevel < maxLevels);
 
-        JolenLevelData currentData = ResolveLevelDataForSlot(currentLevel);
-        bool isTutorial = IsTutorialSlot(currentLevel, currentData);
+        JolenLevelData currentData = (targetSpawner != null) ? targetSpawner.GetCurrentLevelData(currentLevel) : null;
+        bool isTutorial = IsTutorialLevel(currentData);
 
         if (winTitleText != null)
         {
             if (isTutorial) winTitleText.text = "TUTORIAL CLEARED!";
-            else winTitleText.text = (currentLevel >= maxLevels) ? "CONGRATULATIONS!\nALL LEVELS COMPLETED!" : $"LEVEL {currentLevel - 1} CLEARED!";
+            else winTitleText.text = (currentLevel >= maxLevels) ? "CONGRATULATIONS!\nALL LEVELS COMPLETED!" : $"LEVEL {currentLevel} CLEARED!";
         }
 
         if (roundScoreSummaryText != null) roundScoreSummaryText.text = $"Total Score: {currentScore}";
@@ -1220,34 +720,37 @@ public class JolenGameManager : MonoBehaviour
         Cursor.visible = true;
     }
 
+    public void PlayTutorial() => LoadSelectedLevel(0);
     public void PlayLevel1() => LoadSelectedLevel(1);
     public void PlayLevel2() => LoadSelectedLevel(2);
     public void PlayLevel3() => LoadSelectedLevel(3);
     public void PlayLevel4() => LoadSelectedLevel(4);
     public void PlayLevel5() => LoadSelectedLevel(5);
 
-    private void UpdateLevelButtonsState()
+    private int GetLastLevelNumber()
     {
-        if (levelButtons == null) return;
-        for (int i = 0; i < levelButtons.Length; i++)
-        {
-            if (levelButtons[i] != null)
-            {
-                int levelNum = i + 1;
-                JolenLevelData data = ResolveLevelDataForSlot(levelNum);
-                TextMeshProUGUI btnText = levelButtons[i].GetComponentInChildren<TextMeshProUGUI>();
-                if (btnText != null && data != null) btnText.text = data.levelName;
-                levelButtons[i].interactable = (levelNum <= highestUnlockedLevel);
-            }
-        }
+        return (targetSpawner != null) ? targetSpawner.GetHighestLevelNumber() : 5;
+    }
+
+    private void SaveUnlockProgress()
+    {
+        PlayerPrefs.SetInt("HighestUnlockedLevel", highestUnlockedLevel);
+        PlayerPrefs.SetInt("Jolen_HighestUnlockedIndex", highestUnlockedLevel);
+        PlayerPrefs.Save();
+    }
+
+    [ContextMenu("Reset Level Progress")]
+    public void ResetLevelProgress()
+    {
+        highestUnlockedLevel = startingLevel;
+        PlayerPrefs.SetInt("HighestUnlockedLevel", startingLevel);
+        PlayerPrefs.SetInt("Jolen_HighestUnlockedIndex", startingLevel);
+        PlayerPrefs.Save();
     }
 
     private void UpdateTimerUI()
     {
-        JolenLevelData currentData = ResolveLevelDataForSlot(currentLevel);
-        bool isTutorial = IsTutorialSlot(currentLevel, currentData);
-
-        if (timerText != null && !isTutorial && useTimeLimit)
+        if (timerText != null && currentLevel > 0 && useTimeLimit)
         {
             int seconds = Mathf.CeilToInt(currentCountdownTimer);
             if (seconds <= 5)
@@ -1264,7 +767,7 @@ public class JolenGameManager : MonoBehaviour
     private void UpdateScoreUI()
     {
         if (scoreText != null) scoreText.text = "";
-        JolenLevelData currentData = ResolveLevelDataForSlot(currentLevel);
+        JolenLevelData currentData = (targetSpawner != null) ? targetSpawner.GetCurrentLevelData(currentLevel) : null;
         if (roundText != null) roundText.text = (currentData != null) ? currentData.levelName : $"Level: {currentLevel}";
         if (targetOrderText != null)
         {
