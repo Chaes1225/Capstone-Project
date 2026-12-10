@@ -11,13 +11,13 @@ public class JolenCourtGenerator : MonoBehaviour
     }
 
     [Header("Active Game Mode")]
-    public GameMode gameMode = GameMode.Mode1_BilogTatsing;
+    public GameMode gameMode = GameMode.Mode2_TatlongButas;
 
     [Header("Court Dimensions (Match Your Fenced Area)")]
     public float courtWidth = 12.64f;
     public float courtLength = 9f;
-    [Range(20, 150)] public int segmentsX = 80;
-    [Range(20, 150)] public int segmentsZ = 120;
+    [Range(40, 180)] public int segmentsX = 120;
+    [Range(40, 200)] public int segmentsZ = 160;
 
     [Header("Mode 1: Bilog / Tatsing (Circle Knockout)")]
     public Vector2 bilogCenter = Vector2.zero;
@@ -33,10 +33,15 @@ public class JolenCourtGenerator : MonoBehaviour
     public float hole1Z = -1.6f;
     [Tooltip("Distance between Hole 1 -> Hole 2 -> Hole 3 in meters (1.0m to 2.0m)")]
     [Range(0.8f, 2.5f)] public float holeSpacing = 1.6f;
-    [Tooltip("Shallow, marble-sized hole radius for Tatlong Butas")]
-    public float tatlongHoleRadius = 0.28f;
-    public float tatlongHoleDepth = 0.10f;
+    [Tooltip("Radius of each dug hole in meters")]
+    public float tatlongHoleRadius = 0.30f;
+    [Tooltip("Physical depth of each hole in meters")]
+    [Range(0.05f, 0.50f)] public float tatlongHoleDepth = 0.22f;
+    [Tooltip("Lower values (0.55 - 0.75) create steeper walls and a wider flat bottom")]
+    [Range(0.4f, 1.2f)] public float holeWallSteepness = 0.65f;
+    public float holeRimThickness = 0.045f;
     public bool showHoleTargetRings = true;
+    public bool showHoleDepthShadow = true;
 
     [Header("Start Line & Mano (Pamano) Line")]
     [Tooltip("Z offset from center where players start and shoot")]
@@ -60,8 +65,40 @@ public class JolenCourtGenerator : MonoBehaviour
 
     private readonly List<Renderer> holeRingRenderers = new List<Renderer>();
     private Renderer bilogRingRenderer;
+    private bool isPamanoLineVisible = true;
 
     private void Awake()
+    {
+        RebuildCourtForCurrentMode();
+    }
+
+    public void SetGameMode(GameMode newMode)
+    {
+        gameMode = newMode;
+        RebuildCourtForCurrentMode();
+    }
+
+    public void SetPamanoLineVisible(bool isVisible)
+    {
+        isPamanoLineVisible = isVisible;
+
+        if (pamanoLineTransform != null)
+        {
+            pamanoLineTransform.gameObject.SetActive(isVisible);
+        }
+
+        for (int i = 0; i < transform.childCount; i++)
+        {
+            Transform child = transform.GetChild(i);
+            if (child.name == "PamanoLine")
+            {
+                child.gameObject.SetActive(isVisible);
+            }
+        }
+    }
+
+    [ContextMenu("Rebuild Court Now")]
+    public void RebuildCourtForCurrentMode()
     {
         GenerateCourtMesh();
         CreateCourtLines();
@@ -83,6 +120,16 @@ public class JolenCourtGenerator : MonoBehaviour
     {
         Vector2 localXZ = GetTatlongHoleLocalXZ(holeIndex);
         return transform.TransformPoint(new Vector3(localXZ.x, -tatlongHoleDepth, localXZ.y));
+    }
+
+    private float EvaluateHoleDepthAtDistance(float dist)
+    {
+        if (tatlongHoleRadius <= 0.0001f || dist >= tatlongHoleRadius) return 0f;
+
+        float normalized = Mathf.Clamp01(dist / tatlongHoleRadius);
+        float baseBowl = 0.5f * (1f + Mathf.Cos(Mathf.PI * normalized));
+        float shapedBowl = Mathf.Pow(baseBowl, holeWallSteepness);
+        return -tatlongHoleDepth * shapedBowl;
     }
 
     public void GenerateCourtMesh()
@@ -118,7 +165,7 @@ public class JolenCourtGenerator : MonoBehaviour
                 float posX = Mathf.Lerp(-halfW, halfW, tx);
 
                 float posY = 0f;
-                if (carveHoles && tatlongHoleRadius > 0.0001f)
+                if (carveHoles)
                 {
                     for (int h = 0; h < 3; h++)
                     {
@@ -128,8 +175,7 @@ public class JolenCourtGenerator : MonoBehaviour
 
                         if (dist < tatlongHoleRadius)
                         {
-                            float normalized = dist / tatlongHoleRadius;
-                            float holeY = -tatlongHoleDepth * 0.5f * (1f + Mathf.Cos(Mathf.PI * normalized));
+                            float holeY = EvaluateHoleDepthAtDistance(dist);
                             posY = Mathf.Min(posY, holeY);
                         }
                     }
@@ -175,52 +221,89 @@ public class JolenCourtGenerator : MonoBehaviour
         col.sharedMesh = mesh;
     }
 
-    private void CreateModeVisualMarkers()
+    public void CreateModeVisualMarkers()
     {
-        // Clean up any previous markers
         holeRingRenderers.Clear();
         for (int i = 0; i < 3; i++)
         {
             Transform oldHole = transform.Find($"HoleTargetRing_{i}");
-            if (oldHole != null)
+            while (oldHole != null)
             {
+                oldHole.name += "_Destroyed";
                 if (Application.isPlaying) Destroy(oldHole.gameObject);
                 else DestroyImmediate(oldHole.gameObject);
+                oldHole = transform.Find($"HoleTargetRing_{i}");
+            }
+
+            Transform oldShadow = transform.Find($"HoleDepthShadow_{i}");
+            while (oldShadow != null)
+            {
+                oldShadow.name += "_Destroyed";
+                if (Application.isPlaying) Destroy(oldShadow.gameObject);
+                else DestroyImmediate(oldShadow.gameObject);
+                oldShadow = transform.Find($"HoleDepthShadow_{i}");
             }
         }
 
         Transform oldBilog = transform.Find("BilogCircleBoundary");
-        if (oldBilog != null)
+        while (oldBilog != null)
         {
+            oldBilog.name += "_Destroyed";
             if (Application.isPlaying) Destroy(oldBilog.gameObject);
             else DestroyImmediate(oldBilog.gameObject);
+            oldBilog = transform.Find("BilogCircleBoundary");
         }
 
         if (gameMode == GameMode.Mode1_BilogTatsing)
         {
             CreateBilogCircleBoundary();
         }
-        else if (gameMode == GameMode.Mode2_TatlongButas && showHoleTargetRings)
+        else if (gameMode == GameMode.Mode2_TatlongButas)
         {
             for (int i = 0; i < 3; i++)
             {
                 Vector2 localXZ = GetTatlongHoleLocalXZ(i);
-                GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                ring.name = $"HoleTargetRing_{i}";
-                ring.transform.SetParent(transform, false);
-                ring.transform.localPosition = new Vector3(localXZ.x, 0.003f, localXZ.y);
-                ring.transform.localScale = new Vector3(tatlongHoleRadius * 2.15f, 0.002f, tatlongHoleRadius * 2.15f);
 
-                Collider col = ring.GetComponent<Collider>();
-                if (col != null)
+                // Dark bottom disc inside the pit so depth reads clearly
+                if (showHoleDepthShadow)
                 {
-                    if (Application.isPlaying) Destroy(col);
-                    else DestroyImmediate(col);
+                    GameObject shadowDisc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    shadowDisc.name = $"HoleDepthShadow_{i}";
+                    shadowDisc.transform.SetParent(transform, false);
+                    shadowDisc.transform.localPosition = new Vector3(localXZ.x, -tatlongHoleDepth * 0.92f, localXZ.y);
+                    shadowDisc.transform.localScale = new Vector3(tatlongHoleRadius * 1.25f, 0.002f, tatlongHoleRadius * 1.25f);
+
+                    Collider shadowCol = shadowDisc.GetComponent<Collider>();
+                    if (shadowCol != null)
+                    {
+                        if (Application.isPlaying) Destroy(shadowCol);
+                        else DestroyImmediate(shadowCol);
+                    }
+
+                    Renderer shadowRend = shadowDisc.GetComponent<Renderer>();
+                    shadowRend.material = CreateLineMaterial(new Color(0.10f, 0.08f, 0.04f, 1f));
                 }
 
-                Renderer rend = ring.GetComponent<Renderer>();
-                rend.material = CreateLineMaterial(new Color(0.85f, 0.85f, 0.85f, 0.55f));
-                holeRingRenderers.Add(rend);
+                // Hollow rim ring around the outside edge of the hole (never covers the opening)
+                if (showHoleTargetRings)
+                {
+                    GameObject ringObj = new GameObject($"HoleTargetRing_{i}");
+                    ringObj.transform.SetParent(transform, false);
+                    ringObj.transform.localPosition = new Vector3(localXZ.x, 0.004f, localXZ.y);
+
+                    MeshFilter mf = ringObj.AddComponent<MeshFilter>();
+                    MeshRenderer rend = ringObj.AddComponent<MeshRenderer>();
+                    rend.material = CreateLineMaterial(new Color(0.85f, 0.85f, 0.85f, 0.65f));
+
+                    mf.sharedMesh = CreateHollowRingMesh(
+                        $"HoleRimMesh_{i}",
+                        tatlongHoleRadius,
+                        tatlongHoleRadius + holeRimThickness,
+                        48
+                    );
+
+                    holeRingRenderers.Add(rend);
+                }
             }
         }
     }
@@ -235,9 +318,15 @@ public class JolenCourtGenerator : MonoBehaviour
         bilogRingRenderer = ringObj.AddComponent<MeshRenderer>();
         bilogRingRenderer.material = CreateLineMaterial(bilogRingColor);
 
-        int segments = 72;
         float innerR = Mathf.Max(0.05f, bilogRadius - bilogRingThickness * 0.5f);
         float outerR = bilogRadius + bilogRingThickness * 0.5f;
+        mf.sharedMesh = CreateHollowRingMesh("BilogRingMesh", innerR, outerR, 72);
+    }
+
+    private Mesh CreateHollowRingMesh(string meshName, float innerRadius, float outerRadius, int segments)
+    {
+        float innerR = Mathf.Max(0.02f, innerRadius);
+        float outerR = Mathf.Max(innerR + 0.01f, outerRadius);
 
         Vector3[] verts = new Vector3[(segments + 1) * 2];
         int[] tris = new int[segments * 6];
@@ -266,9 +355,9 @@ public class JolenCourtGenerator : MonoBehaviour
             }
         }
 
-        Mesh ringMesh = new Mesh { name = "BilogRingMesh", vertices = verts, triangles = tris };
+        Mesh ringMesh = new Mesh { name = meshName, vertices = verts, triangles = tris };
         ringMesh.RecalculateNormals();
-        mf.sharedMesh = ringMesh;
+        return ringMesh;
     }
 
     public void SetBilogHighlight(bool kulongAlert)
@@ -290,13 +379,13 @@ public class JolenCourtGenerator : MonoBehaviour
 
             Color c;
             if (isKillerState)
-                c = new Color(1f, 0.2f, 0.2f, 0.65f);
+                c = new Color(1f, 0.2f, 0.2f, 0.75f);
             else if (i == activeHoleIndex)
                 c = new Color(0.15f, 0.95f, 1f, 0.95f);
             else if (i < activeHoleIndex)
-                c = new Color(0.25f, 0.85f, 0.35f, 0.6f);
+                c = new Color(0.25f, 0.85f, 0.35f, 0.65f);
             else
-                c = new Color(0.75f, 0.75f, 0.75f, 0.4f);
+                c = new Color(0.75f, 0.75f, 0.75f, 0.45f);
 
             holeRingRenderers[i].material.color = c;
             if (holeRingRenderers[i].material.HasProperty("_BaseColor"))
@@ -308,15 +397,18 @@ public class JolenCourtGenerator : MonoBehaviour
     {
         startLineTransform = CreateLineStrip("StartLine", startLineZ, startLineColor);
         pamanoLineTransform = CreateLineStrip("PamanoLine", pamanoLineZ, pamanoLineColor);
+        SetPamanoLineVisible(isPamanoLineVisible);
     }
 
     private Transform CreateLineStrip(string lineName, float localZ, Color chosenColor)
     {
         Transform existing = transform.Find(lineName);
-        if (existing != null)
+        while (existing != null)
         {
+            existing.name = lineName + "_Destroyed";
             if (Application.isPlaying) Destroy(existing.gameObject);
             else DestroyImmediate(existing.gameObject);
+            existing = transform.Find(lineName);
         }
 
         GameObject lineObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -387,13 +479,11 @@ public class JolenCourtGenerator : MonoBehaviour
         float halfW = courtWidth * 0.5f;
         float halfL = courtLength * 0.5f;
 
-        // 1. Court Outer Boundary (Green)
         Gizmos.color = new Color(0.2f, 0.95f, 0.35f, 0.95f);
         Gizmos.DrawWireCube(Vector3.zero, new Vector3(courtWidth, 0.02f, courtLength));
 
         if (gameMode == GameMode.Mode1_BilogTatsing)
         {
-            // Draw Bilog Circle Knockout boundary
             bool isInsideCourt = (Mathf.Abs(bilogCenter.x) + bilogRadius <= halfW) &&
                                  (Mathf.Abs(bilogCenter.y) + bilogRadius <= halfL);
             Gizmos.color = isInsideCourt ? bilogRingColor : Color.red;
@@ -401,7 +491,6 @@ public class JolenCourtGenerator : MonoBehaviour
         }
         else
         {
-            // Draw Tatlong Butas 3-Hole sequence
             Color[] holeColors = { Color.cyan, new Color(0.3f, 0.95f, 0.5f), new Color(1f, 0.45f, 0.85f) };
 
             for (int h = 0; h < 3; h++)
@@ -415,7 +504,7 @@ public class JolenCourtGenerator : MonoBehaviour
                 DrawCircleXZ(holeCenter, tatlongHoleRadius, 36);
 
                 Gizmos.color = isInsideCourt ? new Color(1f, 0.55f, 0.1f, 0.95f) : Color.red;
-                DrawHoleBowlProfile(holeCenter, tatlongHoleRadius, tatlongHoleDepth, 28);
+                DrawHoleBowlProfile(holeCenter, tatlongHoleRadius, 32);
 
                 if (h > 0)
                 {
@@ -426,9 +515,11 @@ public class JolenCourtGenerator : MonoBehaviour
             }
         }
 
-        // Start Line & Mano/Pamano Line
         DrawLineGizmo(startLineZ, halfL, startLineColor);
-        DrawLineGizmo(pamanoLineZ, halfL, pamanoLineColor);
+        if (!Application.isPlaying || isPamanoLineVisible)
+        {
+            DrawLineGizmo(pamanoLineZ, halfL, pamanoLineColor);
+        }
 
         Gizmos.matrix = prevMatrix;
     }
@@ -459,7 +550,7 @@ public class JolenCourtGenerator : MonoBehaviour
         }
     }
 
-    private void DrawHoleBowlProfile(Vector3 center, float radius, float depth, int segments)
+    private void DrawHoleBowlProfile(Vector3 center, float radius, int segments)
     {
         Vector3 prevX = center + new Vector3(-radius, 0f, 0f);
         Vector3 prevZ = center + new Vector3(0f, 0f, -radius);
@@ -468,8 +559,7 @@ public class JolenCourtGenerator : MonoBehaviour
         {
             float t = Mathf.Lerp(-1f, 1f, (float)i / segments);
             float dist = Mathf.Abs(t) * radius;
-            float normalized = dist / radius;
-            float y = -depth * 0.5f * (1f + Mathf.Cos(Mathf.PI * normalized));
+            float y = EvaluateHoleDepthAtDistance(dist);
 
             Vector3 nextX = center + new Vector3(t * radius, y, 0f);
             Vector3 nextZ = center + new Vector3(0f, y, t * radius);

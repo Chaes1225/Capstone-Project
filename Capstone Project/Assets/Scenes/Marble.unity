@@ -22255,25 +22255,28 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   gameMode: 1
-  courtWidth: 4.82
-  courtLength: 9
+  courtWidth: 14.47
+  courtLength: 9.76
   segmentsX: 81
   segmentsZ: 120
-  bilogCenter: {x: 0, y: 0}
-  bilogRadius: 1.15
-  bilogRingThickness: 0.055
-  bilogRingColor: {r: 1, g: 0.95, b: 0.85, a: 0.95}
+  bilogCenter: {x: 0, y: 1.24}
+  bilogRadius: 0.33
+  bilogRingThickness: 1.07
+  bilogRingColor: {r: 1, g: 0.09920788, b: 0, a: 0.95}
   tatlongLineX: 0
-  hole1Z: -0.23
-  holeSpacing: 1.941
+  hole1Z: 0.68
+  holeSpacing: 1.925
   tatlongHoleRadius: 0.28
-  tatlongHoleDepth: 0.1
+  tatlongHoleDepth: 0.5
+  holeWallSteepness: 0.541
+  holeRimThickness: 0.045
   showHoleTargetRings: 1
+  showHoleDepthShadow: 1
   startLineZ: -4.02
   startLineColor: {r: 0.25, g: 0.65, b: 1, a: 1}
   pamanoLineZ: 0.01
   pamanoLineColor: {r: 1, g: 0.9, b: 0.15, a: 1}
-  lineWidth: 3.05
+  lineWidth: 2.28
   lineThickness: -0.11
   customLineMaterial: {fileID: 0}
   showGizmos: 1
@@ -22361,7 +22364,7 @@ Transform:
   m_GameObject: {fileID: 161354287}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -48.8, y: -0.405, z: -67.72}
+  m_LocalPosition: {x: -48.8, y: 0, z: -69.38}
   m_LocalScale: {x: 5.3009796, y: 4.212304, z: 5.681179}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -89956,6 +89959,93 @@ MonoBehaviour:
   court: {fileID: 161354288}
   jolenPrefab: {fileID: 5350966920501171410}
   mainCamera: {fileID: 1214141382}
+  showModePanelOnStart: 1
+  panelWidthRatio: 0.95
+  panelHeightRatio: 0.94
+  minPanelWidth: 1016
+  maxPanelWidth: 1206
+  minPanelHeight: 622.7
+  maxPanelHeight: 822.3
+  outerFrameMarginX: 78.3
+  outerFrameMarginTop: 81.2
+  outerFrameMarginBottom: 108.7
+  hudFont: {fileID: 12800000, guid: 268bab2abcf70314c97fd6132cdf159a, type: 3}
+  hudBannerBackground: {fileID: 2800000, guid: db169495b8cd7af48abb5b774d1c2f50, type: 3}
+  hudStandingsBackground: {fileID: 2800000, guid: db169495b8cd7af48abb5b774d1c2f50, type: 3}
+  hudForceBarBackground: {fileID: 2800000, guid: db169495b8cd7af48abb5b774d1c2f50, type: 3}
+  hudHintBackground: {fileID: 2800000, guid: e3cf40e2a7107d14284ebf3100110564, type: 3}
+  hudBackgroundBorder: 12
+  hudAutoShrinkText: 1
+  hudEditKey: 283
+  hudLoadSavedLayout: 1
+  hudBanner:
+    anchor: 1
+    offset: {x: 0, y: 20}
+    size: {x: 0, y: 42}
+    fontSize: 16
+  hudStandings:
+    anchor: 2
+    offset: {x: 20, y: 72}
+    size: {x: 300, y: 0}
+    fontSize: 14
+  hudForceBar:
+    anchor: 0
+    offset: {x: 20, y: 72}
+    size: {x: 290, y: 26}
+    fontSize: 14
+  hudHint:
+    anchor: 0
+    offset: {x: 20, y: 124}
+    size: {x: 595, y: 26}
+    fontSize: 13
+  hudButtons:
+    anchor: 0
+    offset: {x: 20, y: 156}
+    size: {x: 140, y: 34}
+    fontSize: 14
+  manoBannerFormat: Hold SPACE (charges force) or Drag Mouse to Toss
+  tatlongBannerFormat: TATLONG BUTAS - {player} [{goal}] | Hold SPACE or Drag Mouse
+    to Pitik{hint}
+  bilogBannerFormat: 'BILOG / TATSING ({shot}) - {player} [Captured: {captured}]
+    | Remaining: {remaining}{hint}'
+  standingsTitleText: TATLONG BUTAS STANDINGS
+  standingsRowFormat: '{marker}{player}: Target: Hole {hole} | Taya: {taya}'
+  standingsKillerFormat: '{marker}{player}: KILLER | Taya: {taya}'
+  standingsWaitingFormat: '{marker}{player}: Waiting for turn...'
+  standingsEliminatedFormat: '{marker}{player}: ELIMINATED'
+  forceLabelFormat: 'FORCE: {percent}% ({value})'
+  aimingLabelFormat: 'AIMING: {percent}% ({value})'
+  hintTossFormat: "Hold SPACE (Charges Force) or Drag Mouse | Angle: {angle}\xB0
+    (W/S) | Right-Click: Cancel"
+  hintFlickText: 'Hold SPACE (Charges Force) or Drag Mouse | Force: Q/E or Scroll
+    | Right-Click: Cancel'
+  changeModeButtonText: Change Mode
+  switchToFlickButtonText: Switch to Pitik Flick (T)
+  switchToTossButtonText: Switch to Tudla Throw (T)
+  changeTargetButtonText: Change Target (TAB)
+  hudTextColor: {r: 1, g: 1, b: 1, a: 1}
+  hudTextShadow: 1
+  titleFont: {fileID: 12800000, guid: 268bab2abcf70314c97fd6132cdf159a, type: 3}
+  bodyFont: {fileID: 12800000, guid: 268bab2abcf70314c97fd6132cdf159a, type: 3}
+  mainTitleFontSize: 44
+  cardTitleFontSize: 32
+  subtitleFontSize: 26
+  bodyFontSize: 24
+  buttonFontSize: 27
+  panelInkColor: {r: 0.15, g: 0.1, b: 0.07, a: 1}
+  subtitleInkColor: {r: 0.36, g: 0.23, b: 0.14, a: 1}
+  buttonTextColor: {r: 1, g: 1, b: 1, a: 1}
+  drawButtonTextShadow: 1
+  panelBackgroundImage: {fileID: 2800000, guid: db169495b8cd7af48abb5b774d1c2f50, type: 3}
+  modeCardBackgroundImage: {fileID: 2800000, guid: b28e0a5db7176de45be147fa57fec721, type: 3}
+  mode1ButtonImage: {fileID: 2800000, guid: 7e9b9bede30e830498b17d64bf9fafca, type: 3}
+  mode1ButtonHoverImage: {fileID: 2800000, guid: fe341067876202c4392da0c082678e02, type: 3}
+  mode2ButtonImage: {fileID: 2800000, guid: 5ebc83dd2315a0444b92e6717f4b2a5a, type: 3}
+  mode2ButtonHoverImage: {fileID: 2800000, guid: 7b1304b87f2d95d4f9dc9743a644af8a, type: 3}
+  setupButtonImage: {fileID: 2800000, guid: 5c569993551050f48a9fd07535c99d46, type: 3}
+  setupButtonSelectedImage: {fileID: 2800000, guid: 5c569993551050f48a9fd07535c99d46, type: 3}
+  buttonHoverScalePixels: 9.14
+  buttonHoverTint: {r: 1.14, g: 1.14, b: 1.14, a: 1}
   playerCount: 2
   pamatoScaleMultiplier: 1.18
   tayaStakePerPlayer: 3
@@ -89968,20 +90058,33 @@ MonoBehaviour:
   strictKulongPenalty: 1
   alwaysShootFromStartLineInBilog: 0
   allowTudlaThrowInBilog: 1
-  returnToHole1Variant: 0
+  winOnSequenceComplete: 1
+  hitSendsVictimToStartLine: 1
+  hitGrantsBonusTurn: 1
+  hitSkipsNextHole: 1
+  showTargetHoleHighlight: 1
+  holeHighlightRingWidth: 0.1
+  hitVictimLosesProgress: 0
+  manoTargetsHole1InTatlong: 1
+  allowFirstHoleTossAndYellowLine: 1
+  manoSinkInHole1WinsInstantly: 1
+  allowChoiceAfterHole1: 1
+  holeCaptureTolerance: 1
   showAimPreviewBeforeSpace: 1
   enableMousePullSlingshot: 1
   maxMouseDragPixels: 220
   mouseSlingshotYawRange: 55
   invertSlingshotHorizontal: 1
   showSlingshotPullLine: 1
+  chargePowerWhileHoldingSpace: 1
+  spaceChargeSpeed: 0.85
   aimTurnSpeed: 75
   angleAdjustSpeed: 40
   manualForceAdjustSpeed: 0.65
   scrollWheelSensitivity: 0.08
   fineAimMultiplier: 0.35
-  pamanoMinSpeed: 3.2
-  pamanoMaxSpeed: 9.5
+  pamanoMinSpeed: 6.85
+  pamanoMaxSpeed: 16.39
   defaultThrowAngle: 32
   minThrowAngle: 10
   maxThrowAngle: 65
@@ -188355,7 +188458,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1467752623
 Transform:
   m_ObjectHideFlags: 0
@@ -272983,7 +273086,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2112076894
 Transform:
   m_ObjectHideFlags: 0
@@ -276423,6 +276526,10 @@ PrefabInstance:
     - target: {fileID: 414855277412467707, guid: 589bb6222ee0e6c4d87757a190a85188, type: 3}
       propertyPath: m_Name
       value: JolenNew
+      objectReference: {fileID: 0}
+    - target: {fileID: 414855277412467707, guid: 589bb6222ee0e6c4d87757a190a85188, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1658745814592630686, guid: 589bb6222ee0e6c4d87757a190a85188, type: 3}
       propertyPath: m_LocalPosition.x
