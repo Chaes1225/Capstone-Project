@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ammoName: Data_MedRock
   ammoPrefab: {fileID: 1256011854675933744, guid: 838c8b6efc188714f85eacbd106dc3ae, type: 3}
-  mass: 1.8
+  mass: 0.05
   Icon: {fileID: 21300000, guid: 03d1313b848c57d4c9445df26da1403e, type: 3}

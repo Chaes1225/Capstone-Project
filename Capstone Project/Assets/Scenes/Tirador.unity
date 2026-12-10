@@ -1754,6 +1754,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4ba6a513ae609f04cbe0422ee16d61a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  autoMeterScale: 0
+  playerRealHeightMeters: 1.6
+  manualMetersPerUnit: 0.5
+  currentMetersPerUnit: 1
   mainCamera: {fileID: 963194227}
   playerObject: {fileID: 525750980}
   levels:
@@ -379136,8 +379140,8 @@ MonoBehaviour:
   minForce: 10
   maxForce: 40
   chargeSpeed: 1
-  maxPullEnergy: 400
-  loftSpeed: 6
+  maxPullEnergy: 10
+  loftSpeed: 0.06
   showTargetGoal: 1
   goalAimRadius: 0.8
   goalAimDistance: 60
@@ -392036,7 +392040,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 0}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -443922,7 +443926,7 @@ MonoBehaviour:
   gustDuration: 2.5
   gustMultiplier: 1.8
   massAffectsWind: 1
-  referenceMass: 2
+  referenceMass: 0.04
   gustsFromZone: 2
   changeDirection: 1
   directionShiftFromZone: 3
@@ -566705,7 +566709,7 @@ MonoBehaviour:
   gustDuration: 2.5
   gustMultiplier: 2
   massAffectsWind: 1
-  referenceMass: 2
+  referenceMass: 0.04
   gustsFromZone: 1
   changeDirection: 1
   directionShiftFromZone: 1
@@ -858966,6 +858970,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f44c6fdb4bdfeee419ee614e0240ffeb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  showExplainCards: 0
+  askPredictQuestions: 0
   promptDelaySeconds: 6
   explainAutoCloseSeconds: 0
   reportDelaySeconds: 1.6
@@ -869410,7 +869416,10 @@ MonoBehaviour:
   unselectedTint: {r: 0.62, g: 0.62, b: 0.62, a: 1}
   showWeightLabels: 1
   weightFontSize: 18
-  weightFont: {fileID: 0}
+  weightFont: {fileID: 11400000, guid: 8a89fa14b10d46a99122fd4f73fca9a2, type: 2}
+  weightTextColor: {r: 1, g: 1, b: 1, a: 1}
+  weightEdgeWidth: 0
+  weightBold: 1
   showEnergyPanel: 1
   energyPanelPosition: {x: 330, y: 62}
   panelSize: {x: 400, y: 150}
@@ -1219345,7 +1219354,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9065714627100101920, guid: b71534d65e225ee4bb85d1f375628684, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

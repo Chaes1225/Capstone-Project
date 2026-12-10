@@ -35,10 +35,10 @@ public class PlayerShoot : MonoBehaviour
 
     [Header("Physics Model (energy)")]
     [Tooltip("Energy stored in the sling at a FULL pull, in joules. The stored energy follows E = 1/2 k x^2, so a pull of half the distance stores a quarter of the energy. Raise it for faster rocks, lower it for slower ones.")]
-    [SerializeField] private float maxPullEnergy = 400f;
+    [SerializeField] private float maxPullEnergy = 8f;
     [Tooltip("The small upward push that lifts every shot (it is your old Upward Arc, kept at the same value). A heavy rock gets less lift than a light one, exactly like before. Lower = flatter and shorter shots.")]
     [FormerlySerializedAs("upwardArc")]
-    [SerializeField] private float loftSpeed = 2f;
+    [SerializeField] private float loftSpeed = 0.05f;
 
     [Header("Energy Goal (armored targets)")]
     [Tooltip("While you pull, the energy panel shows a marker for the energy the armored target you are aiming at needs.")]
@@ -622,14 +622,14 @@ public class PlayerShoot : MonoBehaviour
     /// <summary>Launch speed (m/s) a rock of this mass gets from this pull.</summary>
     public float LaunchSpeedFor(float pull, float mass)
     {
-        return Mathf.Sqrt(2f * EnergyForPull(pull) / Mathf.Max(0.01f, mass));
+        return Mathf.Sqrt(2f * EnergyForPull(pull) / Mathf.Max(0.001f, mass));
     }
 
     /// <summary>Launch speed (m/s) of a rock of this mass at a pull given as a percent of the full pull (0 to 100). For the wind HUD.</summary>
     public float LaunchSpeedAtPullPercent(float percent, float mass)
     {
         float x = Mathf.Clamp01(percent / 100f);
-        return Mathf.Sqrt(2f * maxPullEnergy * x * x / Mathf.Max(0.01f, mass));
+        return Mathf.Sqrt(2f * maxPullEnergy * x * x / Mathf.Max(0.001f, mass));
     }
 
     /// <summary>Energy stored right now while pulling (0 when not pulling). For the energy HUD.</summary>
@@ -641,7 +641,7 @@ public class PlayerShoot : MonoBehaviour
     /// <summary>The starting velocity of a rock: forward at the energy speed, plus the small upward push (push / mass, as in the old shot).</summary>
     private Vector3 LaunchVelocity(Vector3 forward, Vector3 up, float pull, float mass)
     {
-        return (forward * LaunchSpeedFor(pull, mass)) + (up * (loftSpeed / Mathf.Max(0.01f, mass)));
+        return (forward * LaunchSpeedFor(pull, mass)) + (up * (loftSpeed / Mathf.Max(0.001f, mass)));
     }
 
     private void DrawTrajectory(float forceToApply)

@@ -41,7 +41,7 @@ public class RockItem : MonoBehaviour
 
     private void RefreshText()
     {
-        if (weightText != null) weightText.text = Weight.ToString("F1") + " kg";
+        if (weightText != null) weightText.text = PhysicsText.Mass(Weight);
     }
 
     public void ShowWeight()

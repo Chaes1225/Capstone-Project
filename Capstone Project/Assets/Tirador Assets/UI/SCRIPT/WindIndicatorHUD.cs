@@ -277,10 +277,15 @@ public class WindIndicatorHUD : MonoBehaviour
         float t = driftDistance / Mathf.Max(1f, speed);
         float drift = 0.5f * accel * side * t * t;
 
-        string line3 = mass.ToString("0.#") + " kg rock: pushed " + accel.ToString("0.0") + " m/s\u00B2";
-        string line4 = Mathf.Abs(drift) < 0.05f
-            ? "No drift at " + driftDistance.ToString("0") + " m"
-            : "Drifts " + Mathf.Abs(drift).ToString("0.0") + " m " + (drift > 0f ? "RIGHT" : "LEFT") + " at " + driftDistance.ToString("0") + " m";
+        // Show real meters (the physics itself keeps using game units)
+        float mpu = GameManagerTirador.Instance != null ? GameManagerTirador.Instance.MetersPerUnit : 1f;
+        float shownDrift = drift * mpu;
+        float shownDistance = driftDistance * mpu;
+
+        string line3 = PhysicsText.Mass(mass) + " rock: pushed " + accel.ToString("0.0") + " m/s\u00B2";
+        string line4 = Mathf.Abs(shownDrift) < 0.05f
+            ? "No drift at " + shownDistance.ToString("0") + " m"
+            : "Drifts " + Mathf.Abs(shownDrift).ToString("0.0") + " m " + (shownDrift > 0f ? "RIGHT" : "LEFT") + " at " + shownDistance.ToString("0") + " m";
         return "\n" + line3 + "\n" + line4;
     }
 

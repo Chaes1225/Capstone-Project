@@ -78,14 +78,14 @@ Material:
     - _DstBlend: 0
     - _EnableExternalAlpha: 0
     - _FlutterAmount: 0.04
-    - _FlutterSpeed: 3
+    - _FlutterSpeed: 1
     - _FlutterStrength: 0.001
     - _GlossMapScale: 1
     - _Glossiness: 0.5
     - _GlossyReflections: 1
     - _GustScale: 0.08
-    - _GustSpeed: 2
-    - _GustStrength: 1
+    - _GustSpeed: 1
+    - _GustStrength: 0.48
     - _LeanPerWind: 0.03
     - _MaskBottom: 0
     - _MaskPower: 1.5

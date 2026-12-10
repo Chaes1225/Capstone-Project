@@ -20,7 +20,7 @@ public class WindZoneTirador : MonoBehaviour
     [Tooltip("ON: the wind is a FORCE, so a light rock speeds up sideways more than a heavy one (a = F / m). OFF: every rock gets the same push, whatever its mass.")]
     [SerializeField] private bool massAffectsWind = true;
     [Tooltip("The rock mass (kg) that gets exactly 'Wind Strength' as its sideways push. Lighter rocks get more, heavier rocks get less.")]
-    [SerializeField] private float referenceMass = 2f;
+    [SerializeField] private float referenceMass = 0.04f;
 
     [Header("Changing Wind (optional)")]
     [Tooltip("Gusts only start from this zone number of the level (1 = from the start, 2 = from the second zone). Levels without zones always have gusts.")]
@@ -127,7 +127,7 @@ public class WindZoneTirador : MonoBehaviour
     /// <summary>Sideways acceleration (m/s^2) the current wind gives a rock of this mass: a = F / m.</summary>
     public float AccelerationFor(float mass)
     {
-        float factor = massAffectsWind ? referenceMass / Mathf.Max(0.05f, mass) : 1f;
+        float factor = massAffectsWind ? referenceMass / Mathf.Max(0.001f, mass) : 1f;
         return CurrentStrength * factor;
     }
 
@@ -383,7 +383,7 @@ public class WindZoneTirador : MonoBehaviour
         float currentForce = (isGusting ? (windStrength * gustMultiplier) : windStrength) * ramp;
 
         // F = ma: the wind is a force, so the push (acceleration) is smaller for a heavier rock
-        float massFactor = massAffectsWind ? referenceMass / Mathf.Max(0.05f, rb.mass) : 1f;
+        float massFactor = massAffectsWind ? referenceMass / Mathf.Max(0.001f, rb.mass) : 1f;
         rb.AddForce(WindDirectionNormalized * (currentForce * massFactor), ForceMode.Acceleration);
     }
 

@@ -89,7 +89,7 @@ public class MissionRangeHUD : MonoBehaviour
     {
         if (messageLabel == null) return;
 
-        string meters = distance.ToString("0") + " m";
+        string meters = distance.ToString("0.0") + " m";
         string needed = minimumMeters.ToString("0") + " m";
 
         if (farEnough)
@@ -198,7 +198,7 @@ public class MissionRangeHUD : MonoBehaviour
         }
 
         bool farEnough = nearest >= minimumDistance;
-        distanceLabel.text = "Target: " + nearest.ToString("0") + " m   " + (farEnough ? "OK" : "TOO CLOSE");
+        distanceLabel.text = "Target: " + nearest.ToString("0.0") + " m   " + (farEnough ? "OK" : "TOO CLOSE");
         distanceLabel.color = farEnough ? goodColor : badColor;
     }
 

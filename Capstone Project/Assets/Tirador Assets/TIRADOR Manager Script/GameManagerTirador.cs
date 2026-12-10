@@ -129,6 +129,17 @@ public class GameManagerTirador : MonoBehaviour
 {
     public static GameManagerTirador Instance { get; private set; }
 
+    [Header("Real-World Distance Scale")]
+    [Tooltip("ON: the game measures the player model and uses its real height to turn game units into real meters. Every distance in the game (HUD, signs, messages, wind) then uses real meters.")]
+    [SerializeField] private bool autoMeterScale = true;
+    [Tooltip("How tall the player character really is, in meters (a Grade 9 student is about 1.6).")]
+    [SerializeField] private float playerRealHeightMeters = 1.6f;
+    [Tooltip("Used when Auto Meter Scale is OFF. Real meters in ONE game unit (1 = Unity units are already meters).")]
+    [SerializeField] private float manualMetersPerUnit = 1f;
+    [Tooltip("Read-only: the scale being used right now (real meters per game unit).")]
+    [SerializeField] private float currentMetersPerUnit = 1f;
+    private bool scaleMeasured;
+
     [Header("Core Entity References")]
     [SerializeField] private Camera mainCamera;
     [SerializeField] private GameObject playerObject;
@@ -453,13 +464,70 @@ public class GameManagerTirador : MonoBehaviour
     /// <summary>Distance between two points, measured the way the current level's mission measures it.</summary>
     public float MeasureDistance(Vector3 from, Vector3 to)
     {
+        // Always measured from where the player STANDS (the feet), not from the sling or hand,
+        // so the number does not jump when the arm moves or the player aims.
+        Transform stand = GetStandingTransform();
+        if (stand != null) from = stand.position;
+
         if (levels != null && currentLevelIndex >= 0 && currentLevelIndex < levels.Length
             && levels[currentLevelIndex].rangeIgnoreHeight)
         {
             from.y = 0f;
             to.y = 0f;
         }
-        return Vector3.Distance(from, to);
+        return Vector3.Distance(from, to) * MetersPerUnit;
+    }
+
+    private Transform standingRef;
+
+    // The object that really walks around (the one with the movement script), not just the reference stored for spawning
+    private Transform GetStandingTransform()
+    {
+        if (standingRef != null && standingRef.gameObject.activeInHierarchy) return standingRef;
+
+        PlayerMovement mv = FindObjectOfType<PlayerMovement>();
+        if (mv != null && mv.gameObject.activeInHierarchy) { standingRef = mv.transform; return standingRef; }
+
+        PlayerShoot ps = FindObjectOfType<PlayerShoot>();
+        if (ps != null && ps.gameObject.activeInHierarchy) { standingRef = ps.transform; return standingRef; }
+
+        if (playerObject != null && playerObject.activeInHierarchy) { standingRef = playerObject.transform; return standingRef; }
+        return null;
+    }
+
+    /// <summary>Real meters in one game unit. Every distance shown to the player goes through this.</summary>
+    public float MetersPerUnit
+    {
+        get
+        {
+            if (!autoMeterScale) return Mathf.Max(0.01f, manualMetersPerUnit);
+            if (!scaleMeasured) MeasurePlayerScale();
+            return currentMetersPerUnit;
+        }
+    }
+
+    /// <summary>Converts a length in game units to real meters.</summary>
+    public float ToMeters(float gameUnits) { return gameUnits * MetersPerUnit; }
+
+    private void MeasurePlayerScale()
+    {
+        if (playerObject == null) return;
+
+        // Height of the player model standing upright: the tallest renderer bounds on the player
+        Renderer[] rs = playerObject.GetComponentsInChildren<Renderer>(true);
+        bool any = false;
+        Bounds b = new Bounds(playerObject.transform.position, Vector3.zero);
+        for (int i = 0; i < rs.Length; i++)
+        {
+            if (rs[i] is ParticleSystemRenderer || rs[i] is TrailRenderer || rs[i] is LineRenderer) continue;
+            if (!any) { b = rs[i].bounds; any = true; }
+            else b.Encapsulate(rs[i].bounds);
+        }
+
+        if (!any || b.size.y < 0.1f) return;   // try again later
+
+        currentMetersPerUnit = Mathf.Clamp(playerRealHeightMeters / b.size.y, 0.05f, 5f);
+        scaleMeasured = true;
     }
 
     /// <summary>

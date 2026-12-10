@@ -102,7 +102,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   useEnergy: 1
-  requiredEnergy: 324
+  requiredEnergy: 6.5
   minimumBulletMass: 2
   showRequirementLabel: 1
   labelHeightAboveTarget: 0.6
@@ -110,6 +110,7 @@ MonoBehaviour:
   labelScale: 1
   labelGrowsWithDistance: 1
   labelMaxDistanceScale: 2
+  labelPrefix: 'Needs '
   labelColor: {r: 1, g: 0.92, b: 0.6, a: 1}
   tintTarget: 1
   armorTint: {r: 0.55, g: 0.62, b: 0.75, a: 1}
@@ -147,7 +148,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9065714627100101920}
   serializedVersion: 4
-  m_Mass: 1
+  m_Mass: 2
   m_Drag: 0
   m_AngularDrag: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -178,7 +179,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a8ea259bc8f4ec84187e4354fe1ea85f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  explosionParticlePrefab: {fileID: 5880797563127281583, guid: 265d3a5ba69981a4698ceabcedf368b0, type: 3}
+  explosionParticlePrefab: {fileID: 1226031520979461127, guid: 9c692d73cd82e0d409bec909e987a5b8, type: 3}
   centerOnTarget: 1
   scaleToTarget: 1
   prefabSizeAtScaleOne: 2

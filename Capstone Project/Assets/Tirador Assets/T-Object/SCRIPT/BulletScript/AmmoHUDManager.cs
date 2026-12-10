@@ -38,6 +38,12 @@ public class AmmoHUDManager : MonoBehaviour
     [SerializeField] private float weightFontSize = 18f;
     [Tooltip("Optional. Assign the same font your other HUD text uses.")]
     [SerializeField] private TMP_FontAsset weightFont;
+    [Tooltip("Color of the weight number on each rock icon. Dark brown, because the ammo panel is cream. Use white only if your panel is dark.")]
+    [SerializeField] private Color weightTextColor = new Color(0.22f, 0.12f, 0.05f, 1f);
+    [Tooltip("Thickness of a dark edge around the weight number (0 = none). The Chalk font is thin, so a thick edge eats the letters.")]
+    [SerializeField, Range(0f, 0.4f)] private float weightEdgeWidth = 0f;
+    [Tooltip("Bold makes the Chalk font messy at small sizes. Leave it off.")]
+    [SerializeField] private bool weightBold = false;
 
     [Header("Energy Panel (teaching)")]
     [Tooltip("Shows STORED ENERGY while you pull and MOTION ENERGY after you shoot, so the player sees energy change form.")]
@@ -199,13 +205,13 @@ public class AmmoHUDManager : MonoBehaviour
         goalEnergy = goal;
         pullLocked = locked;
         pulling = true;
-        energyMax = Mathf.Max(0.01f, maxEnergy);
+        energyMax = Mathf.Max(0.001f, maxEnergy);
         storedTarget = energy;
         motionTarget = 0f;
         motionShown = 0f;
         energyGroup.alpha = 1f;
         panelShown = true;
-        infoLabel.text = "Rock " + mass.ToString("0.0") + " kg    Speed " + speed.ToString("0.0") + " m/s";
+        infoLabel.text = "Rock " + PhysicsText.Mass(mass) + "    Speed " + speed.ToString("0.0") + " m/s";
     }
 
     /// <summary>Called when the rock is released: the stored energy turns into motion energy.</summary>
@@ -218,7 +224,7 @@ public class AmmoHUDManager : MonoBehaviour
         pulling = false;
         pullLocked = false;
         goalEnergy = 0f;
-        energyMax = Mathf.Max(0.01f, maxEnergy);
+        energyMax = Mathf.Max(0.001f, maxEnergy);
         storedShown = energy;      // start from what was stored...
         storedTarget = 0f;         // ...and drain it
         motionShown = 0f;
@@ -226,7 +232,7 @@ public class AmmoHUDManager : MonoBehaviour
         showUntil = Time.unscaledTime + motionEnergyHoldSeconds;
         energyGroup.alpha = 1f;
         panelShown = true;
-        infoLabel.text = "Rock " + mass.ToString("0.0") + " kg    Speed " + speed.ToString("0.0") + " m/s";
+        infoLabel.text = "Rock " + PhysicsText.Mass(mass) + "    Speed " + speed.ToString("0.0") + " m/s";
     }
 
     /// <summary>Hides the panel right away (shot cancelled, level ended, paused...).</summary>
@@ -282,10 +288,10 @@ public class AmmoHUDManager : MonoBehaviour
             }
         }
         if (hasGoal)
-            storedLabel.text = (pullLocked ? "LOCKED PULL " : "YOUR PULL ") + Mathf.RoundToInt(storedShown) + " J   /   NEEDS " + Mathf.RoundToInt(goalEnergy) + " J" + (storedShown >= goalEnergy ? "  OK!" : "");
+            storedLabel.text = (pullLocked ? "LOCKED PULL " : "YOUR PULL ") + PhysicsText.Energy(storedShown) + "   /   NEEDS " + PhysicsText.Energy(goalEnergy) + (storedShown >= goalEnergy ? "  OK!" : "");
         else
-            storedLabel.text = (pullLocked ? "PULL LOCKED   " : "STORED ENERGY   ") + Mathf.RoundToInt(storedShown) + " J";
-        motionLabel.text = "MOTION ENERGY   " + Mathf.RoundToInt(motionShown) + " J";
+            storedLabel.text = (pullLocked ? "PULL LOCKED   " : "STORED ENERGY   ") + PhysicsText.Energy(storedShown);
+        motionLabel.text = "MOTION ENERGY   " + PhysicsText.Energy(motionShown);
 
         if (!pulling)
         {
@@ -359,7 +365,7 @@ public class AmmoHUDManager : MonoBehaviour
 
         sl.text = "STORED ENERGY   0 J";
         ml.text = "MOTION ENERGY   0 J";
-        il.text = "Rock 1.0 kg    Speed 0.0 m/s";
+        il.text = "Rock 30 g    Speed 0.0 m/s";
 
         // The goal marker: a thin line across the stored battery at the energy the aimed target needs
         GameObject markerGO = new GameObject("GoalMarker", typeof(RectTransform));
@@ -716,27 +722,24 @@ public class AmmoHUDManager : MonoBehaviour
 
     private void CreateWeightLabel(Transform iconTransform, float mass)
     {
-        GameObject labelGO = new GameObject("WeightLabel", typeof(RectTransform));
-        labelGO.transform.SetParent(iconTransform, false);
+        // Built the same way as the energy panel's text (that one shows the Chalk font correctly),
+        // so the weight number uses the same working font and material.
+        TextMeshProUGUI label = CreateEnergyText("WeightLabel", iconTransform);
 
-        RectTransform rect = labelGO.GetComponent<RectTransform>();
+        RectTransform rect = label.rectTransform;
         rect.anchorMin = new Vector2(0f, 0f);
         rect.anchorMax = new Vector2(1f, 0f);
         rect.pivot = new Vector2(0.5f, 0f);
         rect.sizeDelta = new Vector2(0f, weightFontSize + 8f);
         rect.anchoredPosition = new Vector2(0f, 2f);
 
-        TextMeshProUGUI label = labelGO.AddComponent<TextMeshProUGUI>();
-        label.text = mass.ToString("0.0") + " kg";
         label.fontSize = weightFontSize;
-        label.fontStyle = FontStyles.Bold;
+        label.fontStyle = weightBold ? FontStyles.Bold : FontStyles.Normal;
         label.alignment = TextAlignmentOptions.Center;
-        label.color = Color.white;
-        label.raycastTarget = false;
-        label.enableWordWrapping = false;
-        label.outlineWidth = 0.3f;
+        label.color = weightTextColor;
+        label.outlineWidth = weightEdgeWidth;
         label.outlineColor = Color.black;
-        if (weightFont != null) label.font = weightFont;
+        label.text = PhysicsText.Mass(mass);
     }
 
     /// <summary>

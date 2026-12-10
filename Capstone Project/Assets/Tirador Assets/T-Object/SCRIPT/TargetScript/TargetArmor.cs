@@ -19,9 +19,9 @@ public class TargetArmor : MonoBehaviour
     [Tooltip("ON: the target needs enough ENERGY (the pull decides it). OFF: the old rule, the rock must be heavy enough.")]
     [SerializeField] private bool useEnergy = true;
     [Tooltip("Energy (joules) the shot needs to break this target. The full bar gives the Max Pull Energy set on the player (400 by default). 100 = about a third of the bar, 225 = about two thirds.")]
-    [SerializeField] private float requiredEnergy = 150f;
-    [Tooltip("Mass mode only. Rocks lighter than this (kg) bounce off. Small rock 1.2, medium 1.8, big 2.5.")]
-    [SerializeField] private float minimumBulletMass = 2f;
+    [SerializeField] private float requiredEnergy = 3f;
+    [Tooltip("Mass mode only. Rocks lighter than this (kg) bounce off. Small rock 0.03, medium 0.05, big 0.08.")]
+    [SerializeField] private float minimumBulletMass = 0.06f;
 
     [Header("Requirement Label")]
     [Tooltip("Shows what the target needs (for example '150 J') above it. It always faces the player.")]
@@ -112,7 +112,7 @@ public class TargetArmor : MonoBehaviour
         go.transform.position = new Vector3(bounds.center.x, bounds.max.y + labelHeightAboveTarget, bounds.center.z);
 
         TextMeshPro tmp = go.AddComponent<TextMeshPro>();
-        tmp.text = useEnergy ? labelPrefix + requiredEnergy.ToString("0") + " J" : minimumBulletMass.ToString("0.0") + " kg+";
+        tmp.text = useEnergy ? labelPrefix + PhysicsText.Energy(requiredEnergy) : PhysicsText.Mass(minimumBulletMass) + "+";
         tmp.fontSize = labelFontSize;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
@@ -148,8 +148,8 @@ public class TargetArmor : MonoBehaviour
         nextMessageTime = Time.unscaledTime + messageCooldown;
 
         string text = useEnergy
-            ? "NOT ENOUGH ENERGY!\nNeeds " + requiredEnergy.ToString("0") + " J, you gave " + launchEnergy.ToString("0") + " J"
-            : blockedMessage + "\nNeeds " + minimumBulletMass.ToString("0.0") + " kg or more";
+            ? "NOT ENOUGH ENERGY!\nNeeds " + PhysicsText.Energy(requiredEnergy) + ", you gave " + PhysicsText.Energy(launchEnergy)
+            : blockedMessage + "\nNeeds " + PhysicsText.Mass(minimumBulletMass) + " or more";
         FloatingWorldText.Spawn(hitPoint + Vector3.up * 0.6f, text, blockedMessageColor);
     }
 

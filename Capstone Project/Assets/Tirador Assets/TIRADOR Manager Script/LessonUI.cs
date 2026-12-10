@@ -30,6 +30,14 @@ public class LessonUI : MonoBehaviour
         return Instance;
     }
 
+    [Header("Explain Card")]
+    [Tooltip("OFF (default) = the 'Press X to close' physics card never pops up during play. ON = it appears after a few shots at each station.")]
+    [SerializeField] private bool showExplainCards = false;
+
+    [Header("Predict Question")]
+    [Tooltip("OFF (default) = no question ever pops up and the game never waits. ON = the old chalkboard question appears at each station.")]
+    [SerializeField] private bool askPredictQuestions = false;
+
     [Header("Timing")]
     [Tooltip("Seconds after a station starts before the predict question appears (so the zone briefing banner can be read first).")]
     [SerializeField] private float promptDelaySeconds = 3.5f;
@@ -209,7 +217,7 @@ public class LessonUI : MonoBehaviour
         predicted = -1;
         explainShown = false;
 
-        if (setup != null && !string.IsNullOrWhiteSpace(setup.predictQuestion) && setup.predictChoices != null && setup.predictChoices.Length > 0)
+        if (askPredictQuestions && setup != null && !string.IsNullOrWhiteSpace(setup.predictQuestion) && setup.predictChoices != null && setup.predictChoices.Length > 0)
         {
             if (promptRoutine != null) StopCoroutine(promptRoutine);
             promptRoutine = StartCoroutine(PromptAfterDelay(setup));
@@ -395,6 +403,7 @@ public class LessonUI : MonoBehaviour
     // =========================================================== explain
     private void TryShowExplain()
     {
+        if (!showExplainCards) return;
         if (station == null || explainShown) return;
         if (string.IsNullOrWhiteSpace(station.explainLine)) return;
         if (stationShots.Count < Mathf.Max(1, station.explainAfterShots)) return;
@@ -436,15 +445,15 @@ public class LessonUI : MonoBehaviour
         // Different rocks fired with (about) the same energy
         if (maxMass.mass - minMass.mass >= 0.2f && Mathf.Abs(maxMass.energy - minMass.energy) <= 0.15f * Mathf.Max(1f, maxMass.energy))
         {
-            return "Same energy:  " + minMass.mass.ToString("0.0") + " kg flew at " + minMass.speed.ToString("0.0") + " m/s,  "
-                 + maxMass.mass.ToString("0.0") + " kg flew at " + maxMass.speed.ToString("0.0") + " m/s.";
+            return "Same energy:  " + PhysicsText.Mass(minMass.mass) + " flew at " + minMass.speed.ToString("0.0") + " m/s,  "
+                 + PhysicsText.Mass(maxMass.mass) + " flew at " + maxMass.speed.ToString("0.0") + " m/s.";
         }
 
         // Same rock, different pulls
         if (maxEnergy.energy >= minEnergy.energy * 1.4f && Mathf.Abs(maxEnergy.mass - minEnergy.mass) < 0.2f)
         {
-            return "Small pull: " + Mathf.RoundToInt(minEnergy.energy) + " J, " + minEnergy.speed.ToString("0.0") + " m/s.   "
-                 + "Big pull: " + Mathf.RoundToInt(maxEnergy.energy) + " J, " + maxEnergy.speed.ToString("0.0") + " m/s.";
+            return "Small pull: " + PhysicsText.Energy(minEnergy.energy) + ", " + minEnergy.speed.ToString("0.0") + " m/s.   "
+                 + "Big pull: " + PhysicsText.Energy(maxEnergy.energy) + ", " + maxEnergy.speed.ToString("0.0") + " m/s.";
         }
 
         return null;

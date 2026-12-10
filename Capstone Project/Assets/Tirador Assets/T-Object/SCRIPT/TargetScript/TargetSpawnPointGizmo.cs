@@ -52,6 +52,9 @@ public class TargetSpawnPointGizmo : MonoBehaviour
     private static GameObject[] cachedTargets = new GameObject[0];
     private static float cacheTime = -10f;
 
+    // The target standing at this point: the distance is measured to it, exactly like the Target panel does
+    private Transform hereTarget;
+
     private bool TargetIsHere()
     {
         if (Time.unscaledTime < cacheTime || Time.unscaledTime - cacheTime > 0.15f)
@@ -65,16 +68,22 @@ public class TargetSpawnPointGizmo : MonoBehaviour
         else if (kind == Kind.Pendulum) radius += ropeLength;
 
         Vector3 p = transform.position;
+        hereTarget = null;
+        float best = float.MaxValue;
         for (int i = 0; i < cachedTargets.Length; i++)
         {
             GameObject g = cachedTargets[i];
-            if (g == null) continue;
+            if (g == null || !g.activeInHierarchy) continue;
             Vector3 d = g.transform.position - p;
             d.y = 0f;
-            if (d.sqrMagnitude <= radius * radius) return true;
+            float sq = d.sqrMagnitude;
+            if (sq <= radius * radius && sq < best) { best = sq; hereTarget = g.transform; }
         }
+        if (hereTarget != null) return true;
         return false;
     }
+
+    private PlayerShoot shooterRef;
 
     private void Update()
     {
@@ -83,23 +92,36 @@ public class TargetSpawnPointGizmo : MonoBehaviour
         if (distanceFrom == null && !live) return;
 
         // Game: hide the sign when no target is here (always visible in the editor so you can place things)
-        bool show = !Application.isPlaying || !showOnlyWithTarget || TargetIsHere();
+        bool targetHere = Application.isPlaying && TargetIsHere();
+        bool show = !Application.isPlaying || !showOnlyWithTarget || targetHere;
         if (distanceSign.gameObject.activeSelf != show) distanceSign.gameObject.SetActive(show);
         if (!show) return;
 
         Vector3 from;
         if (live)
         {
-            Camera cam = Camera.main;
-            if (cam == null) return;
-            from = cam.transform.position;
+            // Same starting point the Target panel uses (the fire point), so both always show the same number
+            if (shooterRef == null) shooterRef = FindObjectOfType<PlayerShoot>();
+            if (shooterRef != null && shooterRef.gameObject.activeInHierarchy)
+                from = shooterRef.firePoint != null ? shooterRef.firePoint.position : shooterRef.transform.position + Vector3.up * 1.2f;
+            else
+            {
+                Camera cam = Camera.main;
+                if (cam == null) return;
+                from = cam.transform.position;
+            }
         }
         else from = distanceFrom.position;
         Vector3 to = transform.position;
         Vector3 flat = new Vector3(to.x - from.x, 0f, to.z - from.z);
 
         // Text: the horizontal distance from the shooting spot (or the player), rounded to whole meters
-        string text = Mathf.RoundToInt(flat.magnitude) + distanceSuffix;
+        // Real meters, measured exactly like the Target panel (game-manager scale and rules)
+        Vector3 measureTo = (targetHere && hereTarget != null) ? hereTarget.position : to;
+        float meters = (live && GameManagerTirador.Instance != null)
+            ? GameManagerTirador.Instance.MeasureDistance(from, measureTo)
+            : flat.magnitude * (GameManagerTirador.Instance != null ? GameManagerTirador.Instance.MetersPerUnit : 1f);
+        string text = meters.ToString("0.0") + distanceSuffix;   // same rounding as the Target panel
         if (distanceSign.text != text) distanceSign.text = text;
 
         // Position: floats above the point, turned toward the shooting spot so it reads from there
