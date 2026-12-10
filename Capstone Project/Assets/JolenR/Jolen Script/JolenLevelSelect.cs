@@ -48,6 +48,7 @@ public class JolenLevelSelectManager : MonoBehaviour
 
     private void Awake()
     {
+        MenuDismissedForGameplay = false; isMenuVisible = true;
         Instance = this;
         ResolveMenuContainers();
         SyncFromPlayerPrefs();

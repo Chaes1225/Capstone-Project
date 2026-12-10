@@ -90,8 +90,6 @@ public class JolenGameManager : MonoBehaviour
     private int knocksThisShot = 0;
     private bool isTransitioning = false;
     private bool isPaused = false;
-    private bool enforceTutorialNormalFriction = false;
-    private JolenLevelData runtimeTutorialNormalData;
 
     // Captured Win Photo state
     private Texture2D capturedWinPhoto;
@@ -148,73 +146,6 @@ public class JolenGameManager : MonoBehaviour
             return data.levelName.IndexOf("tutorial", System.StringComparison.OrdinalIgnoreCase) >= 0;
         }
         return false;
-    }
-
-    private void ApplyTutorialNormalFriction()
-    {
-        if (JolenGroundFriction.Instance == null) return;
-
-        if (runtimeTutorialNormalData == null)
-        {
-            runtimeTutorialNormalData = ScriptableObject.CreateInstance<JolenLevelData>();
-            runtimeTutorialNormalData.name = "RuntimeTutorialNormalFriction";
-            runtimeTutorialNormalData.levelNumber = 0;
-            runtimeTutorialNormalData.levelName = "Tutorial";
-        }
-
-        runtimeTutorialNormalData.groundFrictionMode = JolenFrictionMode.Normal;
-        JolenGroundFriction.Instance.SetupForLevel(runtimeTutorialNormalData);
-        JolenGroundFriction.Instance.SetUIVisible(showWindAndFrictionInTutorial);
-    }
-
-    private void EnsureInventoryUIVisible()
-    {
-        if (jolenInventory == null)
-        {
-            jolenInventory = FindFirstObjectByType<JolenInventory>(FindObjectsInactive.Include);
-        }
-
-        if (jolenInventory != null)
-        {
-            if (!jolenInventory.gameObject.activeSelf)
-            {
-                jolenInventory.gameObject.SetActive(true);
-            }
-            jolenInventory.enabled = true;
-            jolenInventory.SetUIVisible(true);
-
-            // Ensure any child UI containers or CanvasGroups are visible and not pushed below screen edge
-            RectTransform[] childRects = jolenInventory.GetComponentsInChildren<RectTransform>(true);
-            for (int i = 0; i < childRects.Length; i++)
-            {
-                RectTransform rt = childRects[i];
-                if (rt == null) continue;
-
-                if (!rt.gameObject.activeSelf &&
-                    (rt.name.IndexOf("Inventory", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     rt.name.IndexOf("Slot", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     rt.name.IndexOf("Panel", System.StringComparison.OrdinalIgnoreCase) >= 0))
-                {
-                    rt.gameObject.SetActive(true);
-                }
-
-                CanvasGroup cg = rt.GetComponent<CanvasGroup>();
-                if (cg != null)
-                {
-                    cg.alpha = 1f;
-                    cg.interactable = true;
-                    cg.blocksRaycasts = true;
-                }
-
-                // If bottom-anchored container was shifted below the bottom edge, lift it onto screen
-                if (rt.parent != null && rt.parent.GetComponent<Canvas>() != null &&
-                    Mathf.Approximately(rt.anchorMin.y, 0f) && Mathf.Approximately(rt.anchorMax.y, 0f) &&
-                    rt.anchoredPosition.y < 16f)
-                {
-                    rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, 24f);
-                }
-            }
-        }
     }
 
     private JolenEnvironmentIntroManager EnsureEnvironmentIntroManager()
@@ -369,17 +300,17 @@ public class JolenGameManager : MonoBehaviour
 
         if (targetSpawner == null)
         {
-            targetSpawner = FindFirstObjectByType<TargetSpawner>(FindObjectsInactive.Include);
+            targetSpawner = FindFirstObjectByType<TargetSpawner>();
         }
 
         if (playerShoot == null)
         {
-            playerShoot = FindFirstObjectByType<Shoot>(FindObjectsInactive.Include);
+            playerShoot = FindFirstObjectByType<Shoot>();
         }
 
         if (jolenInventory == null)
         {
-            jolenInventory = FindFirstObjectByType<JolenInventory>(FindObjectsInactive.Include);
+            jolenInventory = FindFirstObjectByType<JolenInventory>();
         }
 
         EnsureEnvironmentIntroManager();
@@ -388,10 +319,6 @@ public class JolenGameManager : MonoBehaviour
     private void OnDestroy()
     {
         ClearCapturedWinPhoto();
-        if (runtimeTutorialNormalData != null)
-        {
-            Destroy(runtimeTutorialNormalData);
-        }
     }
 
     private void Start()
@@ -416,6 +343,16 @@ public class JolenGameManager : MonoBehaviour
 
     private void Update()
     {
+        // Safety net: the tutorial can never run while the game is frozen.
+        // (Something left Time.timeScale at 0 after the level opened, so Space did nothing.)
+        if (Time.timeScale <= 0f && !isPaused && !isTransitioning &&
+            JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive)
+        {
+            Debug.LogWarning("JolenGameManager: Time.timeScale was 0 while the tutorial was active. Reset to 1.");
+            Time.timeScale = 1.0f;
+            Time.fixedDeltaTime = 0.02f;
+        }
+
         bool isIntroActive = (JolenEnvironmentIntroManager.Instance != null && JolenEnvironmentIntroManager.Instance.IsIntroActive);
 
         // Guarantee Tutorial panel never lingers outside the Tutorial level
@@ -462,15 +399,6 @@ public class JolenGameManager : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (enforceTutorialNormalFriction && JolenGroundFriction.Instance != null)
-        {
-            if (JolenGroundFriction.Instance.CurrentMode != JolenFrictionMode.Normal)
-            {
-                ApplyTutorialNormalFriction();
-            }
-            enforceTutorialNormalFriction = false;
-        }
-
         if (!isLevelSelectHidden) return;
 
         for (int i = 0; i < levelSelectPanels.Count; i++)
@@ -595,7 +523,6 @@ public class JolenGameManager : MonoBehaviour
         knocksThisShot = 0;
         isTransitioning = false;
         currentScore = 0;
-        enforceTutorialNormalFriction = false;
 
         ClearCapturedWinPhoto();
 
@@ -620,13 +547,18 @@ public class JolenGameManager : MonoBehaviour
         SetLevelSelectVisible(false);
 
         if (gameplayHUDParent != null) gameplayHUDParent.SetActive(true);
-        EnsureInventoryUIVisible();
+        if (jolenInventory != null) jolenInventory.SetUIVisible(true);
 
         if (playerShoot != null) playerShoot.ResetToOrigin();
 
-        if (targetSpawner != null) targetSpawner.SetupLevel(levelNumber);
-
+        // The spawner finds a level by its Level Number. Button slots are shifted by one
+        // (slot 1 = Tutorial = Level Number 0, slot 2 = Level 1, ...), so ask the spawner
+        // for the Level Number of the data this slot really uses.
         JolenLevelData levelData = ResolveLevelDataForSlot(levelNumber);
+        if (targetSpawner != null)
+        {
+            targetSpawner.SetupLevel(levelData != null ? levelData.levelNumber : levelNumber);
+        }
         bool isTutorial = IsTutorialSlot(levelNumber, levelData);
 
         JolenEnvironmentIntroManager introManager = EnsureEnvironmentIntroManager();
@@ -642,9 +574,11 @@ public class JolenGameManager : MonoBehaviour
                 JolenWind.Instance.SetUIVisible(showWindAndFrictionInTutorial);
             }
 
-            // Force Normal Ground Friction in the Tutorial level
-            ApplyTutorialNormalFriction();
-            enforceTutorialNormalFriction = true;
+            if (JolenGroundFriction.Instance != null)
+            {
+                JolenGroundFriction.Instance.SetupForLevel(null);
+                JolenGroundFriction.Instance.SetUIVisible(showWindAndFrictionInTutorial);
+            }
 
             if (introManager != null) introManager.CloseIntroPanel();
 
@@ -700,9 +634,6 @@ public class JolenGameManager : MonoBehaviour
             playerShoot.TriggerRoundOverview();
         }
 
-        // Re-verify Inventory UI after Shoot resets its jolen slots
-        EnsureInventoryUIVisible();
-
         UpdateScoreUI();
         UpdateTimerUI();
     }
@@ -735,7 +666,6 @@ public class JolenGameManager : MonoBehaviour
     {
         isPaused = false;
         isTimerRunning = false;
-        enforceTutorialNormalFriction = false;
         Time.timeScale = 0f;
 
         if (SoundManager.Instance != null)

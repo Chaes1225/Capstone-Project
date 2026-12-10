@@ -1,4 +1,4 @@
-using System.Collections;
+ï»¿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -85,7 +85,7 @@ public class Shoot : MonoBehaviour
     [SerializeField] private float brakingDamping = 2.5f;
     [SerializeField] private float defaultDrag = 0.05f;
     [SerializeField] private float defaultAngularDrag = 0.05f;
-    [SerializeField] private float highFrictionDrag = 3f;
+    [SerializeField] private float highFrictionDrag = 2.5f;
     [SerializeField] private float highFrictionAngularDrag = 2.5f;
     [SerializeField] private float highFrictionRollDamping = 3.5f;
     [SerializeField] private float lowFrictionDrag = 0.01f;
@@ -282,14 +282,31 @@ public class Shoot : MonoBehaviour
         if (dotMaterial != null) Destroy(dotMaterial);
     }
 
+    private bool cameraNeedsSnap = true;
+
+    /// <summary>Where the Jolen was placed in the scene (the real start spot).</summary>
+    public Vector3 SceneStartPosition => originalStartPosition;
+
     private void Start()
     {
+        cameraNeedsSnap = true;
         FaceNearestTarget();
         UpdateAngleUI();
     }
 
     private void Update()
     {
+        if (Input.GetKeyDown(KeyCode.Space))
+        {
+            Debug.Log("[JolenShoot DEBUG] SPACE pressed | ballRigidbody=" + (ballRigidbody != null) +
+                      " | timeScale=" + Time.timeScale +
+                      " | introActive=" + (JolenEnvironmentIntroManager.Instance != null && JolenEnvironmentIntroManager.Instance.IsIntroActive) +
+                      " | isShot=" + isShot + " | isResolvingShot=" + isResolvingShot +
+                      " | tutorialStep=" + (JolenTutorialManager.Instance != null ? JolenTutorialManager.Instance.CurrentStep.ToString() : "none") +
+                      " | tutorialActive=" + (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive) +
+                      " | enabled=" + enabled);
+        }
+
         if (ballRigidbody == null) return;
 
         if (Time.timeScale <= 0f) return;
@@ -600,6 +617,30 @@ public class Shoot : MonoBehaviour
     {
         if (mainCamera == null || ballRigidbody == null) return;
 
+        // Camera smoothing must never freeze: if the game was left paused (timeScale 0)
+        // or the first frame is huge, use a safe step so the camera still arrives.
+        float camDt = Time.deltaTime > 0f ? Time.deltaTime : Time.unscaledDeltaTime;
+        camDt = Mathf.Min(camDt, 0.1f);
+
+        // First frame of a round: jump straight to the shooter instead of sliding in from the
+        // spot where the scene camera was saved (far from the map, so only orange fog is seen).
+        if (cameraNeedsSnap)
+        {
+            cameraNeedsSnap = false;
+            if (isInitialOverview)
+            {
+                mainCamera.transform.position = mapCenterPosition + new Vector3(0f, mapOverviewHeight, -mapOverviewDistance);
+                currentLookAtPoint = mapCenterPosition;
+            }
+            else
+            {
+                Quaternion snapRot = Quaternion.Euler(0f, yaw, 0f);
+                mainCamera.transform.position = lockedPosition - (snapRot * Vector3.forward * cameraDistance) + (Vector3.up * cameraHeight);
+                currentLookAtPoint = lockedPosition + Vector3.up * 0.2f;
+            }
+            mainCamera.transform.LookAt(currentLookAtPoint);
+        }
+
         bool isHoldingOverviewKey = Input.GetKey(mapOverviewKey);
 
         if (isHoldingOverviewKey)
@@ -623,16 +664,16 @@ public class Shoot : MonoBehaviour
         if ((isInitialOverview || isHoldingOverviewKey) && !isCharging && !isShot)
         {
             Vector3 overviewCamPos = mapCenterPosition + new Vector3(0f, mapOverviewHeight, -mapOverviewDistance);
-            mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, overviewCamPos, 5f * Time.deltaTime);
+            mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, overviewCamPos, 5f * camDt);
 
-            mainCamera.fieldOfView = Mathf.Lerp(mainCamera.fieldOfView, overviewFOV, 5f * Time.deltaTime);
+            mainCamera.fieldOfView = Mathf.Lerp(mainCamera.fieldOfView, overviewFOV, 5f * camDt);
 
-            currentLookAtPoint = Vector3.Lerp(currentLookAtPoint, mapCenterPosition, 7f * Time.deltaTime);
+            currentLookAtPoint = Vector3.Lerp(currentLookAtPoint, mapCenterPosition, 7f * camDt);
             mainCamera.transform.LookAt(currentLookAtPoint);
             return;
         }
 
-        mainCamera.fieldOfView = Mathf.Lerp(mainCamera.fieldOfView, normalFOV, 6f * Time.deltaTime);
+        mainCamera.fieldOfView = Mathf.Lerp(mainCamera.fieldOfView, normalFOV, 6f * camDt);
 
         if (currentTargetJolen == null || currentTargetJolen.State != JolenState.InCircle)
         {
@@ -653,32 +694,32 @@ public class Shoot : MonoBehaviour
             followOffset.y = cameraHeight;
 
             Vector3 targetCamPos = ballPos + followOffset;
-            mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, targetCamPos, cameraSmoothSpeed * Time.deltaTime);
+            mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, targetCamPos, cameraSmoothSpeed * camDt);
 
-            currentLookAtPoint = Vector3.Lerp(currentLookAtPoint, ballPos + Vector3.up * 0.2f, 12f * Time.deltaTime);
+            currentLookAtPoint = Vector3.Lerp(currentLookAtPoint, ballPos + Vector3.up * 0.2f, 12f * camDt);
             mainCamera.transform.LookAt(currentLookAtPoint);
             return;
         }
 
         Quaternion horizontalRot = Quaternion.Euler(0f, yaw, 0f);
         Vector3 desiredCamPos = lockedPosition - (horizontalRot * Vector3.forward * cameraDistance) + (Vector3.up * cameraHeight);
-        mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, desiredCamPos, cameraSmoothSpeed * Time.deltaTime);
+        mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, desiredCamPos, cameraSmoothSpeed * camDt);
 
         if (isCharging)
         {
             Vector3 forwardAimPoint = lockedPosition + (horizontalRot * Vector3.forward * 10f) + (Vector3.up * 0.35f);
-            currentLookAtPoint = Vector3.Lerp(currentLookAtPoint, forwardAimPoint, 10f * Time.deltaTime);
+            currentLookAtPoint = Vector3.Lerp(currentLookAtPoint, forwardAimPoint, 10f * camDt);
             mainCamera.transform.LookAt(currentLookAtPoint);
         }
         else if (shouldFocusTarget && currentTarget != null)
         {
             Vector3 targetPoint = currentTarget.position + (Vector3.up * 0.35f);
-            currentLookAtPoint = Vector3.Lerp(currentLookAtPoint, targetPoint, lookAtSmoothSpeed * Time.deltaTime);
+            currentLookAtPoint = Vector3.Lerp(currentLookAtPoint, targetPoint, lookAtSmoothSpeed * camDt);
             mainCamera.transform.LookAt(currentLookAtPoint);
         }
         else
         {
-            currentLookAtPoint = Vector3.Lerp(currentLookAtPoint, lockedPosition + Vector3.up * 0.2f, lookAtSmoothSpeed * Time.deltaTime);
+            currentLookAtPoint = Vector3.Lerp(currentLookAtPoint, lockedPosition + Vector3.up * 0.2f, lookAtSmoothSpeed * camDt);
             mainCamera.transform.LookAt(currentLookAtPoint);
         }
     }
@@ -1390,7 +1431,7 @@ public class Shoot : MonoBehaviour
     private void UpdateAngleUI()
     {
         float powerPercent = Mathf.InverseLerp(0f, maxForce, currentForce * GetWeightDampening()) * 100f;
-        string textValue = $"Angle: {currentPitch:F1}° | Power: {powerPercent:F0}% | Curve: {currentCurveAmount:F1}";
+        string textValue = $"Angle: {currentPitch:F1}ï¿½ | Power: {powerPercent:F0}% | Curve: {currentCurveAmount:F1}";
 
         if (tmpAngleText != null)
         {
@@ -1469,6 +1510,7 @@ public class Shoot : MonoBehaviour
 
         currentForce = minForce;
         currentPitch = Mathf.Clamp(defaultPitchAngle, minPitchAngle, maxPitchAngle);
+        cameraNeedsSnap = true;
 
         CaptureRoundStart();
         UpdateWeightDisplay();

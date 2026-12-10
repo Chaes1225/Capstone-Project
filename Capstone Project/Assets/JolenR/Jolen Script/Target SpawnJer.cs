@@ -330,6 +330,15 @@ public class TargetSpawner : MonoBehaviour
             return GetFloorPoint(onLine.x, onLine.z, out _);
         }
 
+        // No start line assigned: start where YOU placed the Jolen in the scene,
+        // not at a guessed spot from the old Map Center values (that put it outside the map).
+        if (playerShooter != null)
+        {
+            Vector3 sp = playerShooter.SceneStartPosition;
+            Debug.LogWarning("TargetSpawner: no Shooter Line Start / End assigned, so the player starts where the Jolen is placed in the scene.");
+            return GetFloorPoint(sp.x, sp.z, out _);
+        }
+
         Debug.LogWarning("TargetSpawner: no Shooter Line Start / End assigned, so the player starts at the bottom middle of the spawn area.");
 
         GetSpawnBounds(out float minX, out float maxX, out float minZ, out _);
