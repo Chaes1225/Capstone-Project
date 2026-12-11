@@ -32,6 +32,14 @@ public class JolenLevelSelectManager : MonoBehaviour
 
     public static int HighestUnlockedIndex => highestUnlockedIndex;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        Instance = null;
+        MenuDismissedForGameplay = false;
+        highestUnlockedIndex = 0;
+    }
+
     public GameObject GetLevelSelectRoot() => levelSelectRoot;
 
     public Button[] GetLevelButtons() => levelButtons;
@@ -49,6 +57,9 @@ public class JolenLevelSelectManager : MonoBehaviour
     private void Awake()
     {
         Instance = this;
+        MenuDismissedForGameplay = false;
+        isMenuVisible = true;
+
         ResolveMenuContainers();
         SyncFromPlayerPrefs();
         CacheLockIcons();
@@ -60,7 +71,7 @@ public class JolenLevelSelectManager : MonoBehaviour
     {
         Instance = this;
 
-        if (ShouldStayHidden())
+        if (MenuDismissedForGameplay)
         {
             ForceHideNow();
             return;
@@ -72,7 +83,7 @@ public class JolenLevelSelectManager : MonoBehaviour
 
     private void Update()
     {
-        if (ShouldStayHidden())
+        if (MenuDismissedForGameplay)
         {
             ForceHideNow();
             return;
@@ -102,17 +113,10 @@ public class JolenLevelSelectManager : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!isMenuVisible || ShouldStayHidden())
+        if (!isMenuVisible || MenuDismissedForGameplay)
         {
             ForceHideNow();
         }
-    }
-
-    private bool ShouldStayHidden()
-    {
-        if (MenuDismissedForGameplay) return true;
-        if (JolenTutorialManager.Instance != null && JolenTutorialManager.Instance.IsTutorialActive) return true;
-        return false;
     }
 
     private void ForceHideNow()
