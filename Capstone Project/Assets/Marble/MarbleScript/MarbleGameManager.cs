@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public enum HudAnchor { TopLeft, TopCenter, TopRight, BottomLeft, BottomCenter, BottomRight }
 
@@ -54,6 +55,9 @@ public class HudLayoutSave
     // In-Game HUD layouts
     public HudElementLayout banner, standings, forceBar, shooterBadge, hint, buttons;
 
+    // Pause Menu layouts
+    public HudElementLayout pausePanelBox, pauseTitle, pauseRetryBtn, pauseHubBtn;
+
     // Mode Selection Panel layouts
     public HudElementLayout modePanelBox, modeHeader, modePlayersSetup, modeStakeSetup;
     public HudElementLayout mode1Card, mode2Card, playMode1Btn, playMode2Btn;
@@ -65,7 +69,10 @@ public class HudLayoutSave
     public string manoBanner, tatlongBanner, bilogBanner, shooterBadgeFormat;
     public string standingsTitle, standingsRow, standingsKiller, standingsWaiting, standingsEliminated;
     public string forceLabel, aimingLabel, hintToss, hintFlick;
-    public string changeMode, switchToFlick, switchToToss, changeTarget;
+    public string changeMode, pauseButton, switchToFlick, switchToToss, changeTarget;
+
+    // Editable Pause texts
+    public string pauseTitleText, pauseRetryBtnText, pauseHubBtnText;
 
     // Editable Mode & Setup texts
     public string modeHeaderText, modePlayersLabel, modeStakeLabel;
@@ -128,6 +135,19 @@ public class MarbleGameManager : MonoBehaviour
     public string shooterBadgeFormat = "SHOOTING: {player}";
     [Tooltip("Scale multiplier for the 3D active shooter ring")]
     public float shooterRingScale = 1.35f;
+
+    [Header("Pause Menu — Layout & Editable Text (Press F2 while paused!)")]
+    public KeyCode pauseKey = KeyCode.Escape;
+    [Tooltip("Exact scene name in Build Settings. Leave empty to open the in-scene Mode Selection panel.")]
+    public string hubSceneName = "";
+    public HudElementLayout pausePanelLayout = new HudElementLayout(HudAnchor.TopLeft, Vector2.zero, Vector2.zero, 16);
+    public HudElementLayout pauseTitleLayout = new HudElementLayout(HudAnchor.TopLeft, Vector2.zero, Vector2.zero, 28);
+    public HudElementLayout pauseRetryBtnLayout = new HudElementLayout(HudAnchor.TopLeft, Vector2.zero, Vector2.zero, 19);
+    public HudElementLayout pauseHubBtnLayout = new HudElementLayout(HudAnchor.TopLeft, Vector2.zero, Vector2.zero, 19);
+    public string pauseTitleText = "GAME PAUSED";
+    public string pauseButtonText = "Pause";
+    public string pauseRetryButtonText = "Retry";
+    public string pauseBackToHubButtonText = "Back to Hub";
 
     [Header("Mode Selection Panel — Size & Frame Margins")]
     [Tooltip("Show the Mode 1 / Mode 2 selection panel automatically when Play starts")]
@@ -217,7 +237,7 @@ public class MarbleGameManager : MonoBehaviour
     public HudElementLayout hudForceBar = new HudElementLayout(HudAnchor.TopLeft, new Vector2(20f, 72f), new Vector2(290f, 26f), 14);
     public HudElementLayout hudShooterBadge = new HudElementLayout(HudAnchor.TopLeft, new Vector2(320f, 72f), new Vector2(230f, 26f), 14);
     public HudElementLayout hudHint = new HudElementLayout(HudAnchor.TopLeft, new Vector2(20f, 124f), new Vector2(595f, 26f), 13);
-    [Tooltip("Position of the button row (Change Mode / Toss / Target). Size = first button")]
+    [Tooltip("Position of the button row (Change Mode / Pause / Toss / Target). Size = first button")]
     public HudElementLayout hudButtons = new HudElementLayout(HudAnchor.TopLeft, new Vector2(20f, 156f), new Vector2(140f, 34f), 14);
 
     [Header("In-Game HUD — Editable Text")]
@@ -408,6 +428,7 @@ public class MarbleGameManager : MonoBehaviour
     private GamePhase currentPhase = GamePhase.Pamano;
     private TurnState turnState = TurnState.ReadyToAim;
 
+    private bool isPaused = false;
     private bool isModePanelOpen = false;
     private float aimYaw = 0f;
     private float throwAngle = 32f;
@@ -472,6 +493,7 @@ public class MarbleGameManager : MonoBehaviour
         SpawnTayaPoolForActiveMode();
 
         isInitialized = true;
+        isPaused = false;
         isModePanelOpen = showModePanelOnStart;
 
         if (!isModePanelOpen)
@@ -488,6 +510,31 @@ public class MarbleGameManager : MonoBehaviour
 
     private bool isPlayerSetupOpen = false;
     private JolenCourtGenerator.GameMode pendingMode;
+
+    private bool CanTogglePause()
+    {
+        return isInitialized && !isModePanelOpen && !isPlayerSetupOpen && currentPhase != GamePhase.RoundOver;
+    }
+
+    public void SetPaused(bool paused)
+    {
+        if (paused && !CanTogglePause()) return;
+        isPaused = paused;
+        hudSelectedId = 0;
+        hudDragTarget = null;
+
+        if (isPaused)
+        {
+            isSpaceHeld = false;
+            isMousePulling = false;
+            HideAllAimVisuals();
+            HideActiveShooterIndicator();
+        }
+        else if (isInitialized && playerSlots.Count > 0 && playerSlots[currentTurnIndex].marble != null && showAimPreviewBeforeSpace)
+        {
+            RefreshCurrentPhaseVisuals(playerSlots[currentTurnIndex].marble);
+        }
+    }
 
     private void RequestStartMode(JolenCourtGenerator.GameMode mode)
     {
@@ -506,6 +553,7 @@ public class MarbleGameManager : MonoBehaviour
 
     public void SelectAndStartMode(JolenCourtGenerator.GameMode selectedMode)
     {
+        isPaused = false;
         isPlayerSetupOpen = false;
         hudSelectedId = 0;
         StopAllCoroutines();
@@ -525,6 +573,7 @@ public class MarbleGameManager : MonoBehaviour
 
     public void OpenModeSelectionPanel()
     {
+        isPaused = false;
         StopAllCoroutines();
         isSpaceHeld = false;
         isMousePulling = false;
@@ -534,6 +583,26 @@ public class MarbleGameManager : MonoBehaviour
         isPlayerSetupOpen = false;
         isModePanelOpen = true;
         hudSelectedId = 0;
+    }
+
+    public void GoToHub()
+    {
+        isPaused = false;
+        StopAllCoroutines();
+        isSpaceHeld = false;
+        isMousePulling = false;
+        isTudlaThrowMode = false;
+        HideAllAimVisuals();
+        HideActiveShooterIndicator();
+
+        if (!string.IsNullOrWhiteSpace(hubSceneName))
+        {
+            SceneManager.LoadScene(hubSceneName.Trim());
+        }
+        else
+        {
+            OpenModeSelectionPanel();
+        }
     }
 
     private void EnsureSetupArrays()
@@ -767,7 +836,7 @@ public class MarbleGameManager : MonoBehaviour
             return;
         }
 
-        if (!isInitialized || isModePanelOpen || currentPhase == GamePhase.RoundOver ||
+        if (!isInitialized || isPaused || isModePanelOpen || currentPhase == GamePhase.RoundOver ||
             turnState == TurnState.MarblesMoving || playerSlots.Count == 0)
         {
             HideActiveShooterIndicator();
@@ -1129,7 +1198,7 @@ public class MarbleGameManager : MonoBehaviour
         normalizedPower = 0.55f;
         UpdatePowerValueFromNormalized();
 
-        if (showAimPreviewBeforeSpace)
+        if (showAimPreviewBeforeSpace && !isPaused)
         {
             RefreshCurrentPhaseVisuals(active);
         }
@@ -1209,7 +1278,7 @@ public class MarbleGameManager : MonoBehaviour
     private void RefreshTargetHoleHighlight(PlayerSlot slot)
     {
         bool isMode2 = court != null && court.gameMode == JolenCourtGenerator.GameMode.Mode2_TatlongButas;
-        bool show = showTargetHoleHighlight && isMode2 && currentPhase != GamePhase.RoundOver && !slot.isKiller &&
+        bool show = showTargetHoleHighlight && isMode2 && !isPaused && currentPhase != GamePhase.RoundOver && !slot.isKiller &&
                     (currentPhase == GamePhase.MainGame || (currentPhase == GamePhase.Pamano && manoTargetsHole1InTatlong));
         if (!show) { HideTargetHoleHighlight(); return; }
 
@@ -1262,7 +1331,7 @@ public class MarbleGameManager : MonoBehaviour
     private void AnimateTargetHoleHighlight()
     {
         if (holeHighlightRoot == null || !holeHighlightRoot.activeSelf) return;
-        if (currentPhase == GamePhase.RoundOver || isModePanelOpen) { holeHighlightRoot.SetActive(false); return; }
+        if (isPaused || currentPhase == GamePhase.RoundOver || isModePanelOpen) { holeHighlightRoot.SetActive(false); return; }
 
         float t = Time.time;
         float pulse = 1f + 0.12f * Mathf.Sin(t * 4f);
@@ -1396,7 +1465,15 @@ public class MarbleGameManager : MonoBehaviour
         }
         if (hudEditMode) return;
 
-        if (!isInitialized || isModePanelOpen || currentPhase == GamePhase.RoundOver || playerSlots.Count == 0) return;
+        if (!isInitialized || isModePanelOpen || isPlayerSetupOpen) return;
+
+        if (CanTogglePause() && Input.GetKeyDown(pauseKey))
+        {
+            SetPaused(!isPaused);
+            return;
+        }
+
+        if (isPaused || currentPhase == GamePhase.RoundOver || playerSlots.Count == 0) return;
 
         PlayerSlot activeSlot = playerSlots[currentTurnIndex];
         if (activeSlot.marble == null) return;
@@ -1435,7 +1512,7 @@ public class MarbleGameManager : MonoBehaviour
 
     private void HandleAimAndLaunchInputs(JolenPlayerMarble active)
     {
-        if (turnState == TurnState.Aiming && (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape)))
+        if (turnState == TurnState.Aiming && Input.GetMouseButtonDown(1))
         {
             isSpaceHeld = false;
             isMousePulling = false;
@@ -1763,8 +1840,14 @@ public class MarbleGameManager : MonoBehaviour
         float elapsed = 0f;
         float maxSettleTime = 8f;
 
-        while (!AllMarblesStopped() && elapsed < maxSettleTime)
+        while ((!AllMarblesStopped() || isPaused) && elapsed < maxSettleTime)
         {
+            if (isPaused)
+            {
+                yield return null;
+                continue;
+            }
+
             elapsed += Time.deltaTime;
 
             for (int i = 0; i < playerSlots.Count; i++)
@@ -2130,6 +2213,7 @@ public class MarbleGameManager : MonoBehaviour
 
     public void RestartRound()
     {
+        isPaused = false;
         StopAllCoroutines();
         isSpaceHeld = false;
         isMousePulling = false;
@@ -2258,7 +2342,7 @@ public class MarbleGameManager : MonoBehaviour
             return;
         }
 
-        bool controlsVisible = turnState == TurnState.ReadyToAim || turnState == TurnState.Aiming || hudEditMode;
+        bool controlsVisible = !isPaused && (turnState == TurnState.ReadyToAim || turnState == TurnState.Aiming) || hudEditMode;
 
         Rect bannerRect = GetHudRect(hudBanner, Screen.width - 40f, hudBanner.size.y > 0f ? hudBanner.size.y : 42f);
         float standingsH = hudStandings.size.y > 0f ? hudStandings.size.y : 30f + playerSlots.Count * 24f;
@@ -2268,7 +2352,7 @@ public class MarbleGameManager : MonoBehaviour
         Rect hintRect = GetHudRect(hudHint, 595f, 26f);
         Rect buttonsRect = GetHudRect(hudButtons, 140f, 34f);
 
-        if (hudEditMode)
+        if (hudEditMode && !isPaused)
         {
             var items = new List<KeyValuePair<HudElementLayout, Rect>>
             {
@@ -2431,7 +2515,19 @@ public class MarbleGameManager : MonoBehaviour
             }
             buttonX += buttonsRect.width + 8f;
 
-            if (!hudEditMode && playerSlots[currentTurnIndex].marble != null)
+            if (!isPaused && CanTogglePause())
+            {
+                if (DrawHoverImageButton(new Rect(buttonX, buttonY, 110f, buttonH), pauseButtonText,
+                    setupButtonImage, setupButtonSelectedImage, hudButtons.fontSize, buttonTextColor, buttonFallback) && !hudEditMode)
+                {
+                    EndHudRotation(mButtons);
+                    SetPaused(true);
+                    return;
+                }
+                buttonX += 118f;
+            }
+
+            if (!hudEditMode && !isPaused && playerSlots[currentTurnIndex].marble != null)
             {
                 PlayerSlot cur = playerSlots[currentTurnIndex];
 
@@ -2475,7 +2571,104 @@ public class MarbleGameManager : MonoBehaviour
             }
         }
 
-        if (hudEditMode) DrawHudEditOverlay(bannerRect, standingsRect, forceRect, shooterBadgeRect, hintRect, buttonsRect);
+        if (isPaused)
+        {
+            DrawPauseOverlay();
+        }
+        else if (hudEditMode)
+        {
+            DrawHudEditOverlay(bannerRect, standingsRect, forceRect, shooterBadgeRect, hintRect, buttonsRect);
+        }
+    }
+
+    private void DrawPauseOverlay()
+    {
+        Color prevColor = GUI.color;
+        GUI.color = new Color(0f, 0f, 0f, 0.68f);
+        GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+        GUI.color = prevColor;
+
+        float baseW = Mathf.Clamp(Screen.width * 0.44f, 380f, 540f);
+        float baseH = Mathf.Clamp(Screen.height * 0.44f, 260f, 360f);
+        float baseX = (Screen.width - baseW) * 0.5f;
+        float baseY = (Screen.height - baseH) * 0.5f;
+
+        Rect panelRect = GetAdjustedRect(new Rect(baseX, baseY, baseW, baseH), pausePanelLayout);
+        Rect titleRect = GetAdjustedRect(new Rect(panelRect.x + 28f, panelRect.y + 24f, panelRect.width - 56f, 44f), pauseTitleLayout);
+
+        float btnW = Mathf.Min(210f, (panelRect.width - 84f) * 0.5f);
+        float btnH = 52f;
+        float btnY = panelRect.y + panelRect.height - btnH - 32f;
+        Rect retryRect = GetAdjustedRect(new Rect(panelRect.x + 28f, btnY, btnW, btnH), pauseRetryBtnLayout);
+        Rect hubRect = GetAdjustedRect(new Rect(panelRect.x + panelRect.width - btnW - 28f, btnY, btnW, btnH), pauseHubBtnLayout);
+
+        if (hudEditMode)
+        {
+            var items = new List<KeyValuePair<HudElementLayout, Rect>>
+            {
+                new KeyValuePair<HudElementLayout, Rect>(pausePanelLayout, panelRect),
+                new KeyValuePair<HudElementLayout, Rect>(pauseTitleLayout, titleRect),
+                new KeyValuePair<HudElementLayout, Rect>(pauseRetryBtnLayout, retryRect),
+                new KeyValuePair<HudElementLayout, Rect>(pauseHubBtnLayout, hubRect)
+            };
+            HandleGenericEditInput(items);
+        }
+
+        Matrix4x4 mPanel = BeginHudRotation(panelRect, pausePanelLayout.rotation);
+        if (panelBackgroundImage != null)
+        {
+            GUI.DrawTexture(panelRect, panelBackgroundImage, ScaleMode.StretchToFill);
+        }
+        else
+        {
+            GUI.color = new Color(0.95f, 0.90f, 0.80f, 1f);
+            GUI.DrawTexture(panelRect, Texture2D.whiteTexture);
+            GUI.color = prevColor;
+        }
+        EndHudRotation(mPanel);
+
+        Matrix4x4 mTitle = BeginHudRotation(titleRect, pauseTitleLayout.rotation);
+        GUIStyle titleStyle = CreateStaticLabelStyle(pauseTitleLayout.fontSize, titleFont, panelInkColor, pauseTitleLayout.textAlign, FontStyle.Bold);
+        GUI.Label(PadRect(titleRect, pauseTitleLayout), pauseTitleText, titleStyle);
+        EndHudRotation(mTitle);
+
+        Matrix4x4 mRetry = BeginHudRotation(retryRect, pauseRetryBtnLayout.rotation);
+        if (DrawHoverImageButton(retryRect, pauseRetryButtonText,
+            mode1ButtonImage, mode1ButtonHoverImage, pauseRetryBtnLayout.fontSize, buttonTextColor,
+            new Color(0.18f, 0.65f, 0.32f, 1f), false, null, pauseRetryBtnLayout.textAlign) && !hudEditMode)
+        {
+            EndHudRotation(mRetry);
+            RestartRound();
+            return;
+        }
+        EndHudRotation(mRetry);
+
+        Matrix4x4 mHub = BeginHudRotation(hubRect, pauseHubBtnLayout.rotation);
+        if (DrawHoverImageButton(hubRect, pauseBackToHubButtonText,
+            mode2ButtonImage, mode2ButtonHoverImage, pauseHubBtnLayout.fontSize, buttonTextColor,
+            new Color(0.80f, 0.18f, 0.18f, 1f), false, null, pauseHubBtnLayout.textAlign) && !hudEditMode)
+        {
+            EndHudRotation(mHub);
+            GoToHub();
+            return;
+        }
+        EndHudRotation(mHub);
+
+        if (hudEditMode)
+        {
+            Color c = new Color(1f, 0.85f, 0.1f, 0.95f);
+            Color sel = new Color(0.2f, 1f, 0.4f, 1f);
+            DrawHudOutline(panelRect, "PAUSE PANEL", hudSelectedId == 0 ? sel : c);
+            DrawHudOutline(titleRect, "PAUSE TITLE", hudSelectedId == 1 ? sel : c);
+            DrawHudOutline(retryRect, "RETRY BTN", hudSelectedId == 2 ? sel : c);
+            DrawHudOutline(hubRect, "BACK TO HUB BTN", hudSelectedId == 3 ? sel : c);
+
+            DrawUniversalEditPanel(
+                new string[] { "PAUSE PANEL", "PAUSE TITLE", "RETRY BTN", "BACK TO HUB BTN" },
+                new HudElementLayout[] { pausePanelLayout, pauseTitleLayout, pauseRetryBtnLayout, pauseHubBtnLayout },
+                3);
+            DrawEditBottomBar();
+        }
     }
 
     // ================= UI layout helpers & universal live edit mode =================
@@ -2691,7 +2884,7 @@ public class MarbleGameManager : MonoBehaviour
         return Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(r.x + 46f, r.y + 5f, r.width - 76f, 16f), value, -40f, 120f));
     }
 
-    // screenContext: 0 = In-Game HUD, 1 = Mode Selection Screen, 2 = Player Setup Screen
+    // screenContext: 0 = In-Game HUD, 1 = Mode Selection Screen, 2 = Player Setup Screen, 3 = Pause Screen
     private void DrawUniversalEditPanel(string[] names, HudElementLayout[] layouts, int screenContext)
     {
         Rect p = GetHudEditPanelRect();
@@ -2736,6 +2929,7 @@ public class MarbleGameManager : MonoBehaviour
                     break;
                 case 5:
                     HudTextField("Change Mode button", ref changeModeButtonText, false, ref y, p);
+                    HudTextField("Pause button", ref pauseButtonText, false, ref y, p);
                     HudTextField("Switch to Flick button", ref switchToFlickButtonText, false, ref y, p);
                     HudTextField("Switch to Toss button", ref switchToTossButtonText, false, ref y, p);
                     HudTextField("Change Target button", ref changeTargetButtonText, false, ref y, p);
@@ -2790,6 +2984,21 @@ public class MarbleGameManager : MonoBehaviour
                     break;
                 case 5:
                     HudTextField("Start Button", ref setupStartButtonText, false, ref y, p);
+                    break;
+            }
+        }
+        else if (screenContext == 3)
+        {
+            switch (idx)
+            {
+                case 1:
+                    HudTextField("Pause Title", ref pauseTitleText, false, ref y, p);
+                    break;
+                case 2:
+                    HudTextField("Retry Button", ref pauseRetryButtonText, false, ref y, p);
+                    break;
+                case 3:
+                    HudTextField("Back to Hub Button", ref pauseBackToHubButtonText, false, ref y, p);
                     break;
             }
         }
@@ -2852,6 +3061,11 @@ public class MarbleGameManager : MonoBehaviour
             hint = hudHint,
             buttons = hudButtons,
 
+            pausePanelBox = pausePanelLayout,
+            pauseTitle = pauseTitleLayout,
+            pauseRetryBtn = pauseRetryBtnLayout,
+            pauseHubBtn = pauseHubBtnLayout,
+
             modePanelBox = modePanelLayout,
             modeHeader = modeHeaderLayout,
             modePlayersSetup = modePlayersLayout,
@@ -2882,9 +3096,14 @@ public class MarbleGameManager : MonoBehaviour
             hintToss = hintTossFormat,
             hintFlick = hintFlickText,
             changeMode = changeModeButtonText,
+            pauseButton = pauseButtonText,
             switchToFlick = switchToFlickButtonText,
             switchToToss = switchToTossButtonText,
             changeTarget = changeTargetButtonText,
+
+            pauseTitleText = pauseTitleText,
+            pauseRetryBtnText = pauseRetryButtonText,
+            pauseHubBtnText = pauseBackToHubButtonText,
 
             modeHeaderText = modeHeaderText,
             modePlayersLabel = modePlayersLabelFormat,
@@ -2956,6 +3175,11 @@ public class MarbleGameManager : MonoBehaviour
         hudHint.CopyFrom(data.hint);
         hudButtons.CopyFrom(data.buttons);
 
+        pausePanelLayout.CopyFrom(data.pausePanelBox);
+        pauseTitleLayout.CopyFrom(data.pauseTitle);
+        pauseRetryBtnLayout.CopyFrom(data.pauseRetryBtn);
+        pauseHubBtnLayout.CopyFrom(data.pauseHubBtn);
+
         modePanelLayout.CopyFrom(data.modePanelBox);
         modeHeaderLayout.CopyFrom(data.modeHeader);
         modePlayersLayout.CopyFrom(data.modePlayersSetup);
@@ -2986,9 +3210,14 @@ public class MarbleGameManager : MonoBehaviour
         if (!string.IsNullOrEmpty(data.hintToss)) hintTossFormat = data.hintToss;
         if (!string.IsNullOrEmpty(data.hintFlick)) hintFlickText = data.hintFlick;
         if (!string.IsNullOrEmpty(data.changeMode)) changeModeButtonText = data.changeMode;
+        if (!string.IsNullOrEmpty(data.pauseButton)) pauseButtonText = data.pauseButton;
         if (!string.IsNullOrEmpty(data.switchToFlick)) switchToFlickButtonText = data.switchToFlick;
         if (!string.IsNullOrEmpty(data.switchToToss)) switchToTossButtonText = data.switchToToss;
         if (!string.IsNullOrEmpty(data.changeTarget)) changeTargetButtonText = data.changeTarget;
+
+        if (!string.IsNullOrEmpty(data.pauseTitleText)) pauseTitleText = data.pauseTitleText;
+        if (!string.IsNullOrEmpty(data.pauseRetryBtnText)) pauseRetryButtonText = data.pauseRetryBtnText;
+        if (!string.IsNullOrEmpty(data.pauseHubBtnText)) pauseBackToHubButtonText = data.pauseHubBtnText;
 
         if (!string.IsNullOrEmpty(data.modeHeaderText)) modeHeaderText = data.modeHeaderText;
         if (!string.IsNullOrEmpty(data.modePlayersLabel)) modePlayersLabelFormat = data.modePlayersLabel;

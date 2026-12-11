@@ -107,6 +107,78 @@
         "padRight": 0,
         "padBottom": 0
     },
+    "pausePanelBox": {
+        "anchor": 0,
+        "offset": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "size": {
+            "x": 623.333251953125,
+            "y": 321.99981689453127
+        },
+        "fontSize": 44,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "pauseTitle": {
+        "anchor": 0,
+        "offset": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "size": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "fontSize": 43,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 31,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "pauseRetryBtn": {
+        "anchor": 0,
+        "offset": {
+            "x": -2.0,
+            "y": -98.66671752929688
+        },
+        "size": {
+            "x": 242.0,
+            "y": 90.66680908203125
+        },
+        "fontSize": 25,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "pauseHubBtn": {
+        "anchor": 0,
+        "offset": {
+            "x": -32.00054931640625,
+            "y": -101.33328247070313
+        },
+        "size": {
+            "x": 220.0,
+            "y": 92.00006103515625
+        },
+        "fontSize": 24,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 26,
+        "padTop": 51,
+        "padRight": 70,
+        "padBottom": 53
+    },
     "modePanelBox": {
         "anchor": 0,
         "offset": {
@@ -373,9 +445,13 @@
     "hintToss": "Hold SPACE (Charges Force) or Drag Mouse \n Angle: {angle}° (W/S) | Right-Click: Cancel",
     "hintFlick": "Hold SPACE (Charges Force) or Drag Mouse |\n Force: Q/E or Scroll | Right-Click: Cancel",
     "changeMode": "Change Mode",
+    "pauseButton": "Pause",
     "switchToFlick": "Switch to Flick (T)",
     "switchToToss": "Switch to Throw (T)",
     "changeTarget": "Change Target (TAB)",
+    "pauseTitleText": "GAME PAUSED",
+    "pauseRetryBtnText": "Retry",
+    "pauseHubBtnText": "Back to Hub",
     "modeHeaderText": " SELECT GAME MODE",
     "modePlayersLabel": "Players :",
     "modeStakeLabel": "Taya Stake:",
