@@ -44,6 +44,9 @@ public class AmmoHUDManager : MonoBehaviour
     [SerializeField, Range(0f, 0.4f)] private float weightEdgeWidth = 0f;
     [Tooltip("Bold makes the Chalk font messy at small sizes. Leave it off.")]
     [SerializeField] private bool weightBold = false;
+    [Tooltip("Puts the weight on a small dark tag at the bottom of the rock icon. This is the most readable look. Turn it off to write the number straight on the picture.")]
+    [SerializeField] private bool weightBackground = true;
+    [SerializeField] private Color weightBackgroundColor = new Color(0.1f, 0.06f, 0.03f, 0.8f);
 
     [Header("Energy Panel (teaching)")]
     [Tooltip("Shows STORED ENERGY while you pull and MOTION ENERGY after you shoot, so the player sees energy change form.")]
@@ -722,22 +725,59 @@ public class AmmoHUDManager : MonoBehaviour
 
     private void CreateWeightLabel(Transform iconTransform, float mass)
     {
-        // Built the same way as the energy panel's text (that one shows the Chalk font correctly),
-        // so the weight number uses the same working font and material.
-        TextMeshProUGUI label = CreateEnergyText("WeightLabel", iconTransform);
+        // A small dark "tag" sits on the bottom of the rock icon and the weight is written on it.
+        // The tag gives the text a plain, solid background, so it stays readable on any rock picture,
+        // on the cream panel, and under glow / post-processing effects.
+        float height = Mathf.Max(16f, weightFontSize * 1.35f);
+
+        GameObject tag = new GameObject("WeightLabel", typeof(RectTransform));
+        tag.layer = iconTransform.gameObject.layer;
+        tag.transform.SetParent(iconTransform, false);
+
+        RectTransform tagRect = tag.GetComponent<RectTransform>();
+        tagRect.anchorMin = new Vector2(0.04f, 0f);
+        tagRect.anchorMax = new Vector2(0.96f, 0f);
+        tagRect.pivot = new Vector2(0.5f, 0f);
+        tagRect.sizeDelta = new Vector2(0f, height);
+        tagRect.anchoredPosition = new Vector2(0f, 1f);
+
+        if (weightBackground)
+        {
+            Image bg = tag.AddComponent<Image>();
+            bg.color = weightBackgroundColor;
+            bg.raycastTarget = false;
+        }
+
+        // The text itself (own object, so the icon's tint / outline can never touch it)
+        TextMeshProUGUI label = CreateEnergyText("Text", tag.transform);
 
         RectTransform rect = label.rectTransform;
-        rect.anchorMin = new Vector2(0f, 0f);
-        rect.anchorMax = new Vector2(1f, 0f);
-        rect.pivot = new Vector2(0.5f, 0f);
-        rect.sizeDelta = new Vector2(0f, weightFontSize + 8f);
-        rect.anchoredPosition = new Vector2(0f, 2f);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = new Vector2(2f, 0f);
+        rect.offsetMax = new Vector2(-2f, 0f);
 
-        label.fontSize = weightFontSize;
-        label.fontStyle = weightBold ? FontStyles.Bold : FontStyles.Normal;
+        // Use the Weight Font you picked
+        if (weightFont != null) label.font = weightFont;
+
+        label.fontStyle = (weightBold && !weightBackground) ? FontStyles.Bold : FontStyles.Normal;
         label.alignment = TextAlignmentOptions.Center;
-        label.color = weightTextColor;
-        label.outlineWidth = weightEdgeWidth;
+
+        // Shrinks by itself so the weight always fits inside the tag, never chopped
+        label.enableAutoSizing = true;
+        label.fontSizeMax = weightFontSize;
+        label.fontSizeMin = Mathf.Max(6f, weightFontSize * 0.4f);
+        label.fontSize = weightFontSize;
+        label.overflowMode = TextOverflowModes.Overflow;
+        label.enableWordWrapping = false;
+
+        // On the dark tag the text must be light
+        Color textColor = weightTextColor;
+        if (weightBackground && (0.299f * textColor.r + 0.587f * textColor.g + 0.114f * textColor.b) < 0.5f) textColor = Color.white;
+        label.color = textColor;
+
+        // A thick outline wrecks small SDF text, so it is only used when there is no tag
+        label.outlineWidth = weightBackground ? 0f : weightEdgeWidth;
         label.outlineColor = Color.black;
         label.text = PhysicsText.Mass(mass);
     }
