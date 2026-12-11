@@ -89963,6 +89963,56 @@ MonoBehaviour:
   showHudShooterBadge: 1
   shooterBadgeFormat: 'SHOOTING: {player}'
   shooterRingScale: -0.44
+  pauseKey: 27
+  hubSceneName: PLAZA HUB
+  pausePanelLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 16
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  pauseTitleLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 28
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  pauseRetryBtnLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 19
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  pauseHubBtnLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 19
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  pauseTitleText: GAME PAUSED
+  pauseButtonText: Pause
+  pauseRetryButtonText: Retry
+  pauseBackToHubButtonText: Back to Hub
   showModePanelOnStart: 1
   panelWidthRatio: 0.95
   panelHeightRatio: 0.94
