@@ -2,12 +2,12 @@
     "banner": {
         "anchor": 1,
         "offset": {
-            "x": -640.6666870117188,
-            "y": 14.666601181030274
+            "x": -684.0,
+            "y": 37.33325958251953
         },
         "size": {
-            "x": 682.6669311523438,
-            "y": 142.6666259765625
+            "x": 575.333740234375,
+            "y": 148.66661071777345
         },
         "fontSize": 32,
         "textAlign": 4,
@@ -20,8 +20,8 @@
     "standings": {
         "anchor": 2,
         "offset": {
-            "x": 24.666748046875,
-            "y": 24.0
+            "x": 1.3333740234375,
+            "y": 24.666671752929689
         },
         "size": {
             "x": 521.3330078125,
@@ -46,6 +46,24 @@
             "y": 66.66668701171875
         },
         "fontSize": 29,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "shooterBadge": {
+        "anchor": 0,
+        "offset": {
+            "x": 1635.999755859375,
+            "y": 254.00003051757813
+        },
+        "size": {
+            "x": 272.0,
+            "y": 106.00000762939453
+        },
+        "fontSize": 23,
         "textAlign": 4,
         "rotation": 0.0,
         "padLeft": 0,
@@ -171,11 +189,11 @@
             "x": 523.3668212890625,
             "y": 603.0665283203125
         },
-        "fontSize": 27,
+        "fontSize": 29,
         "textAlign": 0,
         "rotation": 0.0,
         "padLeft": 0,
-        "padTop": 29,
+        "padTop": 64,
         "padRight": 0,
         "padBottom": 0
     },
@@ -189,23 +207,23 @@
             "x": 0.0,
             "y": 0.0
         },
-        "fontSize": 27,
+        "fontSize": 29,
         "textAlign": 0,
         "rotation": 0.0,
         "padLeft": 0,
-        "padTop": 22,
+        "padTop": 68,
         "padRight": 0,
         "padBottom": 0
     },
     "playMode1Btn": {
         "anchor": 0,
         "offset": {
-            "x": -2.6666259765625,
-            "y": -16.66668701171875
+            "x": -7.33331298828125,
+            "y": -41.3333740234375
         },
         "size": {
-            "x": 0.0,
-            "y": 0.0
+            "x": 468.70013427734377,
+            "y": 80.00006103515625
         },
         "fontSize": 23,
         "textAlign": 4,
@@ -218,12 +236,12 @@
     "playMode2Btn": {
         "anchor": 0,
         "offset": {
-            "x": -4.6666259765625,
-            "y": -16.6666259765625
+            "x": 10.66741943359375,
+            "y": -42.00030517578125
         },
         "size": {
-            "x": 0.0,
-            "y": 0.0
+            "x": 459.36688232421877,
+            "y": 82.0
         },
         "fontSize": 23,
         "textAlign": 4,
@@ -342,8 +360,9 @@
         "padBottom": 0
     },
     "manoBanner": "Hold SPACE (charges force) or\n Drag Mouse to Toss",
-    "tatlongBanner": "TATLONG BUTAS - {player} [{goal}] | Hold SPACE or Drag Mouse to Pitik{hint}",
+    "tatlongBanner": "Pamano Winner {player}:",
     "bilogBanner": "BILOG / TATSING ({shot}) - {player} [Captured: {captured}] | Remaining: {remaining}{hint}",
+    "shooterBadgeFormat": "SHOOTING: {player}",
     "standingsTitle": "PLAYER STANDINGS",
     "standingsRow": "{player}: Target: Hole {hole}",
     "standingsKiller": "{player}: KILLER | Taya: {taya}",
@@ -363,13 +382,13 @@
     "mode1TitleText": "MODE 1: BILOG / TATSING",
     "mode1SubText": "Circle Knockout",
     "mode1RulesText": "• Toss Pamato closest to Mano line for turn order.\n\n• Shoot from outside the circle to knock Taya marbles out.\n\n• Capture & Streak: Knockouts earn an extra turn.\n\n• Kulong Penalty: Stopping inside the circle ends your turn.",
-    "playMode1BtnText": "PLAY MODE 1: BILOG",
+    "playMode1BtnText": "PLAY MODE 1: JOLEN NORMAL",
     "mode2TitleText": "MODE 2: TATLONG BUTAS",
     "mode2SubText": "Three-Hole Course",
     "mode2RulesText": "• Flick (Pitik) sequentially into Hole 1 -> Hole 2 -> Hole 3.\n\n• Sinking your target hole grants a Bonus Turn.\n\n• Killer State: Completing all holes unlocks attack mode.\n\n• Strike opponents' Pamato to eliminate.",
     "playMode2BtnText": "PLAY MODE 2: JOLENS QUICK",
     "setupTitleText": "PLAYER SETUP",
-    "setupSubText": "Name each player and pick a Pamato. \nThe Mano toss decides who shoots first.",
+    "setupSubText": "Name each player and pick a Pamato. \nThePamano toss decides who shoots first.",
     "setupBackBtnText": "BACK",
     "setupStartBtnText": "START GAME"
 }

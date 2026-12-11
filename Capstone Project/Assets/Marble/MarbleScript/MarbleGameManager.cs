@@ -52,7 +52,7 @@ public class HudElementLayout
 public class HudLayoutSave
 {
     // In-Game HUD layouts
-    public HudElementLayout banner, standings, forceBar, hint, buttons;
+    public HudElementLayout banner, standings, forceBar, shooterBadge, hint, buttons;
 
     // Mode Selection Panel layouts
     public HudElementLayout modePanelBox, modeHeader, modePlayersSetup, modeStakeSetup;
@@ -62,7 +62,7 @@ public class HudLayoutSave
     public HudElementLayout setupPanelBox, setupTitle, setupSubtitle, setupRows, setupBackBtn, setupStartBtn;
 
     // Editable In-Game HUD texts
-    public string manoBanner, tatlongBanner, bilogBanner;
+    public string manoBanner, tatlongBanner, bilogBanner, shooterBadgeFormat;
     public string standingsTitle, standingsRow, standingsKiller, standingsWaiting, standingsEliminated;
     public string forceLabel, aimingLabel, hintToss, hintFlick;
     public string changeMode, switchToFlick, switchToToss, changeTarget;
@@ -118,6 +118,16 @@ public class MarbleGameManager : MonoBehaviour
     public JolenCourtGenerator court;
     public GameObject jolenPrefab;
     public Camera mainCamera;
+
+    [Header("Active Shooter Indicator (3D & HUD)")]
+    [Tooltip("Show a 3D ring and marker around/above the Pamato of the player currently taking the shot")]
+    public bool show3DShooterIndicator = true;
+    [Tooltip("Show the active shooter badge in the HUD")]
+    public bool showHudShooterBadge = true;
+    [Tooltip("Placeholders: {player} {phase} {mode}")]
+    public string shooterBadgeFormat = "SHOOTING: {player}";
+    [Tooltip("Scale multiplier for the 3D active shooter ring")]
+    public float shooterRingScale = 1.35f;
 
     [Header("Mode Selection Panel — Size & Frame Margins")]
     [Tooltip("Show the Mode 1 / Mode 2 selection panel automatically when Play starts")]
@@ -205,6 +215,7 @@ public class MarbleGameManager : MonoBehaviour
     public HudElementLayout hudBanner = new HudElementLayout(HudAnchor.TopCenter, new Vector2(0f, 20f), new Vector2(0f, 42f), 16);
     public HudElementLayout hudStandings = new HudElementLayout(HudAnchor.TopRight, new Vector2(20f, 72f), new Vector2(300f, 0f), 14, TextAnchor.MiddleCenter);
     public HudElementLayout hudForceBar = new HudElementLayout(HudAnchor.TopLeft, new Vector2(20f, 72f), new Vector2(290f, 26f), 14);
+    public HudElementLayout hudShooterBadge = new HudElementLayout(HudAnchor.TopLeft, new Vector2(320f, 72f), new Vector2(230f, 26f), 14);
     public HudElementLayout hudHint = new HudElementLayout(HudAnchor.TopLeft, new Vector2(20f, 124f), new Vector2(595f, 26f), 13);
     [Tooltip("Position of the button row (Change Mode / Toss / Target). Size = first button")]
     public HudElementLayout hudButtons = new HudElementLayout(HudAnchor.TopLeft, new Vector2(20f, 156f), new Vector2(140f, 34f), 14);
@@ -421,6 +432,11 @@ public class MarbleGameManager : MonoBehaviour
     private Transform groundTargetDot;
     private Material groundDotMaterial;
 
+    private GameObject shooterIndicatorRoot;
+    private Transform shooterIndicatorRing;
+    private Transform shooterIndicatorBeacon;
+    private Material shooterIndicatorMat;
+
     private string statusBanner = "";
     private bool isInitialized = false;
 
@@ -451,6 +467,7 @@ public class MarbleGameManager : MonoBehaviour
 
         SetupAngryBirdsTrajectory();
         SetupGroundAimVisuals();
+        SetupActiveShooterIndicator();
         InitializePlayerSlots();
         SpawnTayaPoolForActiveMode();
 
@@ -465,6 +482,7 @@ public class MarbleGameManager : MonoBehaviour
         {
             court.SetPamanoLineVisible(true);
             HideAllAimVisuals();
+            HideActiveShooterIndicator();
         }
     }
 
@@ -512,6 +530,7 @@ public class MarbleGameManager : MonoBehaviour
         isMousePulling = false;
         isTudlaThrowMode = false;
         HideAllAimVisuals();
+        HideActiveShooterIndicator();
         isPlayerSetupOpen = false;
         isModePanelOpen = true;
         hudSelectedId = 0;
@@ -706,6 +725,76 @@ public class MarbleGameManager : MonoBehaviour
         {
             mat.SetColor("_BaseColor", color);
         }
+    }
+
+    private void SetupActiveShooterIndicator()
+    {
+        shooterIndicatorRoot = new GameObject("ActiveShooterIndicator");
+        shooterIndicatorRoot.transform.SetParent(transform);
+        shooterIndicatorMat = CreateUnlitMaterial(Color.yellow);
+
+        GameObject ringObj = new GameObject("ShooterGroundRing");
+        ringObj.transform.SetParent(shooterIndicatorRoot.transform, false);
+        ringObj.AddComponent<MeshFilter>().sharedMesh = BuildHollowRingMesh(0.11f, 0.025f);
+        MeshRenderer ringRend = ringObj.AddComponent<MeshRenderer>();
+        ringRend.sharedMaterial = shooterIndicatorMat;
+        ringRend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        ringRend.receiveShadows = false;
+        shooterIndicatorRing = ringObj.transform;
+
+        GameObject beaconObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        beaconObj.name = "ShooterBeacon";
+        beaconObj.transform.SetParent(shooterIndicatorRoot.transform, false);
+        Destroy(beaconObj.GetComponent<Collider>());
+        beaconObj.GetComponent<Renderer>().sharedMaterial = shooterIndicatorMat;
+        beaconObj.transform.localScale = new Vector3(0.065f, 0.065f, 0.065f);
+        beaconObj.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
+        shooterIndicatorBeacon = beaconObj.transform;
+
+        shooterIndicatorRoot.SetActive(false);
+    }
+
+    private void HideActiveShooterIndicator()
+    {
+        if (shooterIndicatorRoot != null) shooterIndicatorRoot.SetActive(false);
+    }
+
+    private void UpdateActiveShooterIndicator()
+    {
+        if (!show3DShooterIndicator || shooterIndicatorRoot == null)
+        {
+            HideActiveShooterIndicator();
+            return;
+        }
+
+        if (!isInitialized || isModePanelOpen || currentPhase == GamePhase.RoundOver ||
+            turnState == TurnState.MarblesMoving || playerSlots.Count == 0)
+        {
+            HideActiveShooterIndicator();
+            return;
+        }
+
+        PlayerSlot activeSlot = playerSlots[currentTurnIndex];
+        if (activeSlot == null || activeSlot.isEliminated || activeSlot.marble == null || !activeSlot.marble.gameObject.activeInHierarchy)
+        {
+            HideActiveShooterIndicator();
+            return;
+        }
+
+        shooterIndicatorRoot.SetActive(true);
+        SetMaterialColor(shooterIndicatorMat, activeSlot.playerColor);
+
+        Vector3 marblePos = activeSlot.marble.transform.position;
+        float groundY = court != null ? court.transform.position.y + 0.022f : marblePos.y - 0.04f;
+        float scale = (court != null ? court.transform.lossyScale.x : 1f) * shooterRingScale;
+        float pulse = 1f + 0.12f * Mathf.Sin(Time.time * 5f);
+
+        shooterIndicatorRing.position = new Vector3(marblePos.x, groundY, marblePos.z);
+        shooterIndicatorRing.localScale = new Vector3(scale * pulse, 1f, scale * pulse);
+
+        float bob = 0.24f + 0.04f * Mathf.Sin(Time.time * 4.5f);
+        shooterIndicatorBeacon.position = new Vector3(marblePos.x, marblePos.y + bob, marblePos.z);
+        shooterIndicatorBeacon.rotation = Quaternion.Euler(45f, Time.time * 120f, 45f);
     }
 
     private void SetupAngryBirdsTrajectory()
@@ -1297,6 +1386,7 @@ public class MarbleGameManager : MonoBehaviour
     private void Update()
     {
         AnimateTargetHoleHighlight();
+        UpdateActiveShooterIndicator();
 
         if (Input.GetKeyDown(hudEditKey))
         {
@@ -1641,6 +1731,7 @@ public class MarbleGameManager : MonoBehaviour
         isSpaceHeld = false;
         isMousePulling = false;
         HideAllAimVisuals();
+        HideActiveShooterIndicator();
 
         foreach (var slot in playerSlots)
         {
@@ -2143,6 +2234,18 @@ public class MarbleGameManager : MonoBehaviour
         GUI.Label(rect, text, style);
     }
 
+    private string FormatShooterBadgeText(PlayerSlot activeSlot)
+    {
+        string phaseLabel = currentPhase == GamePhase.Pamano ? "MANO" : "SHOOT";
+        string modeLabel = court != null && court.gameMode == JolenCourtGenerator.GameMode.Mode1_BilogTatsing
+            ? "BILOG"
+            : "TATLONG BUTAS";
+        return (shooterBadgeFormat ?? "SHOOTING: {player}")
+            .Replace("{player}", activeSlot != null ? activeSlot.playerName : "")
+            .Replace("{phase}", phaseLabel)
+            .Replace("{mode}", modeLabel);
+    }
+
     private void OnGUI()
     {
         if (!isInitialized) return;
@@ -2161,6 +2264,7 @@ public class MarbleGameManager : MonoBehaviour
         float standingsH = hudStandings.size.y > 0f ? hudStandings.size.y : 30f + playerSlots.Count * 24f;
         Rect standingsRect = GetHudRect(hudStandings, 300f, standingsH);
         Rect forceRect = GetHudRect(hudForceBar, 290f, 26f);
+        Rect shooterBadgeRect = GetHudRect(hudShooterBadge, 230f, 26f);
         Rect hintRect = GetHudRect(hudHint, 595f, 26f);
         Rect buttonsRect = GetHudRect(hudButtons, 140f, 34f);
 
@@ -2171,6 +2275,7 @@ public class MarbleGameManager : MonoBehaviour
                 new KeyValuePair<HudElementLayout, Rect>(hudBanner, bannerRect),
                 new KeyValuePair<HudElementLayout, Rect>(hudStandings, standingsRect),
                 new KeyValuePair<HudElementLayout, Rect>(hudForceBar, forceRect),
+                new KeyValuePair<HudElementLayout, Rect>(hudShooterBadge, shooterBadgeRect),
                 new KeyValuePair<HudElementLayout, Rect>(hudHint, hintRect),
                 new KeyValuePair<HudElementLayout, Rect>(hudButtons, buttonsRect)
             };
@@ -2270,6 +2375,32 @@ public class MarbleGameManager : MonoBehaviour
             UpdatePowerValueFromNormalized();
             EndHudRotation(mForce);
 
+            // ---- Active Shooter HUD Badge ----
+            if ((showHudShooterBadge || hudEditMode) && playerSlots.Count > 0)
+            {
+                PlayerSlot activeShooter = playerSlots[currentTurnIndex];
+                Matrix4x4 mShooter = BeginHudRotation(shooterBadgeRect, hudShooterBadge.rotation);
+                GUI.Box(shooterBadgeRect, GUIContent.none, MakeHudBoxStyle(hudForceBarBackground, hudShooterBadge.fontSize, TextAnchor.MiddleCenter));
+
+                Color prevBadgeColor = GUI.color;
+                Color accent = activeShooter != null ? activeShooter.playerColor : Color.yellow;
+                GUI.color = new Color(accent.r, accent.g, accent.b, 0.45f);
+                GUI.DrawTexture(new Rect(shooterBadgeRect.x + 2f, shooterBadgeRect.y + 2f, shooterBadgeRect.width - 4f, shooterBadgeRect.height - 4f), Texture2D.whiteTexture);
+
+                GUI.color = accent;
+                GUI.DrawTexture(new Rect(shooterBadgeRect.x + 6f, shooterBadgeRect.y + 5f, 12f, shooterBadgeRect.height - 10f), Texture2D.whiteTexture);
+                GUI.color = prevBadgeColor;
+
+                string badgeText = FormatShooterBadgeText(activeShooter);
+                GUIStyle badgeLabel = MakeHudLabelStyle(hudShooterBadge.fontSize, hudShooterBadge.textAlign, FontStyle.Bold);
+                FitHudText(badgeLabel, badgeText, shooterBadgeRect.width - 28f);
+                Rect badgeTextRect = PadRect(shooterBadgeRect, hudShooterBadge);
+                badgeTextRect.x += 22f;
+                badgeTextRect.width -= 26f;
+                DrawHudLabel(badgeTextRect, badgeText, badgeLabel);
+                EndHudRotation(mShooter);
+            }
+
             // ---- Controls hint ----
             Matrix4x4 mHint = BeginHudRotation(hintRect, hudHint.rotation);
             string controlsHint = (currentPhase == GamePhase.Pamano || isTudlaThrowMode)
@@ -2344,7 +2475,7 @@ public class MarbleGameManager : MonoBehaviour
             }
         }
 
-        if (hudEditMode) DrawHudEditOverlay(bannerRect, standingsRect, forceRect, hintRect, buttonsRect);
+        if (hudEditMode) DrawHudEditOverlay(bannerRect, standingsRect, forceRect, shooterBadgeRect, hintRect, buttonsRect);
     }
 
     // ================= UI layout helpers & universal live edit mode =================
@@ -2483,17 +2614,19 @@ public class MarbleGameManager : MonoBehaviour
         GUI.Label(new Rect(r.x + 4f, r.y - 17f, 220f, 18f), label, tag);
     }
 
-    private void DrawHudEditOverlay(Rect banner, Rect standings, Rect force, Rect hint, Rect buttons)
+    private void DrawHudEditOverlay(Rect banner, Rect standings, Rect force, Rect shooterBadge, Rect hint, Rect buttons)
     {
         Color c = new Color(1f, 0.85f, 0.1f, 0.95f);
         Color sel = new Color(0.2f, 1f, 0.4f, 1f);
         DrawHudOutline(banner, "BANNER", hudSelectedId == 0 ? sel : c);
         DrawHudOutline(standings, "STANDINGS", hudSelectedId == 1 ? sel : c);
         DrawHudOutline(force, "FORCE BAR", hudSelectedId == 2 ? sel : c);
-        DrawHudOutline(hint, "CONTROLS HINT", hudSelectedId == 3 ? sel : c);
-        DrawHudOutline(buttons, "BUTTONS", hudSelectedId == 4 ? sel : c);
-        DrawUniversalEditPanel(new string[] { "BANNER", "STANDINGS", "FORCE BAR", "CONTROLS HINT", "BUTTONS" },
-            new HudElementLayout[] { hudBanner, hudStandings, hudForceBar, hudHint, hudButtons }, 0);
+        DrawHudOutline(shooterBadge, "SHOOTER BADGE", hudSelectedId == 3 ? sel : c);
+        DrawHudOutline(hint, "CONTROLS HINT", hudSelectedId == 4 ? sel : c);
+        DrawHudOutline(buttons, "BUTTONS", hudSelectedId == 5 ? sel : c);
+        DrawUniversalEditPanel(
+            new string[] { "BANNER", "STANDINGS", "FORCE BAR", "SHOOTER BADGE", "CONTROLS HINT", "BUTTONS" },
+            new HudElementLayout[] { hudBanner, hudStandings, hudForceBar, hudShooterBadge, hudHint, hudButtons }, 0);
         DrawEditBottomBar();
     }
 
@@ -2595,10 +2728,13 @@ public class MarbleGameManager : MonoBehaviour
                     HudTextField("Aiming label  {percent} {value}", ref aimingLabelFormat, false, ref y, p);
                     break;
                 case 3:
+                    HudTextField("Shooter badge  {player} {phase} {mode}", ref shooterBadgeFormat, false, ref y, p);
+                    break;
+                case 4:
                     HudTextField("Toss hint  {angle}", ref hintTossFormat, true, ref y, p);
                     HudTextField("Flick hint", ref hintFlickText, true, ref y, p);
                     break;
-                case 4:
+                case 5:
                     HudTextField("Change Mode button", ref changeModeButtonText, false, ref y, p);
                     HudTextField("Switch to Flick button", ref switchToFlickButtonText, false, ref y, p);
                     HudTextField("Switch to Toss button", ref switchToTossButtonText, false, ref y, p);
@@ -2712,6 +2848,7 @@ public class MarbleGameManager : MonoBehaviour
             banner = hudBanner,
             standings = hudStandings,
             forceBar = hudForceBar,
+            shooterBadge = hudShooterBadge,
             hint = hudHint,
             buttons = hudButtons,
 
@@ -2734,6 +2871,7 @@ public class MarbleGameManager : MonoBehaviour
             manoBanner = manoBannerFormat,
             tatlongBanner = tatlongBannerFormat,
             bilogBanner = bilogBannerFormat,
+            shooterBadgeFormat = shooterBadgeFormat,
             standingsTitle = standingsTitleText,
             standingsRow = standingsRowFormat,
             standingsKiller = standingsKillerFormat,
@@ -2814,6 +2952,7 @@ public class MarbleGameManager : MonoBehaviour
         hudBanner.CopyFrom(data.banner);
         hudStandings.CopyFrom(data.standings);
         hudForceBar.CopyFrom(data.forceBar);
+        hudShooterBadge.CopyFrom(data.shooterBadge);
         hudHint.CopyFrom(data.hint);
         hudButtons.CopyFrom(data.buttons);
 
@@ -2836,6 +2975,7 @@ public class MarbleGameManager : MonoBehaviour
         if (!string.IsNullOrEmpty(data.manoBanner)) manoBannerFormat = data.manoBanner;
         if (!string.IsNullOrEmpty(data.tatlongBanner)) tatlongBannerFormat = data.tatlongBanner;
         if (!string.IsNullOrEmpty(data.bilogBanner)) bilogBannerFormat = data.bilogBanner;
+        if (!string.IsNullOrEmpty(data.shooterBadgeFormat)) shooterBadgeFormat = data.shooterBadgeFormat;
         if (!string.IsNullOrEmpty(data.standingsTitle)) standingsTitleText = data.standingsTitle;
         if (!string.IsNullOrEmpty(data.standingsRow)) standingsRowFormat = data.standingsRow;
         if (!string.IsNullOrEmpty(data.standingsKiller)) standingsKillerFormat = data.standingsKiller;
