@@ -2,8 +2,8 @@
     "banner": {
         "anchor": 1,
         "offset": {
-            "x": -684.0,
-            "y": 37.33325958251953
+            "x": -680.666748046875,
+            "y": 8.666595458984375
         },
         "size": {
             "x": 575.333740234375,
@@ -20,14 +20,14 @@
     "standings": {
         "anchor": 2,
         "offset": {
-            "x": 1.3333740234375,
-            "y": 24.666671752929689
+            "x": -15.3333740234375,
+            "y": 10.666648864746094
         },
         "size": {
-            "x": 521.3330078125,
-            "y": 213.99998474121095
+            "x": 598.666259765625,
+            "y": 232.66665649414063
         },
-        "fontSize": 30,
+        "fontSize": 25,
         "textAlign": 4,
         "rotation": 0.0,
         "padLeft": 0,
@@ -39,7 +39,7 @@
         "anchor": 0,
         "offset": {
             "x": 17.333328247070314,
-            "y": 332.6666259765625
+            "y": 304.00006103515627
         },
         "size": {
             "x": 369.33331298828127,
@@ -74,8 +74,8 @@
     "hint": {
         "anchor": 0,
         "offset": {
-            "x": -13.333343505859375,
-            "y": 168.6669921875
+            "x": -10.0,
+            "y": 138.66697692871095
         },
         "size": {
             "x": 608.3333129882813,
@@ -107,6 +107,62 @@
         "padRight": 0,
         "padBottom": 0
     },
+    "mode1CircleUi": {
+        "anchor": 0,
+        "offset": {
+            "x": 924.6666870117188,
+            "y": 14.666617393493653
+        },
+        "size": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "fontSize": 14,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "roundOverPlayAgainBtn": {
+        "anchor": 0,
+        "offset": {
+            "x": -38.0,
+            "y": 310.0000305175781
+        },
+        "size": {
+            "x": 253.00006103515626,
+            "y": 109.33331298828125
+        },
+        "fontSize": 29,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "roundOverChangeModeBtn": {
+        "anchor": 0,
+        "offset": {
+            "x": 43.333251953125,
+            "y": 306.66693115234377
+        },
+        "size": {
+            "x": 259.000244140625,
+            "y": 116.00003051757813
+        },
+        "fontSize": 29,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 77,
+        "padTop": 48,
+        "padRight": 55,
+        "padBottom": 0
+    },
+    "roundOverPlayAgainBtnText": "Play Again",
+    "roundOverChangeModeBtnText": "Change Mode",
     "pausePanelBox": {
         "anchor": 0,
         "offset": {
@@ -369,7 +425,7 @@
             "x": 0.0,
             "y": 0.0
         },
-        "fontSize": 36,
+        "fontSize": 26,
         "textAlign": 4,
         "rotation": 0.0,
         "padLeft": 0,
@@ -380,8 +436,8 @@
     "setupRows": {
         "anchor": 0,
         "offset": {
-            "x": 0.0,
-            "y": 0.0
+            "x": -34.0,
+            "y": -18.0
         },
         "size": {
             "x": 974.066162109375,
@@ -394,6 +450,24 @@
         "padTop": 79,
         "padRight": 0,
         "padBottom": 13
+    },
+    "setupTayaControls": {
+        "anchor": 0,
+        "offset": {
+            "x": 1.3331298828125,
+            "y": 81.33343505859375
+        },
+        "size": {
+            "x": 247.3331298828125,
+            "y": 477.7333984375
+        },
+        "fontSize": 31,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
     },
     "setupBackBtn": {
         "anchor": 0,
@@ -435,6 +509,7 @@
     "tatlongBanner": "Pamano Winner {player}:",
     "bilogBanner": "BILOG / TATSING ({shot}) - {player} [Captured: {captured}] | Remaining: {remaining}{hint}",
     "shooterBadgeFormat": "SHOOTING: {player}",
+    "mode1CircleUiText": "BILOG",
     "standingsTitle": "PLAYER STANDINGS",
     "standingsRow": "{player}: Target: Hole {hole}",
     "standingsKiller": "{player}: KILLER | Taya: {taya}",
@@ -465,6 +540,7 @@
     "playMode2BtnText": "PLAY MODE 2: JOLENS QUICK",
     "setupTitleText": "PLAYER SETUP",
     "setupSubText": "Name each player and pick a Pamato. \nThePamano toss decides who shoots first.",
+    "setupTayaFormatText": "Taya: {stake}/{max}",
     "setupBackBtnText": "BACK",
     "setupStartBtnText": "START GAME"
 }

@@ -55,6 +55,10 @@ public class HudLayoutSave
     // In-Game HUD layouts
     public HudElementLayout banner, standings, forceBar, shooterBadge, hint, buttons, mode1CircleUi;
 
+    // Round Over button layouts & texts
+    public HudElementLayout roundOverPlayAgainBtn, roundOverChangeModeBtn;
+    public string roundOverPlayAgainBtnText, roundOverChangeModeBtnText;
+
     // Pause Menu layouts
     public HudElementLayout pausePanelBox, pauseTitle, pauseRetryBtn, pauseHubBtn;
 
@@ -150,6 +154,12 @@ public class MarbleGameManager : MonoBehaviour
     public Color mode1CenterCircleUiColor = new Color(1f, 0.90f, 0.20f, 0.85f);
     public string mode1CenterCircleUiText = "BILOG";
     public HudElementLayout hudMode1CircleUi = new HudElementLayout(HudAnchor.TopCenter, new Vector2(0f, 180f), new Vector2(140f, 140f), 14);
+
+    [Header("Round Over Buttons — Layout & Editable Text (Press F2 to edit live!)")]
+    public HudElementLayout roundOverPlayAgainBtnLayout = new HudElementLayout(HudAnchor.TopLeft, Vector2.zero, new Vector2(195f, 46f), 17);
+    public HudElementLayout roundOverChangeModeBtnLayout = new HudElementLayout(HudAnchor.TopLeft, Vector2.zero, new Vector2(195f, 46f), 17);
+    public string roundOverPlayAgainButtonText = "Play Again";
+    public string roundOverChangeModeButtonText = "Change Mode";
 
     [Header("Pause Menu — Layout & Editable Text (Press F2 while paused!)")]
     public KeyCode pauseKey = KeyCode.Escape;
@@ -1143,7 +1153,7 @@ public class MarbleGameManager : MonoBehaviour
             return new Vector3(court.bilogCenter.x, 0.065f, court.bilogCenter.y);
         }
 
-        float maxClusterRadius = court.bilogRadius * 0.62f;
+        float maxClusterRadius = court.bilogRadius * 0.58f;
         float goldenAngle = 2.3999632f;
         float r = maxClusterRadius * Mathf.Sqrt((float)index / Mathf.Max(1, totalCount));
         float theta = index * goldenAngle;
@@ -2513,6 +2523,11 @@ public class MarbleGameManager : MonoBehaviour
         Rect buttonsRect = GetHudRect(hudButtons, 140f, 34f);
         Rect mode1CircleUiRect = GetHudRect(hudMode1CircleUi, 140f, 140f);
 
+        Rect defaultRoundOverPlayRect = new Rect(Screen.width * 0.5f - 205f, 75f, 195f, 46f);
+        Rect defaultRoundOverModeRect = new Rect(Screen.width * 0.5f + 10f, 75f, 195f, 46f);
+        Rect roundOverPlayRect = GetAdjustedRect(defaultRoundOverPlayRect, roundOverPlayAgainBtnLayout);
+        Rect roundOverModeRect = GetAdjustedRect(defaultRoundOverModeRect, roundOverChangeModeBtnLayout);
+
         if (hudEditMode && !isPaused)
         {
             var items = new List<KeyValuePair<HudElementLayout, Rect>>
@@ -2523,7 +2538,9 @@ public class MarbleGameManager : MonoBehaviour
                 new KeyValuePair<HudElementLayout, Rect>(hudShooterBadge, shooterBadgeRect),
                 new KeyValuePair<HudElementLayout, Rect>(hudHint, hintRect),
                 new KeyValuePair<HudElementLayout, Rect>(hudButtons, buttonsRect),
-                new KeyValuePair<HudElementLayout, Rect>(hudMode1CircleUi, mode1CircleUiRect)
+                new KeyValuePair<HudElementLayout, Rect>(hudMode1CircleUi, mode1CircleUiRect),
+                new KeyValuePair<HudElementLayout, Rect>(roundOverPlayAgainBtnLayout, roundOverPlayRect),
+                new KeyValuePair<HudElementLayout, Rect>(roundOverChangeModeBtnLayout, roundOverModeRect)
             };
             HandleGenericEditInput(items);
         }
@@ -2737,18 +2754,30 @@ public class MarbleGameManager : MonoBehaviour
             }
             EndHudRotation(mButtons);
         }
-        else if (currentPhase == GamePhase.RoundOver)
+
+        if (!isPaused && (currentPhase == GamePhase.RoundOver || hudEditMode))
         {
-            if (DrawHoverImageButton(new Rect(Screen.width * 0.5f - 205f, 75, 195, 46), "Play Again",
-                mode1ButtonImage, mode1ButtonHoverImage, 17, buttonTextColor, new Color(0.18f, 0.65f, 0.32f, 1f)))
+            Matrix4x4 mRoPlay = BeginHudRotation(roundOverPlayRect, roundOverPlayAgainBtnLayout.rotation);
+            if (DrawHoverImageButton(roundOverPlayRect, roundOverPlayAgainButtonText,
+                mode1ButtonImage, mode1ButtonHoverImage, roundOverPlayAgainBtnLayout.fontSize, buttonTextColor,
+                new Color(0.18f, 0.65f, 0.32f, 1f), false, null, roundOverPlayAgainBtnLayout.textAlign) && !hudEditMode)
             {
+                EndHudRotation(mRoPlay);
                 RestartRound();
+                return;
             }
-            if (DrawHoverImageButton(new Rect(Screen.width * 0.5f + 10f, 75, 195, 46), "Change Mode",
-                mode2ButtonImage, mode2ButtonHoverImage, 17, buttonTextColor, new Color(0.75f, 0.20f, 0.20f, 1f)))
+            EndHudRotation(mRoPlay);
+
+            Matrix4x4 mRoMode = BeginHudRotation(roundOverModeRect, roundOverChangeModeBtnLayout.rotation);
+            if (DrawHoverImageButton(roundOverModeRect, roundOverChangeModeButtonText,
+                mode2ButtonImage, mode2ButtonHoverImage, roundOverChangeModeBtnLayout.fontSize, buttonTextColor,
+                new Color(0.75f, 0.20f, 0.20f, 1f), false, null, roundOverChangeModeBtnLayout.textAlign) && !hudEditMode)
             {
+                EndHudRotation(mRoMode);
                 OpenModeSelectionPanel();
+                return;
             }
+            EndHudRotation(mRoMode);
         }
 
         if (isPaused)
@@ -2757,7 +2786,7 @@ public class MarbleGameManager : MonoBehaviour
         }
         else if (hudEditMode)
         {
-            DrawHudEditOverlay(bannerRect, standingsRect, forceRect, shooterBadgeRect, hintRect, buttonsRect, mode1CircleUiRect);
+            DrawHudEditOverlay(bannerRect, standingsRect, forceRect, shooterBadgeRect, hintRect, buttonsRect, mode1CircleUiRect, roundOverPlayRect, roundOverModeRect);
         }
     }
 
@@ -2987,7 +3016,7 @@ public class MarbleGameManager : MonoBehaviour
         GUI.Label(new Rect(r.x + 4f, r.y - 17f, 220f, 18f), label, tag);
     }
 
-    private void DrawHudEditOverlay(Rect banner, Rect standings, Rect force, Rect shooterBadge, Rect hint, Rect buttons, Rect mode1CircleUi)
+    private void DrawHudEditOverlay(Rect banner, Rect standings, Rect force, Rect shooterBadge, Rect hint, Rect buttons, Rect mode1CircleUi, Rect roPlay, Rect roMode)
     {
         Color c = new Color(1f, 0.85f, 0.1f, 0.95f);
         Color sel = new Color(0.2f, 1f, 0.4f, 1f);
@@ -2998,9 +3027,11 @@ public class MarbleGameManager : MonoBehaviour
         DrawHudOutline(hint, "CONTROLS HINT", hudSelectedId == 4 ? sel : c);
         DrawHudOutline(buttons, "BUTTONS", hudSelectedId == 5 ? sel : c);
         DrawHudOutline(mode1CircleUi, "MODE 1 CIRCLE UI", hudSelectedId == 6 ? sel : c);
+        DrawHudOutline(roPlay, "ROUND OVER PLAY BTN", hudSelectedId == 7 ? sel : c);
+        DrawHudOutline(roMode, "ROUND OVER MODE BTN", hudSelectedId == 8 ? sel : c);
         DrawUniversalEditPanel(
-            new string[] { "BANNER", "STANDINGS", "FORCE BAR", "SHOOTER BADGE", "CONTROLS HINT", "BUTTONS", "MODE 1 CIRCLE UI" },
-            new HudElementLayout[] { hudBanner, hudStandings, hudForceBar, hudShooterBadge, hudHint, hudButtons, hudMode1CircleUi }, 0);
+            new string[] { "BANNER", "STANDINGS", "FORCE BAR", "SHOOTER BADGE", "CONTROLS HINT", "BUTTONS", "MODE 1 CIRCLE UI", "ROUND OVER PLAY BTN", "ROUND OVER MODE BTN" },
+            new HudElementLayout[] { hudBanner, hudStandings, hudForceBar, hudShooterBadge, hudHint, hudButtons, hudMode1CircleUi, roundOverPlayAgainBtnLayout, roundOverChangeModeBtnLayout }, 0);
         DrawEditBottomBar();
     }
 
@@ -3119,6 +3150,12 @@ public class MarbleGameManager : MonoBehaviour
                     showMode1CenterCircleUi = GUI.Toggle(new Rect(p.x + 10f, y, p.width - 20f, 20f), showMode1CenterCircleUi, "Show Mode 1 Circle UI");
                     y += 24f;
                     HudTextField("Mode 1 Circle UI Label", ref mode1CenterCircleUiText, false, ref y, p);
+                    break;
+                case 7:
+                    HudTextField("Round Over Play button", ref roundOverPlayAgainButtonText, false, ref y, p);
+                    break;
+                case 8:
+                    HudTextField("Round Over Mode button", ref roundOverChangeModeButtonText, false, ref y, p);
                     break;
             }
             if (changed && playerSlots.Count > 0 && currentPhase != GamePhase.RoundOver)
@@ -3251,6 +3288,11 @@ public class MarbleGameManager : MonoBehaviour
             buttons = hudButtons,
             mode1CircleUi = hudMode1CircleUi,
 
+            roundOverPlayAgainBtn = roundOverPlayAgainBtnLayout,
+            roundOverChangeModeBtn = roundOverChangeModeBtnLayout,
+            roundOverPlayAgainBtnText = roundOverPlayAgainButtonText,
+            roundOverChangeModeBtnText = roundOverChangeModeButtonText,
+
             pausePanelBox = pausePanelLayout,
             pauseTitle = pauseTitleLayout,
             pauseRetryBtn = pauseRetryBtnLayout,
@@ -3376,6 +3418,11 @@ public class MarbleGameManager : MonoBehaviour
         hudHint.CopyFrom(data.hint);
         hudButtons.CopyFrom(data.buttons);
         hudMode1CircleUi.CopyFrom(data.mode1CircleUi);
+
+        roundOverPlayAgainBtnLayout.CopyFrom(data.roundOverPlayAgainBtn);
+        roundOverChangeModeBtnLayout.CopyFrom(data.roundOverChangeModeBtn);
+        if (!string.IsNullOrEmpty(data.roundOverPlayAgainBtnText)) roundOverPlayAgainButtonText = data.roundOverPlayAgainBtnText;
+        if (!string.IsNullOrEmpty(data.roundOverChangeModeBtnText)) roundOverChangeModeButtonText = data.roundOverChangeModeBtnText;
 
         pausePanelLayout.CopyFrom(data.pausePanelBox);
         pauseTitleLayout.CopyFrom(data.pauseTitle);

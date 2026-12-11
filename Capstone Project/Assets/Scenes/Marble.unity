@@ -22254,7 +22254,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1adb0cbe31466ad4d9086511bcdc27bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gameMode: 1
+  gameMode: 0
   courtWidth: 14.47
   courtLength: 9.76
   segmentsX: 81
@@ -89963,6 +89963,48 @@ MonoBehaviour:
   showHudShooterBadge: 1
   shooterBadgeFormat: 'SHOOTING: {player}'
   shooterRingScale: -0.44
+  showMode1CenterCircle: 1
+  mode1CircleLineWidth: 0.035
+  mode1CircleColor: {r: 1, g: 0.92, b: 0.25, a: 0.95}
+  showMode1CenterCircleUi: 1
+  mode1CenterCircleUiTexture: {fileID: 0}
+  mode1CenterCircleUiColor: {r: 1, g: 0.9, b: 0.2, a: 0.85}
+  mode1CenterCircleUiText: BILOG
+  hudMode1CircleUi:
+    anchor: 1
+    offset: {x: 0, y: 180}
+    size: {x: 140, y: 140}
+    fontSize: 14
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  roundOverPlayAgainBtnLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 195, y: 46}
+    fontSize: 17
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  roundOverChangeModeBtnLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 195, y: 46}
+    fontSize: 17
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  roundOverPlayAgainButtonText: Play Again
+  roundOverChangeModeButtonText: Change Mode
   pauseKey: 27
   hubSceneName: PLAZA HUB
   pausePanelLayout:
@@ -90155,6 +90197,17 @@ MonoBehaviour:
     padTop: 0
     padRight: 0
     padBottom: 0
+  setupTayaLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 17
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
   setupBackBtnLayout:
     anchor: 0
     offset: {x: 0, y: 0}
@@ -90197,6 +90250,7 @@ MonoBehaviour:
   setupTitleText: PLAYER SETUP
   setupSubtitleText: Name each player and pick a Pamato. The Mano toss decides who
     shoots first.
+  setupTayaFormat: 'Taya: {stake}/{max}'
   setupBackButtonText: BACK
   setupStartButtonText: START GAME
   hudFont: {fileID: 12800000, guid: 268bab2abcf70314c97fd6132cdf159a, type: 3}
@@ -90320,6 +90374,7 @@ MonoBehaviour:
   playerCount: 2
   pamatoScaleMultiplier: 1.18
   tayaStakePerPlayer: 3
+  playerTayaStakes: 030000000300000003000000030000000300000003000000
   tintMarbleMaterials: 1
   playerColors:
   - {r: 0.33143154, g: 0.8679245, b: 0.18422928, a: 1}
