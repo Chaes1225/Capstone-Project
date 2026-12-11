@@ -2,14 +2,14 @@
     "banner": {
         "anchor": 1,
         "offset": {
-            "x": 0.0,
-            "y": 20.0
+            "x": -640.6666870117188,
+            "y": 14.666601181030274
         },
         "size": {
-            "x": 0.0,
-            "y": 42.0
+            "x": 682.6669311523438,
+            "y": 142.6666259765625
         },
-        "fontSize": 16,
+        "fontSize": 32,
         "textAlign": 4,
         "rotation": 0.0,
         "padLeft": 0,
@@ -20,15 +20,15 @@
     "standings": {
         "anchor": 2,
         "offset": {
-            "x": 20.0,
-            "y": 72.0
+            "x": 24.666748046875,
+            "y": 24.0
         },
         "size": {
-            "x": 300.0,
-            "y": 0.0
+            "x": 521.3330078125,
+            "y": 213.99998474121095
         },
-        "fontSize": 14,
-        "textAlign": 3,
+        "fontSize": 30,
+        "textAlign": 4,
         "rotation": 0.0,
         "padLeft": 0,
         "padTop": 0,
@@ -38,14 +38,14 @@
     "forceBar": {
         "anchor": 0,
         "offset": {
-            "x": 20.0,
-            "y": 72.0
+            "x": 17.333328247070314,
+            "y": 332.6666259765625
         },
         "size": {
-            "x": 290.0,
-            "y": 26.0
+            "x": 369.33331298828127,
+            "y": 66.66668701171875
         },
-        "fontSize": 14,
+        "fontSize": 29,
         "textAlign": 4,
         "rotation": 0.0,
         "padLeft": 0,
@@ -56,14 +56,14 @@
     "hint": {
         "anchor": 0,
         "offset": {
-            "x": 20.0,
-            "y": 124.0
+            "x": -13.333343505859375,
+            "y": 168.6669921875
         },
         "size": {
-            "x": 595.0,
-            "y": 26.0
+            "x": 608.3333129882813,
+            "y": 140.66680908203126
         },
-        "fontSize": 13,
+        "fontSize": 27,
         "textAlign": 4,
         "rotation": 0.0,
         "padLeft": 0,
@@ -74,14 +74,14 @@
     "buttons": {
         "anchor": 0,
         "offset": {
-            "x": 20.0,
-            "y": 156.0
+            "x": 10.666656494140625,
+            "y": 953.3330688476563
         },
         "size": {
-            "x": 140.0,
-            "y": 34.0
+            "x": 248.6666717529297,
+            "y": 74.66644287109375
         },
-        "fontSize": 14,
+        "fontSize": 21,
         "textAlign": 4,
         "rotation": 0.0,
         "padLeft": 0,
@@ -92,12 +92,12 @@
     "modePanelBox": {
         "anchor": 0,
         "offset": {
-            "x": 0.0,
-            "y": 0.0
+            "x": -39.999969482421878,
+            "y": -40.666648864746097
         },
         "size": {
-            "x": 0.0,
-            "y": 0.0
+            "x": 1214.000244140625,
+            "y": 904.3001708984375
         },
         "fontSize": 23,
         "textAlign": 4,
@@ -135,7 +135,7 @@
             "x": 0.0,
             "y": 0.0
         },
-        "fontSize": 19,
+        "fontSize": 30,
         "textAlign": 3,
         "rotation": 0.0,
         "padLeft": 0,
@@ -153,7 +153,7 @@
             "x": 0.0,
             "y": 0.0
         },
-        "fontSize": 19,
+        "fontSize": 31,
         "textAlign": 3,
         "rotation": 0.0,
         "padLeft": 0,
@@ -168,14 +168,14 @@
             "y": 0.0
         },
         "size": {
-            "x": 0.0,
-            "y": 0.0
+            "x": 523.3668212890625,
+            "y": 603.0665283203125
         },
         "fontSize": 27,
         "textAlign": 0,
         "rotation": 0.0,
         "padLeft": 0,
-        "padTop": 0,
+        "padTop": 29,
         "padRight": 0,
         "padBottom": 0
     },
@@ -193,7 +193,7 @@
         "textAlign": 0,
         "rotation": 0.0,
         "padLeft": 0,
-        "padTop": 0,
+        "padTop": 22,
         "padRight": 0,
         "padBottom": 0
     },
@@ -341,32 +341,32 @@
         "padRight": 0,
         "padBottom": 0
     },
-    "manoBanner": "Hold SPACE (charges force) or Drag Mouse to Toss",
+    "manoBanner": "Hold SPACE (charges force) or\n Drag Mouse to Toss",
     "tatlongBanner": "TATLONG BUTAS - {player} [{goal}] | Hold SPACE or Drag Mouse to Pitik{hint}",
     "bilogBanner": "BILOG / TATSING ({shot}) - {player} [Captured: {captured}] | Remaining: {remaining}{hint}",
     "standingsTitle": "PLAYER STANDINGS",
-    "standingsRow": "{marker}{player}: Target: Hole {hole} | Taya: {taya}",
-    "standingsKiller": "{marker}{player}: KILLER | Taya: {taya}",
-    "standingsWaiting": "{marker}{player}: Waiting for turn...",
+    "standingsRow": "{player}: Target: Hole {hole}",
+    "standingsKiller": "{player}: KILLER | Taya: {taya}",
+    "standingsWaiting": "{player}: Waiting for turn...",
     "standingsEliminated": "{marker}{player}: ELIMINATED",
     "forceLabel": "FORCE: {percent}% ({value})",
     "aimingLabel": "AIMING: {percent}% ({value})",
-    "hintToss": "Hold SPACE (Charges Force) or Drag Mouse | Angle: {angle}° (W/S) | Right-Click: Cancel",
-    "hintFlick": "Hold SPACE (Charges Force) or Drag Mouse | Force: Q/E or Scroll | Right-Click: Cancel",
+    "hintToss": "Hold SPACE (Charges Force) or Drag Mouse \n Angle: {angle}° (W/S) | Right-Click: Cancel",
+    "hintFlick": "Hold SPACE (Charges Force) or Drag Mouse |\n Force: Q/E or Scroll | Right-Click: Cancel",
     "changeMode": "Change Mode",
-    "switchToFlick": "Switch to Pitik Flick (T)",
-    "switchToToss": "Switch to Tudla Throw (T)",
+    "switchToFlick": "Switch to Flick (T)",
+    "switchToToss": "Switch to Throw (T)",
     "changeTarget": "Change Target (TAB)",
     "modeHeaderText": " SELECT GAME MODE",
-    "modePlayersLabel": "Players ({count}):",
-    "modeStakeLabel": "Taya Stake ({stake} · Pot {pot}):",
+    "modePlayersLabel": "Players :",
+    "modeStakeLabel": "Taya Stake:",
     "mode1TitleText": "MODE 1: BILOG / TATSING",
     "mode1SubText": "Circle Knockout",
     "mode1RulesText": "• Toss Pamato closest to Mano line for turn order.\n\n• Shoot from outside the circle to knock Taya marbles out.\n\n• Capture & Streak: Knockouts earn an extra turn.\n\n• Kulong Penalty: Stopping inside the circle ends your turn.",
     "playMode1BtnText": "PLAY MODE 1: BILOG",
     "mode2TitleText": "MODE 2: TATLONG BUTAS",
     "mode2SubText": "Three-Hole Course",
-    "mode2RulesText": "• Flick (Pitik) sequentially into Hole 1 -> Hole 2 -> Hole 3.\n\n• Sinking your target hole grants a Bonus Turn.\n\n• Killer State: Completing all holes unlocks attack mode.\n\n• Strike opponents' Pamato to eliminate & win.",
+    "mode2RulesText": "• Flick (Pitik) sequentially into Hole 1 -> Hole 2 -> Hole 3.\n\n• Sinking your target hole grants a Bonus Turn.\n\n• Killer State: Completing all holes unlocks attack mode.\n\n• Strike opponents' Pamato to eliminate.",
     "playMode2BtnText": "PLAY MODE 2: JOLENS QUICK",
     "setupTitleText": "PLAYER SETUP",
     "setupSubText": "Name each player and pick a Pamato. \nThe Mano toss decides who shoots first.",
