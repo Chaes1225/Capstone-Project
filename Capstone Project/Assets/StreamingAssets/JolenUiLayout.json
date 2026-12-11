@@ -1,0 +1,470 @@
+{
+    "banner": {
+        "anchor": 1,
+        "offset": {
+            "x": -684.0,
+            "y": 37.33325958251953
+        },
+        "size": {
+            "x": 575.333740234375,
+            "y": 148.66661071777345
+        },
+        "fontSize": 32,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "standings": {
+        "anchor": 2,
+        "offset": {
+            "x": 1.3333740234375,
+            "y": 24.666671752929689
+        },
+        "size": {
+            "x": 521.3330078125,
+            "y": 213.99998474121095
+        },
+        "fontSize": 30,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "forceBar": {
+        "anchor": 0,
+        "offset": {
+            "x": 17.333328247070314,
+            "y": 332.6666259765625
+        },
+        "size": {
+            "x": 369.33331298828127,
+            "y": 66.66668701171875
+        },
+        "fontSize": 29,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "shooterBadge": {
+        "anchor": 0,
+        "offset": {
+            "x": 1635.999755859375,
+            "y": 254.00003051757813
+        },
+        "size": {
+            "x": 272.0,
+            "y": 106.00000762939453
+        },
+        "fontSize": 23,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "hint": {
+        "anchor": 0,
+        "offset": {
+            "x": -13.333343505859375,
+            "y": 168.6669921875
+        },
+        "size": {
+            "x": 608.3333129882813,
+            "y": 140.66680908203126
+        },
+        "fontSize": 27,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "buttons": {
+        "anchor": 0,
+        "offset": {
+            "x": 10.666656494140625,
+            "y": 953.3330688476563
+        },
+        "size": {
+            "x": 248.6666717529297,
+            "y": 74.66644287109375
+        },
+        "fontSize": 21,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "pausePanelBox": {
+        "anchor": 0,
+        "offset": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "size": {
+            "x": 623.333251953125,
+            "y": 321.99981689453127
+        },
+        "fontSize": 44,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "pauseTitle": {
+        "anchor": 0,
+        "offset": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "size": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "fontSize": 43,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 31,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "pauseRetryBtn": {
+        "anchor": 0,
+        "offset": {
+            "x": -2.0,
+            "y": -98.66671752929688
+        },
+        "size": {
+            "x": 242.0,
+            "y": 90.66680908203125
+        },
+        "fontSize": 25,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "pauseHubBtn": {
+        "anchor": 0,
+        "offset": {
+            "x": -32.00054931640625,
+            "y": -101.33328247070313
+        },
+        "size": {
+            "x": 220.0,
+            "y": 92.00006103515625
+        },
+        "fontSize": 24,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 26,
+        "padTop": 51,
+        "padRight": 70,
+        "padBottom": 53
+    },
+    "modePanelBox": {
+        "anchor": 0,
+        "offset": {
+            "x": -39.999969482421878,
+            "y": -40.666648864746097
+        },
+        "size": {
+            "x": 1214.000244140625,
+            "y": 904.3001708984375
+        },
+        "fontSize": 23,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "modeHeader": {
+        "anchor": 0,
+        "offset": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "size": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "fontSize": 38,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "modePlayersSetup": {
+        "anchor": 0,
+        "offset": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "size": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "fontSize": 30,
+        "textAlign": 3,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "modeStakeSetup": {
+        "anchor": 0,
+        "offset": {
+            "x": 8.00006103515625,
+            "y": -2.000093460083008
+        },
+        "size": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "fontSize": 31,
+        "textAlign": 3,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "mode1Card": {
+        "anchor": 0,
+        "offset": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "size": {
+            "x": 523.3668212890625,
+            "y": 603.0665283203125
+        },
+        "fontSize": 29,
+        "textAlign": 0,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 64,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "mode2Card": {
+        "anchor": 0,
+        "offset": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "size": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "fontSize": 29,
+        "textAlign": 0,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 68,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "playMode1Btn": {
+        "anchor": 0,
+        "offset": {
+            "x": -7.33331298828125,
+            "y": -41.3333740234375
+        },
+        "size": {
+            "x": 468.70013427734377,
+            "y": 80.00006103515625
+        },
+        "fontSize": 23,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "playMode2Btn": {
+        "anchor": 0,
+        "offset": {
+            "x": 10.66741943359375,
+            "y": -42.00030517578125
+        },
+        "size": {
+            "x": 459.36688232421877,
+            "y": 82.0
+        },
+        "fontSize": 23,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": -7,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "setupPanelBox": {
+        "anchor": 0,
+        "offset": {
+            "x": -24.666595458984376,
+            "y": 7.999961853027344
+        },
+        "size": {
+            "x": 1154.6669921875,
+            "y": 776.3002319335938
+        },
+        "fontSize": 28,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "setupTitle": {
+        "anchor": 0,
+        "offset": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "size": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "fontSize": 44,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "setupSubtitle": {
+        "anchor": 0,
+        "offset": {
+            "x": -0.66668701171875,
+            "y": 20.000030517578126
+        },
+        "size": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "fontSize": 36,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 22,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "setupRows": {
+        "anchor": 0,
+        "offset": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "size": {
+            "x": 974.066162109375,
+            "y": 595.0667724609375
+        },
+        "fontSize": 27,
+        "textAlign": 3,
+        "rotation": 0.0,
+        "padLeft": 15,
+        "padTop": 79,
+        "padRight": 0,
+        "padBottom": 13
+    },
+    "setupBackBtn": {
+        "anchor": 0,
+        "offset": {
+            "x": 10.66656494140625,
+            "y": -42.66668701171875
+        },
+        "size": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "fontSize": 30,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "setupStartBtn": {
+        "anchor": 0,
+        "offset": {
+            "x": -12.6663818359375,
+            "y": -39.33343505859375
+        },
+        "size": {
+            "x": 0.0,
+            "y": 0.0
+        },
+        "fontSize": 30,
+        "textAlign": 4,
+        "rotation": 0.0,
+        "padLeft": 0,
+        "padTop": 0,
+        "padRight": 0,
+        "padBottom": 0
+    },
+    "manoBanner": "Hold SPACE (charges force) or\n Drag Mouse to Toss",
+    "tatlongBanner": "Pamano Winner {player}:",
+    "bilogBanner": "BILOG / TATSING ({shot}) - {player} [Captured: {captured}] | Remaining: {remaining}{hint}",
+    "shooterBadgeFormat": "SHOOTING: {player}",
+    "standingsTitle": "PLAYER STANDINGS",
+    "standingsRow": "{player}: Target: Hole {hole}",
+    "standingsKiller": "{player}: KILLER | Taya: {taya}",
+    "standingsWaiting": "{player}: Waiting for turn...",
+    "standingsEliminated": "{marker}{player}: ELIMINATED",
+    "forceLabel": "FORCE: {percent}% ({value})",
+    "aimingLabel": "AIMING: {percent}% ({value})",
+    "hintToss": "Hold SPACE (Charges Force) or Drag Mouse \n Angle: {angle}° (W/S) | Right-Click: Cancel",
+    "hintFlick": "Hold SPACE (Charges Force) or Drag Mouse |\n Force: Q/E or Scroll | Right-Click: Cancel",
+    "changeMode": "Change Mode",
+    "pauseButton": "Pause",
+    "switchToFlick": "Switch to Flick (T)",
+    "switchToToss": "Switch to Throw (T)",
+    "changeTarget": "Change Target (TAB)",
+    "pauseTitleText": "GAME PAUSED",
+    "pauseRetryBtnText": "Retry",
+    "pauseHubBtnText": "Back to Hub",
+    "modeHeaderText": " SELECT GAME MODE",
+    "modePlayersLabel": "Players :",
+    "modeStakeLabel": "Taya Stake:",
+    "mode1TitleText": "MODE 1: BILOG / TATSING",
+    "mode1SubText": "Circle Knockout",
+    "mode1RulesText": "• Toss Pamato closest to Mano line for turn order.\n\n• Shoot from outside the circle to knock Taya marbles out.\n\n• Capture & Streak: Knockouts earn an extra turn.\n\n• Kulong Penalty: Stopping inside the circle ends your turn.",
+    "playMode1BtnText": "PLAY MODE 1: JOLEN NORMAL",
+    "mode2TitleText": "MODE 2: TATLONG BUTAS",
+    "mode2SubText": "Three-Hole Course",
+    "mode2RulesText": "• Flick (Pitik) sequentially into Hole 1 -> Hole 2 -> Hole 3.\n\n• Sinking your target hole grants a Bonus Turn.\n\n• Killer State: Completing all holes unlocks attack mode.\n\n• Strike opponents' Pamato to eliminate.",
+    "playMode2BtnText": "PLAY MODE 2: JOLENS QUICK",
+    "setupTitleText": "PLAYER SETUP",
+    "setupSubText": "Name each player and pick a Pamato. \nThePamano toss decides who shoots first.",
+    "setupBackBtnText": "BACK",
+    "setupStartBtnText": "START GAME"
+}

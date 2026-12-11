@@ -89959,6 +89959,10 @@ MonoBehaviour:
   court: {fileID: 161354288}
   jolenPrefab: {fileID: 5350966920501171410}
   mainCamera: {fileID: 1214141382}
+  show3DShooterIndicator: 1
+  showHudShooterBadge: 1
+  shooterBadgeFormat: 'SHOOTING: {player}'
+  shooterRingScale: -0.44
   showModePanelOnStart: 1
   panelWidthRatio: 0.95
   panelHeightRatio: 0.94
@@ -89969,6 +89973,182 @@ MonoBehaviour:
   outerFrameMarginX: 78.3
   outerFrameMarginTop: 81.2
   outerFrameMarginBottom: 108.7
+  modePanelLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 16
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  modeHeaderLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 28
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  modePlayersLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 17
+    textAlign: 3
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  modeStakeLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 17
+    textAlign: 3
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  mode1CardLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 16
+    textAlign: 0
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  mode2CardLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 16
+    textAlign: 0
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  playMode1BtnLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 19
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  playMode2BtnLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 19
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  setupPanelLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 16
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  setupTitleLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 28
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  setupSubtitleLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 15
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  setupRowsLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 18
+    textAlign: 3
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  setupBackBtnLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 19
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  setupStartBtnLayout:
+    anchor: 0
+    offset: {x: 0, y: 0}
+    size: {x: 0, y: 0}
+    fontSize: 19
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  modeHeaderText: "LARONG JOLEN \u2014 SELECT GAME MODE"
+  modePlayersLabelFormat: 'Players ({count}):'
+  modeStakeLabelFormat: "Taya Stake ({stake} \xB7 Pot {pot}):"
+  mode1TitleText: 'MODE 1: BILOG / TATSING'
+  mode1SubtitleText: Circle Knockout
+  mode1RulesText: "\u2022 Toss Pamato closest to Mano line for turn order.\n\n\u2022
+    Shoot from outside the circle to knock Taya marbles out.\n\n\u2022 Capture &
+    Streak: Knockouts earn an extra turn.\n\n\u2022 Kulong Penalty: Stopping inside
+    the circle ends your turn."
+  playMode1ButtonText: 'PLAY MODE 1: BILOG'
+  mode2TitleText: 'MODE 2: TATLONG BUTAS'
+  mode2SubtitleText: Three-Hole Course
+  mode2RulesText: "\u2022 Flick (Pitik) sequentially into Hole 1 -> Hole 2 -> Hole
+    3.\n\n\u2022 Sinking your target hole grants a Bonus Turn.\n\n\u2022 Killer State:
+    Completing all holes unlocks attack mode.\n\n\u2022 Strike opponents' Pamato
+    to eliminate & win."
+  playMode2ButtonText: 'PLAY MODE 2: TATLONG BUTAS'
+  setupTitleText: PLAYER SETUP
+  setupSubtitleText: Name each player and pick a Pamato. The Mano toss decides who
+    shoots first.
+  setupBackButtonText: BACK
+  setupStartButtonText: START GAME
   hudFont: {fileID: 12800000, guid: 268bab2abcf70314c97fd6132cdf159a, type: 3}
   hudBannerBackground: {fileID: 2800000, guid: db169495b8cd7af48abb5b774d1c2f50, type: 3}
   hudStandingsBackground: {fileID: 2800000, guid: db169495b8cd7af48abb5b774d1c2f50, type: 3}
@@ -90004,6 +90184,17 @@ MonoBehaviour:
     anchor: 0
     offset: {x: 20, y: 72}
     size: {x: 290, y: 26}
+    fontSize: 14
+    textAlign: 4
+    rotation: 0
+    padLeft: 0
+    padTop: 0
+    padRight: 0
+    padBottom: 0
+  hudShooterBadge:
+    anchor: 0
+    offset: {x: 320, y: 72}
+    size: {x: 230, y: 26}
     fontSize: 14
     textAlign: 4
     rotation: 0
@@ -90085,6 +90276,48 @@ MonoBehaviour:
   - {r: 0.95, g: 0.25, b: 0.25, a: 1}
   - {r: 0.1511659, g: 0.26132852, b: 0.745283, a: 1}
   - {r: 0.95, g: 0.75, b: 0.15, a: 1}
+  showPlayerSetupBeforeStart: 1
+  playerNames:
+  - Player 1
+  - Player 2
+  - Player 3
+  - Player 4
+  - Player 5
+  - Player 6
+  playerPamatoChoices: 000000000100000002000000030000000400000005000000
+  pamatoOptions:
+  - label: Blue
+    color: {r: 0.15, g: 0.55, b: 0.95, a: 1}
+    material: {fileID: 0}
+    prefabOverride: {fileID: 0}
+  - label: Red
+    color: {r: 0.95, g: 0.25, b: 0.25, a: 1}
+    material: {fileID: 0}
+    prefabOverride: {fileID: 0}
+  - label: Green
+    color: {r: 0.2, g: 0.8, b: 0.35, a: 1}
+    material: {fileID: 0}
+    prefabOverride: {fileID: 0}
+  - label: Yellow
+    color: {r: 0.95, g: 0.75, b: 0.15, a: 1}
+    material: {fileID: 0}
+    prefabOverride: {fileID: 0}
+  - label: Purple
+    color: {r: 0.62, g: 0.32, b: 0.85, a: 1}
+    material: {fileID: 0}
+    prefabOverride: {fileID: 0}
+  - label: Orange
+    color: {r: 1, g: 0.52, b: 0.1, a: 1}
+    material: {fileID: 0}
+    prefabOverride: {fileID: 0}
+  - label: Cyan
+    color: {r: 0.15, g: 0.85, b: 0.85, a: 1}
+    material: {fileID: 0}
+    prefabOverride: {fileID: 0}
+  - label: Pink
+    color: {r: 1, g: 0.5, b: 0.75, a: 1}
+    material: {fileID: 0}
+    prefabOverride: {fileID: 0}
   strictKulongPenalty: 1
   alwaysShootFromStartLineInBilog: 0
   allowTudlaThrowInBilog: 1
