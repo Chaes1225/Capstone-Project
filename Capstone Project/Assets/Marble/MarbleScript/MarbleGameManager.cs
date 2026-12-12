@@ -522,16 +522,6 @@ public class MarbleGameManager : MonoBehaviour
         return tutorialSystem != null && tutorialSystem.IsOpen;
     }
 
-    public int GetActiveTutorialTargetHoleIndex()
-    {
-        if (currentPhase == GamePhase.Pamano && manoTargetsHole1InTatlong) return 0;
-        if (playerSlots != null && playerSlots.Count > 0 && currentTurnIndex >= 0 && currentTurnIndex < playerSlots.Count)
-        {
-            return GetCurrentTargetHoleIndex(playerSlots[currentTurnIndex]);
-        }
-        return 0;
-    }
-
     private void Start()
     {
         EnsureTutorialSystem();
@@ -947,6 +937,31 @@ public class MarbleGameManager : MonoBehaviour
         int[] seq = GetTatlongHoleSequence();
         int idx = Mathf.Clamp(slot.sequenceStepIndex, 0, seq.Length - 1);
         return seq[idx];
+    }
+
+    public int GetActiveTutorialTargetHoleIndex()
+    {
+        if (court == null || court.gameMode != JolenCourtGenerator.GameMode.Mode2_TatlongButas)
+        {
+            return 0;
+        }
+
+        if (currentPhase == GamePhase.Pamano)
+        {
+            return 0;
+        }
+
+        if (playerSlots != null && playerSlots.Count > 0)
+        {
+            int safeIdx = Mathf.Clamp(currentTurnIndex, 0, playerSlots.Count - 1);
+            PlayerSlot slot = playerSlots[safeIdx];
+            if (slot != null && !slot.isEliminated && !slot.isKiller)
+            {
+                return GetCurrentTargetHoleIndex(slot);
+            }
+        }
+
+        return 0;
     }
 
     private string GetSequenceStepLabel(PlayerSlot slot)
@@ -1366,71 +1381,53 @@ public class MarbleGameManager : MonoBehaviour
         RefreshMode1CenterCircle();
 
         PlayerSlot activeSlot = playerSlots[currentTurnIndex];
-        if (activeSlot == null || activeSlot.isEliminated) return;
-
-        if (court != null)
-        {
-            court.SetPamanoLineVisible(currentPhase == GamePhase.Pamano ||
-                (currentPhase == GamePhase.MainGame && IsTatlongFirstHoleAttempt(activeSlot)));
-        }
-
+        court.SetPamanoLineVisible(currentPhase == GamePhase.Pamano ||
+            (currentPhase == GamePhase.MainGame && IsTatlongFirstHoleAttempt(activeSlot)));
         EnsureMarbleSpawnedForSlot(activeSlot, currentTurnIndex);
         JolenPlayerMarble active = activeSlot.marble;
-        if (active == null) return;
+        active.Rb.isKinematic = false;
+        active.Rb.constraints = RigidbodyConstraints.None;
 
-        if (active.Rb != null)
+        if (court.gameMode == JolenCourtGenerator.GameMode.Mode1_BilogTatsing)
         {
-            active.Rb.isKinematic = false;
-            active.Rb.constraints = RigidbodyConstraints.None;
-        }
-
-        if (court != null)
-        {
-            if (court.gameMode == JolenCourtGenerator.GameMode.Mode1_BilogTatsing)
+            if (currentPhase == GamePhase.MainGame &&
+                (activeSlot.wasKulong || alwaysShootFromStartLineInBilog || IsInsideBilogCircle(active.transform.position)))
             {
-                if (currentPhase == GamePhase.MainGame &&
-                    (activeSlot.wasKulong || alwaysShootFromStartLineInBilog || IsInsideBilogCircle(active.transform.position)))
-                {
-                    activeSlot.wasKulong = false;
-                    active.wasKulong = false;
-                    Vector3 resetSpot = court.transform.TransformPoint(new Vector3(0f, 0.08f, court.startLineZ - 0.15f));
-                    active.TeleportTo(resetSpot);
-                }
-            }
-            else if (court.gameMode == JolenCourtGenerator.GameMode.Mode2_TatlongButas)
-            {
-                court.HighlightTargetHole(GetCurrentTargetHoleIndex(activeSlot), activeSlot.isKiller);
+                activeSlot.wasKulong = false;
+                active.wasKulong = false;
+                Vector3 resetSpot = court.transform.TransformPoint(new Vector3(0f, 0.08f, court.startLineZ - 0.15f));
+                active.TeleportTo(resetSpot);
             }
         }
-
-        Vector3 targetPoint = active.transform.position + active.transform.forward;
-
-        if (court != null)
+        else if (court.gameMode == JolenCourtGenerator.GameMode.Mode2_TatlongButas)
         {
-            Vector3 activeLocal = court.transform.InverseTransformPoint(active.transform.position);
+            court.HighlightTargetHole(GetCurrentTargetHoleIndex(activeSlot), activeSlot.isKiller);
+        }
 
-            if (currentPhase == GamePhase.Pamano)
+        Vector3 activeLocal = court.transform.InverseTransformPoint(active.transform.position);
+        Vector3 targetPoint;
+
+        if (currentPhase == GamePhase.Pamano)
+        {
+            if (manoTargetsHole1InTatlong && court.gameMode == JolenCourtGenerator.GameMode.Mode2_TatlongButas)
+                targetPoint = court.GetTatlongHoleWorldPosition(0);
+            else
+                targetPoint = court.transform.TransformPoint(new Vector3(activeLocal.x, activeLocal.y, court.pamanoLineZ));
+        }
+        else if (court.gameMode == JolenCourtGenerator.GameMode.Mode1_BilogTatsing)
+        {
+            targetPoint = GetNearestActiveTayaOrCircleCenter();
+        }
+        else
+        {
+            if (activeSlot.isKiller)
             {
-                if (manoTargetsHole1InTatlong && court.gameMode == JolenCourtGenerator.GameMode.Mode2_TatlongButas)
-                    targetPoint = court.GetTatlongHoleWorldPosition(0);
-                else
-                    targetPoint = court.transform.TransformPoint(new Vector3(activeLocal.x, activeLocal.y, court.pamanoLineZ));
-            }
-            else if (court.gameMode == JolenCourtGenerator.GameMode.Mode1_BilogTatsing)
-            {
-                targetPoint = GetNearestActiveTayaOrCircleCenter();
+                JolenPlayerMarble prey = GetNearestSurvivingOpponent(activeSlot);
+                targetPoint = prey != null ? prey.transform.position : court.GetTatlongHoleWorldPosition(1);
             }
             else
             {
-                if (activeSlot.isKiller)
-                {
-                    JolenPlayerMarble prey = GetNearestSurvivingOpponent(activeSlot);
-                    targetPoint = prey != null ? prey.transform.position : court.GetTatlongHoleWorldPosition(1);
-                }
-                else
-                {
-                    targetPoint = court.GetTatlongHoleWorldPosition(GetCurrentTargetHoleIndex(activeSlot));
-                }
+                targetPoint = court.GetTatlongHoleWorldPosition(GetCurrentTargetHoleIndex(activeSlot));
             }
         }
 
@@ -2384,18 +2381,8 @@ public class MarbleGameManager : MonoBehaviour
 
     private void ResolvePamanoOrder(PlayerSlot instantWinner = null)
     {
-        if (playerSlots == null || playerSlots.Count == 0)
-        {
-            currentPhase = GamePhase.MainGame;
-            BeginTurn(0);
-            EnsureTutorialSystem().OnPamanoFinished(court != null ? court.gameMode : JolenCourtGenerator.GameMode.Mode1_BilogTatsing);
-            return;
-        }
-
         foreach (var slot in playerSlots)
         {
-            if (slot == null) continue;
-
             if (slot == instantWinner)
             {
                 slot.lastPamanoDistance = 0f;
@@ -2404,7 +2391,7 @@ public class MarbleGameManager : MonoBehaviour
             {
                 slot.lastPamanoDistance = float.MaxValue;
             }
-            else if (slot.marble != null && court != null)
+            else if (slot.marble != null)
             {
                 Vector3 localPos = court.transform.InverseTransformPoint(slot.marble.transform.position);
                 if (manoTargetsHole1InTatlong && court.gameMode == JolenCourtGenerator.GameMode.Mode2_TatlongButas)
@@ -2423,41 +2410,53 @@ public class MarbleGameManager : MonoBehaviour
             }
         }
 
-        playerSlots.Sort((a, b) =>
-        {
-            if (a == b) return 0;
-            if (a == null) return 1;
-            if (b == null) return -1;
-            return a.lastPamanoDistance.CompareTo(b.lastPamanoDistance);
-        });
+        playerSlots = playerSlots.OrderBy(s => s.lastPamanoDistance).ToList();
 
-        currentPhase = GamePhase.MainGame;
+        court.SetPamanoLineVisible(false);
 
-        // Return all players' marbles back to the first line (startLineZ) after Pamano
-        if (court != null)
+        if (instantWinner != null)
         {
-            int count = playerSlots.Count;
-            float spacing = 0.28f;
-            for (int i = 0; i < count; i++)
+            foreach (var slot in playerSlots)
             {
-                PlayerSlot slot = playerSlots[i];
-                if (slot == null) continue;
-
-                EnsureMarbleSpawnedForSlot(slot, i);
-                if (slot.marble == null) continue;
-
+                if (slot == instantWinner) continue;
+                if (slot.marble != null)
+                {
+                    slot.marble.gameObject.SetActive(false);
+                    Destroy(slot.marble.gameObject);
+                    slot.marble = null;
+                }
+                slot.isEliminated = false;
                 slot.wasKulong = false;
-                slot.marble.wasKulong = false;
-
-                float xOffset = (i - (count - 1) * 0.5f) * spacing;
-                Vector3 firstLineSpot = court.transform.TransformPoint(new Vector3(xOffset, 0.08f, court.startLineZ - 0.15f));
-                slot.marble.TeleportTo(firstLineSpot);
+                slot.sequenceStepIndex = 0;
+                slot.isKiller = false;
+            }
+            instantWinner.sequenceStepIndex = 1;
+            instantWinner.isKiller = false;
+            if (instantWinner.marble != null) instantWinner.marble.sequenceStepIndex = 1;
+        }
+        else if (resetToStartLineAfterPamano)
+        {
+            ClearAllPlayerMarbles();
+            foreach (var slot in playerSlots)
+            {
+                slot.isEliminated = false;
+                slot.wasKulong = false;
+                slot.sequenceStepIndex = 0;
+                slot.isKiller = false;
             }
         }
 
+        currentPhase = GamePhase.MainGame;
         BeginTurn(0);
 
         EnsureTutorialSystem().OnPamanoFinished(court != null ? court.gameMode : JolenCourtGenerator.GameMode.Mode1_BilogTatsing);
+
+        if (instantWinner != null)
+        {
+            statusBanner = $"{instantWinner.playerName} SANK HOLE 1 ON THE MANO! Goes first and shoots again at HOLE 2!";
+            return;
+        }
+        statusBanner = $"MANO WINNER: {playerSlots[0].playerName} ({playerSlots[0].lastPamanoDistance:F2}m from {(manoTargetsHole1InTatlong && court.gameMode == JolenCourtGenerator.GameMode.Mode2_TatlongButas ? "Hole 1" : "line")}) goes first!";
     }
 
     public void RestartRound()
@@ -2604,8 +2603,8 @@ public class MarbleGameManager : MonoBehaviour
         Rect shooterBadgeRect = GetHudRect(hudShooterBadge, 230f, 26f);
         Rect hintRect = GetHudRect(hudHint, 595f, 26f);
         Rect buttonsRect = GetHudRect(hudButtons, 140f, 34f);
+        Rect throwButtonRect = new Rect(buttonsRect.x + (buttonsRect.width + 8f) + 113f + 118f, buttonsRect.y, 220f, buttonsRect.height);
         Rect mode1CircleUiRect = GetHudRect(hudMode1CircleUi, 140f, 140f);
-        Rect throwButtonRect = Rect.zero;
 
         Rect defaultRoundOverPlayRect = new Rect(Screen.width * 0.5f - 205f, 75f, 195f, 46f);
         Rect defaultRoundOverModeRect = new Rect(Screen.width * 0.5f + 10f, 75f, 195f, 46f);
@@ -2823,10 +2822,8 @@ public class MarbleGameManager : MonoBehaviour
 
                 if (turnState == TurnState.ReadyToAim && CanUseTudlaNow(cur))
                 {
-                    throwButtonRect = new Rect(buttonX, buttonY, 220f, buttonH);
-                    
-
                     string toggleText = isTudlaThrowMode ? switchToFlickButtonText : switchToTossButtonText;
+                    throwButtonRect = new Rect(buttonX, buttonY, 220f, buttonH);
                     if (DrawHoverImageButton(throwButtonRect, toggleText,
                         setupButtonImage, setupButtonSelectedImage, hudButtons.fontSize, buttonTextColor, buttonFallback))
                     {
