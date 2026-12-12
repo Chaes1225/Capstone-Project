@@ -835,6 +835,12 @@ public class PlayerShoot : MonoBehaviour
             LessonUI.Instance.RecordShot(currentAmmo.mass, EnergyForPull(forceToApply), LaunchSpeedFor(forceToApply, currentAmmo.mass));
         }
 
+        // Combo streak: a rock fired without breaking a target since the last shot ends the streak
+        if (GameManagerTirador.Instance != null)
+        {
+            GameManagerTirador.Instance.ShotFired();
+        }
+
         if (isScattershotActive)
         {
             // Center shot, Left (-spreadAngle), Right (+spreadAngle)

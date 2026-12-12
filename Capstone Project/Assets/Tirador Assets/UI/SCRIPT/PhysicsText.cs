@@ -14,6 +14,13 @@ public static class PhysicsText
         return kg.ToString("0.0") + " kg";
     }
 
+    /// <summary>Always grams, for the ammo icon label: 0.03 -> "30 g". A broken value shows "? g" instead of NaN.</summary>
+    public static string Grams(float kg)
+    {
+        if (float.IsNaN(kg) || float.IsInfinity(kg)) return "? g";
+        return Mathf.RoundToInt(kg * 1000f) + " g";
+    }
+
     /// <summary>Joules with one decimal for small values: 4.5 -> "4.5 J", 12 -> "12 J".</summary>
     public static string Energy(float joules)
     {

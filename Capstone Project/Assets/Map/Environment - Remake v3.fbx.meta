@@ -1,0 +1,544 @@
+fileFormatVersion: 2
+guid: f5e2994c255b4c448a2ec816d9ce3dcf
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Basketball Board
+    second: {fileID: 2100000, guid: 0f98216b7f9854346be72f8b5251a6a6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Blue Tarp.001
+    second: {fileID: 2100000, guid: 844ce78830837bf419ae6b57e742e529, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Brand
+    second: {fileID: 2100000, guid: f0e194981269bfb4ba4f84a3f57e3709, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Camo Tarp
+    second: {fileID: 2100000, guid: 7628c2bda08c5304fa5e60d55db0d587, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cap
+    second: {fileID: 2100000, guid: fb75b3a6105be954283383b2a9c79167, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cartoon Stylized Wood.004
+    second: {fileID: 2100000, guid: f0fb6ff51a77cc3419fbf4dd6c31af89, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cartoon Stylized Wood.005
+    second: {fileID: 2100000, guid: 8a69f182efced4a49ba859c74479ef1d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cartoon Stylized Wood.007
+    second: {fileID: 2100000, guid: b60cae45fb79598409663906136725fd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cartoon Stylized Wood.008
+    second: {fileID: 2100000, guid: 6522ebffae3ee0749bf81f2415e791c4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cement
+    second: {fileID: 2100000, guid: 225ae21e719c76248a963fb910380319, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dark Wood
+    second: {fileID: 2100000, guid: 2cdb93edcaa63454f9ee5b9989492534, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Fabric 60.003
+    second: {fileID: 2100000, guid: 0938df840267e094c8cc1d848316edf5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Glass
+    second: {fileID: 2100000, guid: 0a77a7ef9c7253049893a34d1a003178, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Grass.001
+    second: {fileID: 2100000, guid: fa0bfc9b5bc04154e989ebc11397d8d6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hollow blocks 2.001
+    second: {fileID: 2100000, guid: 00533737a82055e4298dccc178fab17f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hollow blocks.001
+    second: {fileID: 2100000, guid: 5f80a075f753414469b8e023cda6cee2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hollow blocks.002
+    second: {fileID: 2100000, guid: d9fcf520d1b55d34881f41a7d4f91a01, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hollow blocks.003
+    second: {fileID: 2100000, guid: 76e64333b26b84f4da07d47e2885c886, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Material
+    second: {fileID: 2100000, guid: 2faaa35fa00d6fc4496e9b9edee7078e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Material.001
+    second: {fileID: 2100000, guid: 0b2e899399fff4046ab909d790cc8ee3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Material.002
+    second: {fileID: 2100000, guid: c97caeed9f1d0a14ea11792f29fafbf3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Material.031
+    second: {fileID: 2100000, guid: dc5a3e120db3e9147b3af47cbbbb1d90, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Material.032
+    second: {fileID: 2100000, guid: 9082de558db32b2429647f2c2b6baddb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Material.043
+    second: {fileID: 2100000, guid: 8cb438199571d724ebb443f82911db24, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Metal.003
+    second: {fileID: 2100000, guid: dd961bfcf3682b44d90ba16c9ce67b42, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Metal.004
+    second: {fileID: 2100000, guid: 35058f1740b686e4b9ed7a4fd734eb56, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Metalic Fence
+    second: {fileID: 2100000, guid: 782e31fdd485fd341bc28ebe93566ca8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Metalic Fence.002
+    second: {fileID: 2100000, guid: 32f88bb2035d59b45a61c00325d6531e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Metalic Fence.003
+    second: {fileID: 2100000, guid: 3380646305471e54bb75309c69c568f1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Realistic Asphalt
+    second: {fileID: 2100000, guid: befa31faaa791fb488780206cc1fbd98, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rims
+    second: {fileID: 2100000, guid: c9c3ecf125f97174da11a7e72e1507db, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Roofings Dark.003
+    second: {fileID: 2100000, guid: 8bcd155d75ca367409a33361a8783d0b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Roofings.003
+    second: {fileID: 2100000, guid: 4a364af012baa2a46a7aa725a8a23ddd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Roofings.004
+    second: {fileID: 2100000, guid: 51359c13e53ef0b489177b04e1eb267a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Roofings.010
+    second: {fileID: 2100000, guid: baff4e184fc41c84b93de8a0536fa4c0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Roofings.011
+    second: {fileID: 2100000, guid: b53cf940f8137044484bd30ac38ba699, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Roofings.012
+    second: {fileID: 2100000, guid: 237a07fedf0e65f4a931d581038cc41a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Roofings.014
+    second: {fileID: 2100000, guid: aa029db5cffecea41ab556ca94352a97, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Roofings.015
+    second: {fileID: 2100000, guid: 12e0e74366a8e6d4fb2a5323af2f4899, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Roofings.018
+    second: {fileID: 2100000, guid: fa3713371d957f441a11d7ed356a67aa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Roofings.019
+    second: {fileID: 2100000, guid: 269df75e705ccd94d9fb4b2a3ab1d7a9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Roofings.020
+    second: {fileID: 2100000, guid: 929d9c0fc175d8342a20e3a4aaea367b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Roofings.021
+    second: {fileID: 2100000, guid: 0ffd6d4fc92b58445a1ac54b9f883af7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rope
+    second: {fileID: 2100000, guid: 7d07f150a9dd6e147ba4cb757d618a91, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rubber Black.003
+    second: {fileID: 2100000, guid: bb59defae5764ba41aadfa318e4aef35, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rubber Black.004
+    second: {fileID: 2100000, guid: 6239b94a105ac444998d94b47835d2a8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rubber Black.005
+    second: {fileID: 2100000, guid: 7b5bcfcfc20160249b999d9c8ede1a98, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rubber Black.007
+    second: {fileID: 2100000, guid: 524c2078869545543ac9f2cebb285eea, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rust 1.003
+    second: {fileID: 2100000, guid: 6c74a2c5bfb9d2d4f907346cbcd8b997, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rust 1.004
+    second: {fileID: 2100000, guid: 7acb1c5b46600f54d82bb95b122d6054, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rust 1.005
+    second: {fileID: 2100000, guid: 49768ead67d21364188ef9366cf68982, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rust 1.006
+    second: {fileID: 2100000, guid: 6945e78f7b394a249bb1fa26929d1a29, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rust 1.007
+    second: {fileID: 2100000, guid: 0f2866779c026964a8fb74d48cbe9a07, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rust 2.003
+    second: {fileID: 2100000, guid: a36891ad97648774ebcf822a6e549311, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rust 2.004
+    second: {fileID: 2100000, guid: 8bd928030f5a7844aadf5461a90640af, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rust 2.005
+    second: {fileID: 2100000, guid: 3fb3a0a469f8f4e498e9e1c2a5454446, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rust 2.006
+    second: {fileID: 2100000, guid: e1871dc9553432a44944ee3e1a38e4c1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rust 2.007
+    second: {fileID: 2100000, guid: 986ee9aa4ecf12f4fb49320047f9a7ed, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Sari-Sari
+    second: {fileID: 2100000, guid: c61d751dcb1a07b4fb4f9aaaf10b7ea1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Asphalt
+    second: {fileID: 2100000, guid: f7f786f24eb33d648ab2babe1d9b7643, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Concrete.001
+    second: {fileID: 2100000, guid: 2e4a2a5bd8b62ae44a648f70e88a6235, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Concrete.002
+    second: {fileID: 2100000, guid: e13020dfaf707ef468e47bf18e7674c0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Concrete.003
+    second: {fileID: 2100000, guid: 78fd71bf98236a042ae7aacff7de8cb9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Grass
+    second: {fileID: 2100000, guid: 33efbee30f3fdf841a8f1d8319aa0bf7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Plaster.001
+    second: {fileID: 2100000, guid: c9a1c9d87e0b39f4dbf649b7c50bd0c8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Plaster.002
+    second: {fileID: 2100000, guid: 57d65819fe7dce144afba82ca5f9ad1c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Wood Rough Darker
+    second: {fileID: 2100000, guid: ccc35f2422cc47d4686996799749c58c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Wood Rough.001
+    second: {fileID: 2100000, guid: 769a780dd74c3224d943869575ae3746, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Wood.002
+    second: {fileID: 2100000, guid: 1af56ee884c1c494c8403985b03d0b18, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Wood.003
+    second: {fileID: 2100000, guid: eaad956cc557bf54abe28a22dbfddb0b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Wood.004
+    second: {fileID: 2100000, guid: d434f12b9c576524fb3f6ca4be3110c3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Wood.007
+    second: {fileID: 2100000, guid: b0001d4a11312a24ba933c18d1e2feae, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Wood.008
+    second: {fileID: 2100000, guid: e2d73580d30b21048a4205f89228bc73, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Wood.010
+    second: {fileID: 2100000, guid: 48171618e1a464441ba18a25363c02ca, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Wood.011
+    second: {fileID: 2100000, guid: ddffcb7898c1f8e40ba7a117d6225b92, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Wood.012
+    second: {fileID: 2100000, guid: 0d455ba65f7a4744a8255e86d8a2024c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Wood.014
+    second: {fileID: 2100000, guid: 2cfc13155b7d5f94588479c59adbf5af, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Wood.015
+    second: {fileID: 2100000, guid: 9b33516b24247b1409662276fd83c7e5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Wood.016
+    second: {fileID: 2100000, guid: bcc4c1763ae943c4da1826961a9668d7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized Wood.017
+    second: {fileID: 2100000, guid: be8e9cd997057324abe7e0a345030bf9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stylized stone
+    second: {fileID: 2100000, guid: 13e6729f2eba50242b23c9c665bf5b58, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tarp Ad
+    second: {fileID: 2100000, guid: 3852f91ea55d6444994727829c141e16, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tree Wood
+    second: {fileID: 2100000, guid: 6679a2497f3959e40b78ef7d4807c28d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: black.001
+    second: {fileID: 2100000, guid: 63ab2e1c7fd65924a9d683ef029540ee, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: black.005
+    second: {fileID: 2100000, guid: a4c2ceb4d937f9a45bb4918c23681548, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: black.006
+    second: {fileID: 2100000, guid: d0137003eab69c640b6f770c3445a304, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: black.007
+    second: {fileID: 2100000, guid: 11dda4c2a9fb0514f94a4d767b27d0ea, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    rigImportErrors: 
+    rigImportWarnings: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 1
+    importLights: 1
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
+  importAnimation: 1
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 2
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

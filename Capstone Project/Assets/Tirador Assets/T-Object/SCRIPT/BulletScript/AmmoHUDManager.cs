@@ -725,10 +725,13 @@ public class AmmoHUDManager : MonoBehaviour
 
     private void CreateWeightLabel(Transform iconTransform, float mass)
     {
+        // A broken mass must never reach the label (it would print NaN)
+        if (float.IsNaN(mass) || float.IsInfinity(mass) || mass <= 0f) return;
+
         // A small dark "tag" sits on the bottom of the rock icon and the weight is written on it.
         // The tag gives the text a plain, solid background, so it stays readable on any rock picture,
         // on the cream panel, and under glow / post-processing effects.
-        float height = Mathf.Max(16f, weightFontSize * 1.35f);
+        float height = Mathf.Max(20f, weightFontSize * 1.35f);
 
         GameObject tag = new GameObject("WeightLabel", typeof(RectTransform));
         tag.layer = iconTransform.gameObject.layer;
@@ -744,7 +747,10 @@ public class AmmoHUDManager : MonoBehaviour
         if (weightBackground)
         {
             Image bg = tag.AddComponent<Image>();
-            bg.color = weightBackgroundColor;
+            // Fully opaque: the tag must hide the rock picture behind the number, or the text becomes unreadable
+            Color bgc = weightBackgroundColor;
+            bgc.a = 1f;
+            bg.color = bgc;
             bg.raycastTarget = false;
         }
 
@@ -766,7 +772,7 @@ public class AmmoHUDManager : MonoBehaviour
         // Shrinks by itself so the weight always fits inside the tag, never chopped
         label.enableAutoSizing = true;
         label.fontSizeMax = weightFontSize;
-        label.fontSizeMin = Mathf.Max(6f, weightFontSize * 0.4f);
+        label.fontSizeMin = Mathf.Max(10f, weightFontSize * 0.55f);   // never let it shrink to unreadable
         label.fontSize = weightFontSize;
         label.overflowMode = TextOverflowModes.Overflow;
         label.enableWordWrapping = false;
@@ -779,7 +785,7 @@ public class AmmoHUDManager : MonoBehaviour
         // A thick outline wrecks small SDF text, so it is only used when there is no tag
         label.outlineWidth = weightBackground ? 0f : weightEdgeWidth;
         label.outlineColor = Color.black;
-        label.text = PhysicsText.Mass(mass);
+        label.text = PhysicsText.Grams(mass);   // the icon always shows grams, e.g. "30 g"
     }
 
     /// <summary>

@@ -149,6 +149,20 @@ public class GameManagerTirador : MonoBehaviour
     public int currentLevelIndex = 0;
     public int currentScore = 0;
 
+    [Header("Combo & Points (separate from the target count)")]
+    [Tooltip("Points for the first hit of a streak. Every consecutive hit multiplies by the streak number: hit 1 = x1, hit 2 = x2, ...")]
+    [SerializeField] private int baseHitPoints = 10;
+
+    private int combo;
+    private int currentPoints;
+    private bool hitSinceLastShot;
+
+    /// <summary>Current streak length (0 = no streak). Read-only, for UI and the win report.</summary>
+    public int Combo => combo;
+
+    /// <summary>Points earned this level (separate from currentScore, which stays the pure target count).</summary>
+    public int CurrentPoints => currentPoints;
+
     [Header("Prefabs")]
     public GameObject targetPrefab;
     public GameObject[] ammoPrefabs;
@@ -361,6 +375,10 @@ public class GameManagerTirador : MonoBehaviour
         ApplyZoneSetup(currentLvl, 0, false);
 
         currentScore = 0;
+        combo = 0;
+        currentPoints = 0;
+        hitSinceLastShot = false;
+        ComboHUD.ResetAll();
         UpdateMissionTracker();
         SetupRangeMission(currentLvl);
 
@@ -538,7 +556,7 @@ public class GameManagerTirador : MonoBehaviour
     {
         if (!TryGetRangeMission(out float minimumDistance))
         {
-            TargetHit();
+            TargetHitAt(targetPosition);
             return;
         }
 
@@ -554,7 +572,7 @@ public class GameManagerTirador : MonoBehaviour
 
         if (farEnough)
         {
-            TargetHit();
+            TargetHitAt(targetPosition);
             return;
         }
 
@@ -596,8 +614,23 @@ public class GameManagerTirador : MonoBehaviour
         return "Hit targets from " + lvl.minimumShotDistance.ToString("0") + " m or farther.\n" + rule;
     }
 
+    /// <summary>Counts a hit with no known world position (no floating "+1").</summary>
     public void TargetHit()
     {
+        TargetHitAt(Vector3.zero);
+    }
+
+    /// <summary>Counts a hit and shows the hit feedback (marker, floating text, camera punch, tick) at the target.</summary>
+    private void TargetHitAt(Vector3 hitPosition)
+    {
+        // Combo streak + separate points. The target count (currentScore) stays the win condition.
+        combo++;
+        hitSinceLastShot = true;
+        int pointsGained = baseHitPoints * combo;
+        currentPoints += pointsGained;
+
+        HitConfirmFeedback.Play(hitPosition, "+" + pointsGained, ComboPitch());
+        ComboHUD.Show(currentPoints, combo);
         currentScore++;
         if (LessonUI.Instance != null) LessonUI.Instance.RecordHit();
         UpdateMissionTracker();
@@ -644,10 +677,34 @@ public class GameManagerTirador : MonoBehaviour
     {
         LevelComplete();
     }
+
+    /// <summary>Called by PlayerShoot every time a rock is fired. A shot that does not break a target ends the combo.</summary>
+    public void ShotFired()
+    {
+        if (combo > 0 && !hitSinceLastShot) BreakCombo();
+        hitSinceLastShot = false;
+    }
+
+    /// <summary>Ends the streak (kept separate so a penalty or a bad shot can call it too).</summary>
+    private void BreakCombo()
+    {
+        combo = 0;
+        hitSinceLastShot = false;
+        ComboHUD.Break(currentPoints);
+    }
+
+    /// <summary>The tick sound rises with the streak: x1 = normal, x5 = clearly higher. Capped so it never screeches.</summary>
+    private float ComboPitch()
+    {
+        return Mathf.Min(1.6f, 1f + 0.06f * (combo - 1));
+    }
+
     public void FriendlyTargetHit(int penalty)
     {
         currentScore -= penalty;
         if (currentScore < 0) currentScore = 0;
+
+        BreakCombo();   // shooting a friendly target ends the streak
 
         UpdateMissionTracker();
         Debug.Log("<color=red>FRIENDLY HIT! Penalty deducted. Score: " + currentScore + "</color>");
@@ -765,6 +822,7 @@ public class GameManagerTirador : MonoBehaviour
     private void LevelComplete()
     {
         levelInPlay = false;
+        ComboHUD.ResetAll();   // the win panel must not be covered by the points/combo overlay
         ResetPlayerAmmo();
 
         // Physics report on the win screen (only for levels that have takeaways or lesson stations)
@@ -803,6 +861,7 @@ public class GameManagerTirador : MonoBehaviour
     public void LevelFailed()
     {
         levelInPlay = false;
+        ComboHUD.ResetAll();   // the fail panel must not be covered by the points/combo overlay
         if (LessonUI.Instance != null) LessonUI.Instance.HideAll();
         ResetPlayerAmmo();
 

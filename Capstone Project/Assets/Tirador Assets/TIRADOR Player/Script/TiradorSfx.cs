@@ -83,6 +83,9 @@ public class TiradorSfx : MonoBehaviour
     [Tooltip("Played when a friendly target is hit. Empty uses the default penalty tone.")]
     [SerializeField] private AudioClip penaltySound;
     [Range(0f, 1f)][SerializeField] private float penaltyVolume = 0.85f;
+    [Tooltip("Played with the hit marker when a target is counted. Empty uses the default tick-ding.")]
+    [SerializeField] private AudioClip hitConfirmSound;
+    [Range(0f, 1f)][SerializeField] private float hitConfirmVolume = 0.5f;
 
     [Header("Round")]
     [Tooltip("Played when a level is cleared. Empty uses the default win phrase.")]
@@ -107,6 +110,7 @@ public class TiradorSfx : MonoBehaviour
     AudioClip breakClip;
     AudioClip clangClip;
     AudioClip penaltyClip;
+    AudioClip hitConfirmClip;
     AudioClip winClip;
     AudioClip failClip;
     AudioClip cancelClip;
@@ -174,6 +178,7 @@ public class TiradorSfx : MonoBehaviour
         breakClip = MakeBreak();
         clangClip = MakeClang();
         penaltyClip = MakePenalty();
+        hitConfirmClip = MakeHitConfirm();
         winClip = MakeWin();
         failClip = MakeFail();
     }
@@ -205,6 +210,8 @@ public class TiradorSfx : MonoBehaviour
         armorVolume = other.armorVolume;
         penaltySound = other.penaltySound;
         penaltyVolume = other.penaltyVolume;
+        hitConfirmSound = other.hitConfirmSound;
+        hitConfirmVolume = other.hitConfirmVolume;
         winSound = other.winSound;
         winVolume = other.winVolume;
         failSound = other.failSound;
@@ -351,6 +358,15 @@ public class TiradorSfx : MonoBehaviour
         TiradorSfx sfx = Ensure();
         if (!sfx.Gate(9, 0.05f)) return;
         sfx.Play3D(sfx.Choose(sfx.penaltySound, sfx.penaltyClip), position, sfx.penaltyVolume, sfx.Pitch(sfx.penaltySound, 1f));
+    }
+
+    /// <summary>The short tick that pops with the hit marker when a target is counted.
+    /// pitch shifts the built-in tick up as the combo grows (custom clips keep their own pitch).</summary>
+    public static void PlayHitConfirm(float pitch = 1f)
+    {
+        TiradorSfx sfx = Ensure();
+        if (!sfx.Gate(13, 0.04f)) return;
+        sfx.Play2D(sfx.Choose(sfx.hitConfirmSound, sfx.hitConfirmClip), sfx.hitConfirmVolume, sfx.Pitch(sfx.hitConfirmSound, pitch));
     }
 
     public static void PlayWin()
@@ -587,6 +603,15 @@ public class TiradorSfx : MonoBehaviour
             float drop = Mathf.Lerp(220f, 90f, time / duration);
             float tone = Sine(drop * time) * 0.7f + Sine(drop * 1.06f * time) * 0.4f;
             return tone * Mathf.Exp(-time * 6f);
+        });
+    }
+
+    // Hit marker: a quick two-tone "tick-ding".
+    static AudioClip MakeHitConfirm()
+    {
+        return MakeClip("Tirador Hit Tick", 0.14f, (time, duration) =>
+        {
+            return Note(time, 0f, 1180f, 30f) * 0.8f + Note(time, 0.035f, 1760f, 26f) * 0.5f;
         });
     }
 

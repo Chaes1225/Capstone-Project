@@ -41,6 +41,19 @@ public class TPPCamera : MonoBehaviour
     [Tooltip("How fast the camera eases back out after a wall is no longer in the way")]
     [SerializeField] private float zoomOutSpeed = 8f;
 
+    [Header("Hit Punch (hit feedback)")]
+    [Tooltip("Extra field of view (degrees) kicked out for a moment when a target is counted.")]
+    [SerializeField] private float hitFovKick = 2.5f;
+    [Tooltip("Seconds the kick takes to ease back to normal.")]
+    [SerializeField] private float hitKickDuration = 0.16f;
+    [Tooltip("How far the camera wobbles when a target is counted (meters). 0 = no wobble.")]
+    [SerializeField] private float hitShakeAmount = 0.05f;
+    [Tooltip("Seconds the wobble takes to die out.")]
+    [SerializeField] private float hitShakeDuration = 0.14f;
+
+    private float kickT = 0f;
+    private float shakeT = 0f;
+
     private float yaw = 0f;
     private float pitch = 0f;
 
@@ -69,6 +82,16 @@ public class TPPCamera : MonoBehaviour
     {
         if (cam != null) cam.fieldOfView = baseFov;
         zoomT = 0f;
+        kickT = 0f;
+        shakeT = 0f;
+    }
+
+    /// <summary>A short kick + wobble. HitConfirmFeedback calls this when a target is counted.</summary>
+    public void HitPunch(float strength = 1f)
+    {
+        float s = Mathf.Clamp01(strength);
+        if (s > kickT) kickT = s;
+        if (s > shakeT) shakeT = s;
     }
 
     // Eases the zoom toward "in" while the player is pulling, and back out after
@@ -91,7 +114,11 @@ public class TPPCamera : MonoBehaviour
         zoomT = Mathf.MoveTowards(zoomT, aiming ? 1f : 0f, speed * Time.unscaledDeltaTime);
 
         float smooth = Mathf.SmoothStep(0f, 1f, zoomT);
-        cam.fieldOfView = baseFov / Mathf.Lerp(1f, Mathf.Max(1f, aimZoom), smooth);
+
+        // The hit kick eases back out with unscaled time, so it also works while time is slowed
+        if (kickT > 0f) kickT = Mathf.Max(0f, kickT - Time.unscaledDeltaTime / Mathf.Max(0.01f, hitKickDuration));
+
+        cam.fieldOfView = baseFov / Mathf.Lerp(1f, Mathf.Max(1f, aimZoom), smooth) + hitFovKick * kickT;
     }
 
     void LateUpdate()
@@ -141,6 +168,14 @@ public class TPPCamera : MonoBehaviour
         // 7. Apply to camera
         transform.position = finalPosition;
         transform.rotation = currentRotation;
+
+        // 8. Tiny wobble when a target is counted (hit feedback). Applied after the rig so it is never overwritten.
+        if (shakeT > 0f)
+        {
+            shakeT = Mathf.Max(0f, shakeT - Time.unscaledDeltaTime / Mathf.Max(0.01f, hitShakeDuration));
+            float wobble = hitShakeAmount * shakeT;
+            transform.position += (transform.right * Random.Range(-1f, 1f) + transform.up * Random.Range(-1f, 1f)) * wobble;
+        }
     }
 
     private Vector3 ResolveCollision(Vector3 pivot, Vector3 desired)
