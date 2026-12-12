@@ -2,14 +2,14 @@
     "banner": {
         "anchor": 1,
         "offset": {
-            "x": -680.666748046875,
-            "y": 8.666595458984375
+            "x": -632.0000610351563,
+            "y": 3.9999313354492189
         },
         "size": {
-            "x": 575.333740234375,
-            "y": 148.66661071777345
+            "x": 656.0003662109375,
+            "y": 151.33328247070313
         },
-        "fontSize": 32,
+        "fontSize": 23,
         "textAlign": 4,
         "rotation": 0.0,
         "padLeft": 0,
@@ -505,8 +505,122 @@
         "padRight": 0,
         "padBottom": 0
     },
+    "tutorialData": {
+        "cardBox": {
+            "anchor": 0,
+            "offset": {
+                "x": 1.333343505859375,
+                "y": 0.666839599609375
+            },
+            "size": {
+                "x": 767.3331909179688,
+                "y": 302.66668701171877
+            },
+            "fontSize": 15,
+            "textAlign": 4,
+            "rotation": 0.0,
+            "padLeft": 0,
+            "padTop": 0,
+            "padRight": 0,
+            "padBottom": 0
+        },
+        "header": {
+            "anchor": 0,
+            "offset": {
+                "x": -7.333251953125,
+                "y": -1.33343505859375
+            },
+            "size": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "fontSize": 29,
+            "textAlign": 4,
+            "rotation": 0.0,
+            "padLeft": 0,
+            "padTop": 0,
+            "padRight": 0,
+            "padBottom": 0
+        },
+        "body": {
+            "anchor": 0,
+            "offset": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "size": {
+                "x": 731.3331909179688,
+                "y": 151.333251953125
+            },
+            "fontSize": 37,
+            "textAlign": 0,
+            "rotation": 0.0,
+            "padLeft": 0,
+            "padTop": 0,
+            "padRight": 0,
+            "padBottom": 0
+        },
+        "prevBtn": {
+            "anchor": 0,
+            "offset": {
+                "x": 4.66680908203125,
+                "y": -28.66668701171875
+            },
+            "size": {
+                "x": 133.66656494140626,
+                "y": 50.66656494140625
+            },
+            "fontSize": 20,
+            "textAlign": 4,
+            "rotation": 0.0,
+            "padLeft": 0,
+            "padTop": 0,
+            "padRight": 0,
+            "padBottom": 0
+        },
+        "nextBtn": {
+            "anchor": 0,
+            "offset": {
+                "x": 59.99993896484375,
+                "y": -25.33355712890625
+            },
+            "size": {
+                "x": 155.6666259765625,
+                "y": 56.0001220703125
+            },
+            "fontSize": 20,
+            "textAlign": 4,
+            "rotation": 0.0,
+            "padLeft": 0,
+            "padTop": 0,
+            "padRight": 0,
+            "padBottom": 0
+        },
+        "closeBtn": {
+            "anchor": 0,
+            "offset": {
+                "x": -63.99945068359375,
+                "y": -26.0
+            },
+            "size": {
+                "x": 139.0,
+                "y": 60.66656494140625
+            },
+            "fontSize": 20,
+            "textAlign": 4,
+            "rotation": 0.0,
+            "padLeft": 0,
+            "padTop": 0,
+            "padRight": 0,
+            "padBottom": 0
+        },
+        "prevBtnText": "Prev",
+        "nextBtnText": "Next",
+        "doneBtnText": "Done",
+        "closeBtnText": "Close"
+    },
     "manoBanner": "Hold SPACE (charges force) or\n Drag Mouse to Toss",
-    "tatlongBanner": "Pamano Winner {player}:",
+    "tatlongBanner": "Pamano Winner \n{player}:",
     "bilogBanner": "BILOG / TATSING ({shot}) - {player} [Captured: {captured}] | Remaining: {remaining}{hint}",
     "shooterBadgeFormat": "SHOOTING: {player}",
     "mode1CircleUiText": "BILOG",

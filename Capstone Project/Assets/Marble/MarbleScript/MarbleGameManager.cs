@@ -69,6 +69,9 @@ public class HudLayoutSave
     // Player Setup Panel layouts
     public HudElementLayout setupPanelBox, setupTitle, setupSubtitle, setupRows, setupTayaControls, setupBackBtn, setupStartBtn;
 
+    // Separated Tutorial System layout & text save data
+    public TutorialLayoutSaveData tutorialData;
+
     // Editable In-Game HUD texts
     public string manoBanner, tatlongBanner, bilogBanner, shooterBadgeFormat, mode1CircleUiText;
     public string standingsTitle, standingsRow, standingsKiller, standingsWaiting, standingsEliminated;
@@ -130,6 +133,7 @@ public class MarbleGameManager : MonoBehaviour
     public JolenCourtGenerator court;
     public GameObject jolenPrefab;
     public Camera mainCamera;
+    public JolenTutorialSystem tutorialSystem;
 
     [Header("Active Shooter Indicator (3D & HUD)")]
     [Tooltip("Show a 3D ring and marker around/above the Pamato of the player currently taking the shot")]
@@ -452,6 +456,9 @@ public class MarbleGameManager : MonoBehaviour
     public Vector3 mainGameCameraOffset = new Vector3(0f, 1.45f, -1.85f);
     public float cameraSmoothSpeed = 6f;
 
+    public bool IsHudEditMode => hudEditMode;
+    public int HudSelectedId => hudSelectedId;
+
     private List<PlayerSlot> playerSlots = new List<PlayerSlot>();
     private readonly List<JolenPlayerMarble> tayaMarbles = new List<JolenPlayerMarble>();
     private int currentTurnIndex = 0;
@@ -460,6 +467,7 @@ public class MarbleGameManager : MonoBehaviour
 
     private bool isPaused = false;
     private bool isModePanelOpen = false;
+
     private float aimYaw = 0f;
     private float throwAngle = 32f;
     private float normalizedPower = 0.55f;
@@ -496,8 +504,38 @@ public class MarbleGameManager : MonoBehaviour
     private string statusBanner = "";
     private bool isInitialized = false;
 
+    private JolenTutorialSystem EnsureTutorialSystem()
+    {
+        if (tutorialSystem == null)
+        {
+            tutorialSystem = GetComponent<JolenTutorialSystem>();
+            if (tutorialSystem == null)
+            {
+                tutorialSystem = gameObject.AddComponent<JolenTutorialSystem>();
+            }
+        }
+        return tutorialSystem;
+    }
+
+    private bool IsTutorialOpen()
+    {
+        return tutorialSystem != null && tutorialSystem.IsOpen;
+    }
+
+    public int GetActiveTutorialTargetHoleIndex()
+    {
+        if (currentPhase == GamePhase.Pamano && manoTargetsHole1InTatlong) return 0;
+        if (playerSlots != null && playerSlots.Count > 0 && currentTurnIndex >= 0 && currentTurnIndex < playerSlots.Count)
+        {
+            return GetCurrentTargetHoleIndex(playerSlots[currentTurnIndex]);
+        }
+        return 0;
+    }
+
     private void Start()
     {
+        EnsureTutorialSystem();
+
         if (court == null)
         {
             court = FindObjectOfType<JolenCourtGenerator>();
@@ -549,7 +587,7 @@ public class MarbleGameManager : MonoBehaviour
 
     private bool CanTogglePause()
     {
-        return isInitialized && !isModePanelOpen && !isPlayerSetupOpen && currentPhase != GamePhase.RoundOver;
+        return isInitialized && !isModePanelOpen && !isPlayerSetupOpen && !IsTutorialOpen() && currentPhase != GamePhase.RoundOver;
     }
 
     public void SetPaused(bool paused)
@@ -612,11 +650,29 @@ public class MarbleGameManager : MonoBehaviour
 
         currentPhase = GamePhase.Pamano;
         BeginTurn(0);
+
+        EnsureTutorialSystem().OnModeStarted(selectedMode);
+    }
+
+    public void OpenTutorialForCurrentMode()
+    {
+        isPaused = false;
+        isSpaceHeld = false;
+        isMousePulling = false;
+        HideAllAimVisuals();
+        JolenCourtGenerator.GameMode mode = court != null ? court.gameMode : JolenCourtGenerator.GameMode.Mode1_BilogTatsing;
+        EnsureTutorialSystem().OpenForMode(mode);
+    }
+
+    public void CloseTutorial()
+    {
+        EnsureTutorialSystem().Close();
     }
 
     public void OpenModeSelectionPanel()
     {
         isPaused = false;
+        EnsureTutorialSystem().Close();
         StopAllCoroutines();
         isSpaceHeld = false;
         isMousePulling = false;
@@ -632,6 +688,7 @@ public class MarbleGameManager : MonoBehaviour
     public void GoToHub()
     {
         isPaused = false;
+        EnsureTutorialSystem().Close();
         StopAllCoroutines();
         isSpaceHeld = false;
         isMousePulling = false;
@@ -1003,7 +1060,7 @@ public class MarbleGameManager : MonoBehaviour
             return;
         }
 
-        if (!isInitialized || isPaused || isModePanelOpen || currentPhase == GamePhase.RoundOver ||
+        if (!isInitialized || isPaused || isModePanelOpen || IsTutorialOpen() || currentPhase == GamePhase.RoundOver ||
             turnState == TurnState.MarblesMoving || playerSlots.Count == 0)
         {
             HideActiveShooterIndicator();
@@ -1309,53 +1366,71 @@ public class MarbleGameManager : MonoBehaviour
         RefreshMode1CenterCircle();
 
         PlayerSlot activeSlot = playerSlots[currentTurnIndex];
-        court.SetPamanoLineVisible(currentPhase == GamePhase.Pamano ||
-            (currentPhase == GamePhase.MainGame && IsTatlongFirstHoleAttempt(activeSlot)));
+        if (activeSlot == null || activeSlot.isEliminated) return;
+
+        if (court != null)
+        {
+            court.SetPamanoLineVisible(currentPhase == GamePhase.Pamano ||
+                (currentPhase == GamePhase.MainGame && IsTatlongFirstHoleAttempt(activeSlot)));
+        }
+
         EnsureMarbleSpawnedForSlot(activeSlot, currentTurnIndex);
         JolenPlayerMarble active = activeSlot.marble;
-        active.Rb.isKinematic = false;
-        active.Rb.constraints = RigidbodyConstraints.None;
+        if (active == null) return;
 
-        if (court.gameMode == JolenCourtGenerator.GameMode.Mode1_BilogTatsing)
+        if (active.Rb != null)
         {
-            if (currentPhase == GamePhase.MainGame &&
-                (activeSlot.wasKulong || alwaysShootFromStartLineInBilog || IsInsideBilogCircle(active.transform.position)))
+            active.Rb.isKinematic = false;
+            active.Rb.constraints = RigidbodyConstraints.None;
+        }
+
+        if (court != null)
+        {
+            if (court.gameMode == JolenCourtGenerator.GameMode.Mode1_BilogTatsing)
             {
-                activeSlot.wasKulong = false;
-                active.wasKulong = false;
-                Vector3 resetSpot = court.transform.TransformPoint(new Vector3(0f, 0.08f, court.startLineZ - 0.15f));
-                active.TeleportTo(resetSpot);
+                if (currentPhase == GamePhase.MainGame &&
+                    (activeSlot.wasKulong || alwaysShootFromStartLineInBilog || IsInsideBilogCircle(active.transform.position)))
+                {
+                    activeSlot.wasKulong = false;
+                    active.wasKulong = false;
+                    Vector3 resetSpot = court.transform.TransformPoint(new Vector3(0f, 0.08f, court.startLineZ - 0.15f));
+                    active.TeleportTo(resetSpot);
+                }
+            }
+            else if (court.gameMode == JolenCourtGenerator.GameMode.Mode2_TatlongButas)
+            {
+                court.HighlightTargetHole(GetCurrentTargetHoleIndex(activeSlot), activeSlot.isKiller);
             }
         }
-        else if (court.gameMode == JolenCourtGenerator.GameMode.Mode2_TatlongButas)
-        {
-            court.HighlightTargetHole(GetCurrentTargetHoleIndex(activeSlot), activeSlot.isKiller);
-        }
 
-        Vector3 activeLocal = court.transform.InverseTransformPoint(active.transform.position);
-        Vector3 targetPoint;
+        Vector3 targetPoint = active.transform.position + active.transform.forward;
 
-        if (currentPhase == GamePhase.Pamano)
+        if (court != null)
         {
-            if (manoTargetsHole1InTatlong && court.gameMode == JolenCourtGenerator.GameMode.Mode2_TatlongButas)
-                targetPoint = court.GetTatlongHoleWorldPosition(0);
-            else
-                targetPoint = court.transform.TransformPoint(new Vector3(activeLocal.x, activeLocal.y, court.pamanoLineZ));
-        }
-        else if (court.gameMode == JolenCourtGenerator.GameMode.Mode1_BilogTatsing)
-        {
-            targetPoint = GetNearestActiveTayaOrCircleCenter();
-        }
-        else
-        {
-            if (activeSlot.isKiller)
+            Vector3 activeLocal = court.transform.InverseTransformPoint(active.transform.position);
+
+            if (currentPhase == GamePhase.Pamano)
             {
-                JolenPlayerMarble prey = GetNearestSurvivingOpponent(activeSlot);
-                targetPoint = prey != null ? prey.transform.position : court.GetTatlongHoleWorldPosition(1);
+                if (manoTargetsHole1InTatlong && court.gameMode == JolenCourtGenerator.GameMode.Mode2_TatlongButas)
+                    targetPoint = court.GetTatlongHoleWorldPosition(0);
+                else
+                    targetPoint = court.transform.TransformPoint(new Vector3(activeLocal.x, activeLocal.y, court.pamanoLineZ));
+            }
+            else if (court.gameMode == JolenCourtGenerator.GameMode.Mode1_BilogTatsing)
+            {
+                targetPoint = GetNearestActiveTayaOrCircleCenter();
             }
             else
             {
-                targetPoint = court.GetTatlongHoleWorldPosition(GetCurrentTargetHoleIndex(activeSlot));
+                if (activeSlot.isKiller)
+                {
+                    JolenPlayerMarble prey = GetNearestSurvivingOpponent(activeSlot);
+                    targetPoint = prey != null ? prey.transform.position : court.GetTatlongHoleWorldPosition(1);
+                }
+                else
+                {
+                    targetPoint = court.GetTatlongHoleWorldPosition(GetCurrentTargetHoleIndex(activeSlot));
+                }
             }
         }
 
@@ -1367,7 +1442,7 @@ public class MarbleGameManager : MonoBehaviour
         normalizedPower = 0.55f;
         UpdatePowerValueFromNormalized();
 
-        if (showAimPreviewBeforeSpace && !isPaused)
+        if (showAimPreviewBeforeSpace && !isPaused && !IsTutorialOpen())
         {
             RefreshCurrentPhaseVisuals(active);
         }
@@ -1633,7 +1708,7 @@ public class MarbleGameManager : MonoBehaviour
             hudSelectedId = 0;
             hudDragTarget = null;
         }
-        if (hudEditMode) return;
+        if (hudEditMode || IsTutorialOpen()) return;
 
         if (!isInitialized || isModePanelOpen || isPlayerSetupOpen) return;
 
@@ -2309,8 +2384,18 @@ public class MarbleGameManager : MonoBehaviour
 
     private void ResolvePamanoOrder(PlayerSlot instantWinner = null)
     {
+        if (playerSlots == null || playerSlots.Count == 0)
+        {
+            currentPhase = GamePhase.MainGame;
+            BeginTurn(0);
+            EnsureTutorialSystem().OnPamanoFinished(court != null ? court.gameMode : JolenCourtGenerator.GameMode.Mode1_BilogTatsing);
+            return;
+        }
+
         foreach (var slot in playerSlots)
         {
+            if (slot == null) continue;
+
             if (slot == instantWinner)
             {
                 slot.lastPamanoDistance = 0f;
@@ -2319,7 +2404,7 @@ public class MarbleGameManager : MonoBehaviour
             {
                 slot.lastPamanoDistance = float.MaxValue;
             }
-            else if (slot.marble != null)
+            else if (slot.marble != null && court != null)
             {
                 Vector3 localPos = court.transform.InverseTransformPoint(slot.marble.transform.position);
                 if (manoTargetsHole1InTatlong && court.gameMode == JolenCourtGenerator.GameMode.Mode2_TatlongButas)
@@ -2332,57 +2417,53 @@ public class MarbleGameManager : MonoBehaviour
                     slot.lastPamanoDistance = Mathf.Abs(localPos.z - court.pamanoLineZ);
                 }
             }
-        }
-
-        playerSlots = playerSlots.OrderBy(s => s.lastPamanoDistance).ToList();
-
-        court.SetPamanoLineVisible(false);
-
-        if (instantWinner != null)
-        {
-            foreach (var slot in playerSlots)
+            else
             {
-                if (slot == instantWinner) continue;
-                if (slot.marble != null)
-                {
-                    slot.marble.gameObject.SetActive(false);
-                    Destroy(slot.marble.gameObject);
-                    slot.marble = null;
-                }
-                slot.isEliminated = false;
-                slot.wasKulong = false;
-                slot.sequenceStepIndex = 0;
-                slot.isKiller = false;
-            }
-            instantWinner.sequenceStepIndex = 1;
-            instantWinner.isKiller = false;
-            instantWinner.marble.sequenceStepIndex = 1;
-        }
-        else if (resetToStartLineAfterPamano)
-        {
-            ClearAllPlayerMarbles();
-            foreach (var slot in playerSlots)
-            {
-                slot.isEliminated = false;
-                slot.wasKulong = false;
-                slot.sequenceStepIndex = 0;
-                slot.isKiller = false;
+                slot.lastPamanoDistance = float.MaxValue;
             }
         }
+
+        playerSlots.Sort((a, b) =>
+        {
+            if (a == b) return 0;
+            if (a == null) return 1;
+            if (b == null) return -1;
+            return a.lastPamanoDistance.CompareTo(b.lastPamanoDistance);
+        });
 
         currentPhase = GamePhase.MainGame;
-        BeginTurn(0);
-        if (instantWinner != null)
+
+        // Return all players' marbles back to the first line (startLineZ) after Pamano
+        if (court != null)
         {
-            statusBanner = $"{instantWinner.playerName} SANK HOLE 1 ON THE MANO! Goes first and shoots again at HOLE 2!";
-            return;
+            int count = playerSlots.Count;
+            float spacing = 0.28f;
+            for (int i = 0; i < count; i++)
+            {
+                PlayerSlot slot = playerSlots[i];
+                if (slot == null) continue;
+
+                EnsureMarbleSpawnedForSlot(slot, i);
+                if (slot.marble == null) continue;
+
+                slot.wasKulong = false;
+                slot.marble.wasKulong = false;
+
+                float xOffset = (i - (count - 1) * 0.5f) * spacing;
+                Vector3 firstLineSpot = court.transform.TransformPoint(new Vector3(xOffset, 0.08f, court.startLineZ - 0.15f));
+                slot.marble.TeleportTo(firstLineSpot);
+            }
         }
-        statusBanner = $"MANO WINNER: {playerSlots[0].playerName} ({playerSlots[0].lastPamanoDistance:F2}m from {(manoTargetsHole1InTatlong && court.gameMode == JolenCourtGenerator.GameMode.Mode2_TatlongButas ? "Hole 1" : "line")}) goes first!";
+
+        BeginTurn(0);
+
+        EnsureTutorialSystem().OnPamanoFinished(court != null ? court.gameMode : JolenCourtGenerator.GameMode.Mode1_BilogTatsing);
     }
 
     public void RestartRound()
     {
         isPaused = false;
+        EnsureTutorialSystem().Close();
         StopAllCoroutines();
         isSpaceHeld = false;
         isMousePulling = false;
@@ -2442,7 +2523,7 @@ public class MarbleGameManager : MonoBehaviour
         return hudFont != null ? hudFont : bodyFont;
     }
 
-    private GUIStyle MakeHudBoxStyle(Texture2D background, int fontSize, TextAnchor anchor)
+    public GUIStyle MakeHudBoxStyle(Texture2D background, int fontSize, TextAnchor anchor)
     {
         GUIStyle style = new GUIStyle(GUI.skin.box)
         {
@@ -2475,7 +2556,7 @@ public class MarbleGameManager : MonoBehaviour
         return CreateStaticLabelStyle(fontSize, GetHudFont(), hudTextColor, anchor, fontStyle);
     }
 
-    private void DrawHudLabel(Rect rect, string text, GUIStyle style)
+    public void DrawHudLabel(Rect rect, string text, GUIStyle style)
     {
         if (hudTextShadow)
         {
@@ -2511,6 +2592,8 @@ public class MarbleGameManager : MonoBehaviour
             return;
         }
 
+        JolenTutorialSystem tut = EnsureTutorialSystem();
+        bool tutOpen = tut.IsOpen;
         bool isMode1Active = court != null && court.gameMode == JolenCourtGenerator.GameMode.Mode1_BilogTatsing;
         bool controlsVisible = !isPaused && (turnState == TurnState.ReadyToAim || turnState == TurnState.Aiming) || hudEditMode;
 
@@ -2522,13 +2605,14 @@ public class MarbleGameManager : MonoBehaviour
         Rect hintRect = GetHudRect(hudHint, 595f, 26f);
         Rect buttonsRect = GetHudRect(hudButtons, 140f, 34f);
         Rect mode1CircleUiRect = GetHudRect(hudMode1CircleUi, 140f, 140f);
+        Rect throwButtonRect = Rect.zero;
 
         Rect defaultRoundOverPlayRect = new Rect(Screen.width * 0.5f - 205f, 75f, 195f, 46f);
         Rect defaultRoundOverModeRect = new Rect(Screen.width * 0.5f + 10f, 75f, 195f, 46f);
         Rect roundOverPlayRect = GetAdjustedRect(defaultRoundOverPlayRect, roundOverPlayAgainBtnLayout);
         Rect roundOverModeRect = GetAdjustedRect(defaultRoundOverModeRect, roundOverChangeModeBtnLayout);
 
-        if (hudEditMode && !isPaused)
+        if (hudEditMode && !isPaused && !tutOpen)
         {
             var items = new List<KeyValuePair<HudElementLayout, Rect>>
             {
@@ -2712,6 +2796,15 @@ public class MarbleGameManager : MonoBehaviour
             }
             buttonX += buttonsRect.width + 8f;
 
+            if (DrawHoverImageButton(new Rect(buttonX, buttonY, 105f, buttonH), tut.tutorialButtonText,
+                setupButtonImage, setupButtonSelectedImage, hudButtons.fontSize, buttonTextColor, buttonFallback) && !hudEditMode)
+            {
+                EndHudRotation(mButtons);
+                OpenTutorialForCurrentMode();
+                return;
+            }
+            buttonX += 113f;
+
             if (!isPaused && CanTogglePause())
             {
                 if (DrawHoverImageButton(new Rect(buttonX, buttonY, 110f, buttonH), pauseButtonText,
@@ -2730,8 +2823,11 @@ public class MarbleGameManager : MonoBehaviour
 
                 if (turnState == TurnState.ReadyToAim && CanUseTudlaNow(cur))
                 {
+                    throwButtonRect = new Rect(buttonX, buttonY, 220f, buttonH);
+                    
+
                     string toggleText = isTudlaThrowMode ? switchToFlickButtonText : switchToTossButtonText;
-                    if (DrawHoverImageButton(new Rect(buttonX, buttonY, 220f, buttonH), toggleText,
+                    if (DrawHoverImageButton(throwButtonRect, toggleText,
                         setupButtonImage, setupButtonSelectedImage, hudButtons.fontSize, buttonTextColor, buttonFallback))
                     {
                         isTudlaThrowMode = !isTudlaThrowMode;
@@ -2780,11 +2876,17 @@ public class MarbleGameManager : MonoBehaviour
             EndHudRotation(mRoMode);
         }
 
+        if (!isPaused)
+        {
+            JolenCourtGenerator.GameMode activeMode = court != null ? court.gameMode : JolenCourtGenerator.GameMode.Mode1_BilogTatsing;
+            tut.DrawOverlay(this, activeMode, bannerRect, standingsRect, forceRect, buttonsRect, throwButtonRect);
+        }
+
         if (isPaused)
         {
             DrawPauseOverlay();
         }
-        else if (hudEditMode)
+        else if (hudEditMode && !tutOpen)
         {
             DrawHudEditOverlay(bannerRect, standingsRect, forceRect, shooterBadgeRect, hintRect, buttonsRect, mode1CircleUiRect, roundOverPlayRect, roundOverModeRect);
         }
@@ -2919,7 +3021,7 @@ public class MarbleGameManager : MonoBehaviour
         return new Rect(x, y, w, h);
     }
 
-    private Rect GetAdjustedRect(Rect baseRect, HudElementLayout l)
+    public Rect GetAdjustedRect(Rect baseRect, HudElementLayout l)
     {
         float w = l.size.x > 0f ? l.size.x : baseRect.width;
         float h = l.size.y > 0f ? l.size.y : baseRect.height;
@@ -2941,7 +3043,7 @@ public class MarbleGameManager : MonoBehaviour
         while (style.fontSize > 8 && style.CalcSize(content).x > maxWidth) style.fontSize--;
     }
 
-    private void HandleGenericEditInput(List<KeyValuePair<HudElementLayout, Rect>> items)
+    public void HandleGenericEditInput(List<KeyValuePair<HudElementLayout, Rect>> items)
     {
         Event e = Event.current;
 
@@ -2997,7 +3099,7 @@ public class MarbleGameManager : MonoBehaviour
         }
     }
 
-    private void DrawHudOutline(Rect r, string label, Color c)
+    public void DrawHudOutline(Rect r, string label, Color c)
     {
         Color prev = GUI.color;
         GUI.color = c;
@@ -3035,7 +3137,7 @@ public class MarbleGameManager : MonoBehaviour
         DrawEditBottomBar();
     }
 
-    private void DrawEditBottomBar()
+    public void DrawEditBottomBar()
     {
         float w = 560f, h = 62f;
         Rect bar = new Rect((Screen.width - w) * 0.5f, Screen.height - h - 16f, w, h);
@@ -3049,20 +3151,20 @@ public class MarbleGameManager : MonoBehaviour
         if (GUI.Button(new Rect(bar.x + 380f, bar.y + 26f, 160f, 28f), "Close Edit Mode")) hudEditMode = false;
     }
 
-    private Rect PadRect(Rect r, HudElementLayout l)
+    public Rect PadRect(Rect r, HudElementLayout l)
     {
         return new Rect(r.x + l.padLeft, r.y + l.padTop,
             Mathf.Max(10f, r.width - l.padLeft - l.padRight), Mathf.Max(10f, r.height - l.padTop - l.padBottom));
     }
 
-    private Matrix4x4 BeginHudRotation(Rect r, float degrees)
+    public Matrix4x4 BeginHudRotation(Rect r, float degrees)
     {
         Matrix4x4 saved = GUI.matrix;
         if (Mathf.Abs(degrees) > 0.01f) GUIUtility.RotateAroundPivot(degrees, r.center);
         return saved;
     }
 
-    private void EndHudRotation(Matrix4x4 saved)
+    public void EndHudRotation(Matrix4x4 saved)
     {
         GUI.matrix = saved;
     }
@@ -3076,7 +3178,7 @@ public class MarbleGameManager : MonoBehaviour
         return new Rect(Screen.width - w - 16f, Screen.height - h - 16f, w, h);
     }
 
-    private bool HudTextField(string label, ref string value, bool multiline, ref float y, Rect p)
+    public bool HudTextField(string label, ref string value, bool multiline, ref float y, Rect p)
     {
         GUIStyle small = new GUIStyle(GUI.skin.label) { fontSize = 11 };
         GUI.Label(new Rect(p.x + 10f, y, p.width - 20f, 18f), label, small);
@@ -3096,8 +3198,8 @@ public class MarbleGameManager : MonoBehaviour
         return Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(r.x + 46f, r.y + 5f, r.width - 76f, 16f), value, -40f, 120f));
     }
 
-    // screenContext: 0 = In-Game HUD, 1 = Mode Selection Screen, 2 = Player Setup Screen, 3 = Pause Screen
-    private void DrawUniversalEditPanel(string[] names, HudElementLayout[] layouts, int screenContext)
+    // screenContext: 0 = In-Game HUD, 1 = Mode Selection Screen, 2 = Player Setup Screen, 3 = Pause Screen, 4 = Tutorial Overlay
+    public void DrawUniversalEditPanel(string[] names, HudElementLayout[] layouts, int screenContext)
     {
         Rect p = GetHudEditPanelRect();
         GUI.Box(p, GUIContent.none);
@@ -3228,6 +3330,11 @@ public class MarbleGameManager : MonoBehaviour
                     break;
             }
         }
+        else if (screenContext == 4)
+        {
+            JolenCourtGenerator.GameMode activeMode = court != null ? court.gameMode : JolenCourtGenerator.GameMode.Mode1_BilogTatsing;
+            EnsureTutorialSystem().DrawEditFields(this, activeMode, idx, ref y, p);
+        }
 
         y += 4f;
         GUI.Label(new Rect(p.x + 10f, y, 120f, 20f), $"Font size: {l.fontSize}");
@@ -3314,6 +3421,8 @@ public class MarbleGameManager : MonoBehaviour
             setupTayaControls = setupTayaLayout,
             setupBackBtn = setupBackBtnLayout,
             setupStartBtn = setupStartBtnLayout,
+
+            tutorialData = EnsureTutorialSystem().CaptureSaveData(),
 
             manoBanner = manoBannerFormat,
             tatlongBanner = tatlongBannerFormat,
@@ -3446,6 +3555,8 @@ public class MarbleGameManager : MonoBehaviour
         setupBackBtnLayout.CopyFrom(data.setupBackBtn);
         setupStartBtnLayout.CopyFrom(data.setupStartBtn);
 
+        EnsureTutorialSystem().ApplySaveData(data.tutorialData);
+
         if (!string.IsNullOrEmpty(data.manoBanner)) manoBannerFormat = data.manoBanner;
         if (!string.IsNullOrEmpty(data.tatlongBanner)) tatlongBannerFormat = data.tatlongBanner;
         if (!string.IsNullOrEmpty(data.bilogBanner)) bilogBannerFormat = data.bilogBanner;
@@ -3504,7 +3615,7 @@ public class MarbleGameManager : MonoBehaviour
         statusBanner = "UI layout reset to default.";
     }
 
-    private GUIStyle CreateStaticLabelStyle(
+    public GUIStyle CreateStaticLabelStyle(
         int fontSize,
         Font fontAsset,
         Color inkColor,
@@ -3534,7 +3645,7 @@ public class MarbleGameManager : MonoBehaviour
         return style;
     }
 
-    private bool DrawHoverImageButton(
+    public bool DrawHoverImageButton(
         Rect rect,
         string label,
         Texture2D normalTex,
