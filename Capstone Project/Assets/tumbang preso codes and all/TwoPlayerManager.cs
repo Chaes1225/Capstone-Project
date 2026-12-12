@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.Serialization;
 using TMPro;
 
-// 2 Player Pass-and-Play: Pamano, Round, Turn, Puntos, at Panalo.
+// 2 Player Pass-and-Play: Name Entry, Pamano, Round, Turn, Puntos, at Panalo.
 // Ginagamit ang mga level ng Solo mode. Ang pamano ay may sariling level (GameManager.pamanoLevel).
 public class TwoPlayerManager : MonoBehaviour
 {
@@ -26,6 +26,17 @@ public class TwoPlayerManager : MonoBehaviour
     public Camera mainCamera;              // Ang Main Camera ng player
     public Camera focusCamera;             // Hiwalay na camera para sa sukat (naka-disable, walang AudioListener)
     public Collider courtArea;             // Trigger box na sumasakop sa court. Sa labas nito = OUT
+
+    [Header("Player Name Entry (Bago mag-Pamano)")]
+    public GameObject nameEntryPanel;
+    public TMP_InputField player1NameInput;
+    public TMP_InputField player2NameInput;
+    public Button nameConfirmButton;
+    [Tooltip("I-drag dito ang Text (TMP) warning note sa baba ng P1NameInput at P2NameInput.")]
+    public TextMeshProUGUI nameWarningText;
+    public Color nameWarningColor = new Color(1f, 0.28f, 0.28f, 1f);
+    public int maxNameLength = 12;
+    public bool forceUppercaseNames = true;
 
     [Header("Mga Setting")]
     public int roundsToWin = 6;            // Unang makatapos hanggang ganitong level ang panalo (6 = hanggang Level 6)
@@ -51,7 +62,7 @@ public class TwoPlayerManager : MonoBehaviour
     public GameObject[] hideInPamano;
 
     [Header("Habang may Panel: panel lang ang makikita (i-drag dito ang mga Panel)")]
-    [Tooltip("I-drag dito ang TurnBanner, PamanoResultPanel, WinPanel (pwede ring isama ang ModeSelectPanel at LevelSelectionPanel).")]
+    [Tooltip("I-drag dito ang NameEntryPanel, TurnBanner, PamanoResultPanel, WinPanel (pwede ring isama ang ModeSelectPanel at LevelSelectionPanel).")]
     public GameObject[] soloPanels;
     [Tooltip("Mga script na ihihinto habang may panel (hal. TutorialManager). I-drag ang mismong component, hindi ang object.")]
     public Behaviour[] pauseWhilePanelOpen;
@@ -60,8 +71,8 @@ public class TwoPlayerManager : MonoBehaviour
     public GameObject hudRoot;                // Optional: parent ng mga HUD ng 2P
     public TextMeshProUGUI playerHudText;     // PLAYER 1 / PLAYER 2 (para sa Level 1+)
     [FormerlySerializedAs("pamanoPlayerIndicatorText")]
-    [Tooltip("Hiwalay na Text (TMP) para sa 'PLAYER 1' / 'PLAYER 2' habang nagpa-Pamano lang.")]
-    public TextMeshProUGUI pamanoPlayerText;  // PLAYER 1 / PLAYER 2 (habang Pamano lang)
+    [Tooltip("Hiwalay na Text (TMP) para sa pangalan ng tumitira habang nagpa-Pamano lang.")]
+    public TextMeshProUGUI pamanoPlayerText;  // Pangalan ng player (habang Pamano lang)
     public TextMeshProUGUI roundText;         // LEVEL 1
     public TextMeshProUGUI tsinelasCountText; // 3/3 (o TSINELAS: 3/3)
     [Tooltip("Optional na text bago ang bilang (hal. 'TSINELAS: ' o 'ATTEMPTS: '). Iwang blangko kung '3/3' lang.")]
@@ -71,7 +82,7 @@ public class TwoPlayerManager : MonoBehaviour
     [Header("Turn Banner (PASS THE CONTROLS)")]
     public GameObject turnBanner;
     public TextMeshProUGUI turnHeaderText;    // HIWALAY NA MALAKING TITLE (hal. PAMANO)
-    public TextMeshProUGUI turnBannerText;    // SUBTITLE (hal. PLAYER 1'S TURN)
+    public TextMeshProUGUI turnBannerText;    // SUBTITLE (hal. KEN'S TURN)
     public Button turnContinueButton;         // Dapat may text na CONTINUE
 
     [Header("Pamano Mechanics & Pass Controls (sa loob ng TurnBanner)")]
@@ -99,7 +110,7 @@ public class TwoPlayerManager : MonoBehaviour
     [Tooltip("I-uncheck para manatili sa eksaktong pwesto sa Editor/Canvas ang MeasureBox.")]
     public bool followMeasureWorldPosition = false;
     public Vector2 measureScreenOffset = new Vector2(0f, -60f);
-    [Tooltip("Text (TMP) para sa 'PLAYER 1' / 'PLAYER 2' (ibang font).")]
+    [Tooltip("Text (TMP) para sa pangalan ng player (ibang font).")]
     public TextMeshProUGUI measurePlayerText;
     [Tooltip("Text (TMP) para sa resulta ng sukat hal. '6.86 m' (ibang font).")]
     public TextMeshProUGUI measureDistanceText;
@@ -135,6 +146,7 @@ public class TwoPlayerManager : MonoBehaviour
     public Button gameHubButton;
 
     // ---------- Estado ----------
+    private string[] playerNames = new string[] { "PLAYER 1", "PLAYER 2" };
     private int[] progress = new int[2];   // ilang level na ang natapos ng bawat player
     private string resultNote = "";        // mensahe tungkol sa nakaraang turn
     private BannerHeader resultType = BannerHeader.Level;   // uri ng mensahe ng nakaraang turn
@@ -144,6 +156,7 @@ public class TwoPlayerManager : MonoBehaviour
     private int currentPlayer = 0;
     private bool[] pamanoTutorialDone = new bool[2];
 
+    private bool nameConfirmPressed;
     private bool continuePressed;
     private bool throwSettled;
     private Vector3 settledPos;
@@ -197,6 +210,9 @@ public class TwoPlayerManager : MonoBehaviour
         CacheMainCameraDefaults();
         CacheHighlightDefaults();
 
+        if (nameConfirmButton != null) nameConfirmButton.onClick.AddListener(OnNameConfirmPressed);
+        if (player1NameInput != null) player1NameInput.onValueChanged.AddListener(OnNameInputChanged);
+        if (player2NameInput != null) player2NameInput.onValueChanged.AddListener(OnNameInputChanged);
         if (turnContinueButton != null) turnContinueButton.onClick.AddListener(OnContinuePressed);
         if (pamanoContinueButton != null) pamanoContinueButton.onClick.AddListener(OnContinuePressed);
         if (rematchButton != null) rematchButton.onClick.AddListener(StartMatch);
@@ -215,6 +231,13 @@ public class TwoPlayerManager : MonoBehaviour
         SetPamanoCanGlow(null, false);
         Active = false;
         if (Instance == this) Instance = null;
+    }
+
+    public string GetPlayerName(int index)
+    {
+        if (playerNames == null || index < 0 || index >= playerNames.Length || string.IsNullOrWhiteSpace(playerNames[index]))
+            return "PLAYER " + (index + 1);
+        return playerNames[index];
     }
 
     void CacheMainCameraDefaults()
@@ -428,6 +451,9 @@ public class TwoPlayerManager : MonoBehaviour
 
     GameObject GetActiveSoloPanel()
     {
+        if (nameEntryPanel != null && nameEntryPanel.activeInHierarchy)
+            return nameEntryPanel;
+
         if (soloPanels == null) return null;
         for (int i = 0; i < soloPanels.Length; i++)
         {
@@ -440,6 +466,9 @@ public class TwoPlayerManager : MonoBehaviour
     bool IsProtectedPanel(Transform t, Transform activeTarget)
     {
         if (t == activeTarget || activeTarget.IsChildOf(t)) return true;
+
+        if (nameEntryPanel != null && (t == nameEntryPanel.transform || nameEntryPanel.transform.IsChildOf(t)))
+            return true;
 
         if (soloPanels != null)
         {
@@ -546,6 +575,7 @@ public class TwoPlayerManager : MonoBehaviour
         StopAllCoroutines();
         throwSettled = false;
         continuePressed = false;
+        nameConfirmPressed = false;
         pamanoTutorialDone = new bool[2];
 
         SetPlayerCapsuleHidden(false);
@@ -592,7 +622,9 @@ public class TwoPlayerManager : MonoBehaviour
         StopAllCoroutines();
         throwSettled = false;
         continuePressed = false;
+        nameConfirmPressed = false;
         pamanoTutorialDone = new bool[2];
+        playerNames = new string[] { "PLAYER 1", "PLAYER 2" };
 
         SetPlayerCapsuleHidden(false);
         ResetPanelMode();
@@ -650,9 +682,13 @@ public class TwoPlayerManager : MonoBehaviour
 
     IEnumerator MatchRoutine()
     {
+        // 1. Maglagay muna ng pangalan ang dalawang player bago mag-Pamano
+        yield return ShowNameEntryRoutine();
+
+        // 2. Pamano (sino pinakamalapit sa lata ang mauuna)
         yield return PamanoRoutine();
 
-        // PAUNAHAN: bawat player ay may sariling level. Unang makatapos hanggang sa huling level ang panalo.
+        // 3. PAUNAHAN: bawat player ay may sariling level. Unang makatapos hanggang sa huling level ang panalo.
         int goal = Mathf.Clamp(roundsToWin, 1, gameManager.ActiveLevels.Length);
         currentPlayer = firstPlayer;
         UpdateHud();
@@ -667,6 +703,107 @@ public class TwoPlayerManager : MonoBehaviour
         }
 
         ShowWin(winner);
+    }
+
+    // =====================================================
+    //  PLAYER NAME ENTRY + VALIDATION NOTE
+    // =====================================================
+
+    string GetNameValidationError(out bool p1Empty, out bool p2Empty)
+    {
+        string p1Raw = player1NameInput != null ? player1NameInput.text.Trim() : "";
+        string p2Raw = player2NameInput != null ? player2NameInput.text.Trim() : "";
+
+        p1Empty = string.IsNullOrEmpty(p1Raw);
+        p2Empty = string.IsNullOrEmpty(p2Raw);
+
+        if (p1Empty && p2Empty)
+            return "Player 1 and Player 2 names are empty! Enter both names to start Pamano.";
+        if (p1Empty)
+            return "Player 1 name is empty! Enter Player 1's name to start Pamano.";
+        if (p2Empty)
+            return "Player 2 name is empty! Enter Player 2's name to start Pamano.";
+
+        return "";
+    }
+
+    void OnNameInputChanged(string _)
+    {
+        if (nameWarningText == null || !nameWarningText.gameObject.activeSelf) return;
+
+        string errorMsg = GetNameValidationError(out bool p1Empty, out bool p2Empty);
+        if (string.IsNullOrEmpty(errorMsg))
+        {
+            nameWarningText.text = "";
+            nameWarningText.gameObject.SetActive(false);
+        }
+        else
+        {
+            nameWarningText.text = errorMsg;
+        }
+    }
+
+    IEnumerator ShowNameEntryRoutine()
+    {
+        if (nameEntryPanel == null)
+        {
+            playerNames[0] = "PLAYER 1";
+            playerNames[1] = "PLAYER 2";
+            yield break;
+        }
+
+        EnableAllPlayerThrowControls(false);
+
+        if (player1NameInput != null)
+        {
+            player1NameInput.characterLimit = Mathf.Max(1, maxNameLength);
+            player1NameInput.text = (playerNames[0] == "PLAYER 1") ? "" : playerNames[0];
+        }
+
+        if (player2NameInput != null)
+        {
+            player2NameInput.characterLimit = Mathf.Max(1, maxNameLength);
+            player2NameInput.text = (playerNames[1] == "PLAYER 2") ? "" : playerNames[1];
+        }
+
+        if (nameWarningText != null)
+        {
+            nameWarningText.text = "";
+            nameWarningText.gameObject.SetActive(false);
+        }
+
+        nameEntryPanel.SetActive(true);
+        nameEntryPanel.transform.SetAsLastSibling();
+        EnterPanelMode();
+
+        if (player1NameInput != null)
+        {
+            player1NameInput.Select();
+            player1NameInput.ActivateInputField();
+        }
+
+        nameConfirmPressed = false;
+        yield return new WaitUntil(() => nameConfirmPressed);
+
+        string p1Raw = player1NameInput != null ? player1NameInput.text.Trim() : "";
+        string p2Raw = player2NameInput != null ? player2NameInput.text.Trim() : "";
+
+        if (forceUppercaseNames)
+        {
+            p1Raw = p1Raw.ToUpper();
+            p2Raw = p2Raw.ToUpper();
+        }
+
+        playerNames[0] = p1Raw;
+        playerNames[1] = p2Raw;
+
+        if (nameWarningText != null)
+            nameWarningText.gameObject.SetActive(false);
+
+        nameEntryPanel.SetActive(false);
+        ExitPanelMode();
+        RestoreCanvasIfNoActivePanel();
+        UpdateHud();
     }
 
     // =====================================================
@@ -687,7 +824,7 @@ public class TwoPlayerManager : MonoBehaviour
 
             for (int p = 0; p < 2; p++)
             {
-                // I-update ang Pamano Player Text para alam kung sino ang tumitira (PLAYER 1 / PLAYER 2)
+                // I-update ang Pamano Player Text para alam kung sino ang tumitira
                 currentPlayer = p;
                 UpdateHud();
 
@@ -698,8 +835,8 @@ public class TwoPlayerManager : MonoBehaviour
                     player.ResetAimRotation();
                 }
 
-                // Walang dash: "PLAYER 1'S TURN" sa gitna, mechanics sa ilalim, at "PASS THE CONTROLS" sa baba
-                yield return ShowTurnBanner(BannerHeader.Pamano, "PAMANO", "PLAYER " + (p + 1) + "'S TURN", true);
+                // Walang dash: "<NAME>'S TURN" sa gitna, mechanics sa ilalim, at "PASS THE CONTROLS" sa baba
+                yield return ShowTurnBanner(BannerHeader.Pamano, "PAMANO", GetPlayerName(p) + "'S TURN", true);
 
                 bool shouldRunTutorial = runTutorialBeforePamano && !pamanoTutorialDone[p];
                 if (shouldRunTutorial)
@@ -996,7 +1133,7 @@ public class TwoPlayerManager : MonoBehaviour
     void ShowMeasureUI(int playerIndex, string distanceStr)
     {
         if (measurePlayerText != null)
-            measurePlayerText.text = "PLAYER " + (playerIndex + 1);
+            measurePlayerText.text = GetPlayerName(playerIndex);
 
         if (measureDistanceText != null)
             measureDistanceText.text = distanceStr;
@@ -1013,7 +1150,7 @@ public class TwoPlayerManager : MonoBehaviour
 
             if (measureLabel != null && measureLabel != measurePlayerText && measureLabel != measureDistanceText)
             {
-                measureLabel.text = "PLAYER " + (playerIndex + 1) + ": " + distanceStr;
+                measureLabel.text = GetPlayerName(playerIndex) + ": " + distanceStr;
                 measureLabel.gameObject.SetActive(true);
             }
         }
@@ -1303,8 +1440,8 @@ public class TwoPlayerManager : MonoBehaviour
         CacheHighlightDefaults();
         ResetHighlightBoxes();
 
-        if (p1DistanceText != null) p1DistanceText.text = "PLAYER 1\n" + FormatDistance(dist[0], isOut[0]);
-        if (p2DistanceText != null) p2DistanceText.text = "PLAYER 2\n" + FormatDistance(dist[1], isOut[1]);
+        if (p1DistanceText != null) p1DistanceText.text = GetPlayerName(0) + "\n" + FormatDistance(dist[0], isOut[0]);
+        if (p2DistanceText != null) p2DistanceText.text = GetPlayerName(1) + "\n" + FormatDistance(dist[1], isOut[1]);
 
         if (p1Highlight != null) p1Highlight.SetActive(firstPlayer == 0);
         if (p2Highlight != null) p2Highlight.SetActive(firstPlayer == 1);
@@ -1314,7 +1451,7 @@ public class TwoPlayerManager : MonoBehaviour
             gapText.text = "GAP: " + gap.ToString("0.00") + " m";
 
         if (firstPlayerText != null)
-            firstPlayerText.text = "PLAYER " + (firstPlayer + 1) + " GOES FIRST!";
+            firstPlayerText.text = GetPlayerName(firstPlayer) + " GOES FIRST!";
 
         if (pamanoResultPanel != null)
         {
@@ -1344,7 +1481,7 @@ public class TwoPlayerManager : MonoBehaviour
 
         string headerText = string.IsNullOrEmpty(resultNote) ? ("LEVEL " + (levelIdx + 1)) : resultNote;
         BannerHeader headerType = string.IsNullOrEmpty(resultNote) ? BannerHeader.Level : resultType;
-        string bodyText = "PLAYER " + (p + 1) + "'S TURN";
+        string bodyText = GetPlayerName(p) + "'S TURN";
 
         currentPlayer = p;
         UpdateHud();
@@ -1388,12 +1525,12 @@ public class TwoPlayerManager : MonoBehaviour
         if (cleared)
         {
             progress[p]++;
-            resultNote = "PLAYER " + (p + 1) + " LEVEL COMPLETE ";
+            resultNote = GetPlayerName(p) + " LEVEL COMPLETE ";
             resultType = BannerHeader.Complete;
         }
         else
         {
-            resultNote = "PLAYER " + (p + 1) + ": NOT ALL CANS WERE CLEARED ";
+            resultNote = GetPlayerName(p) + ": NOT ALL CANS WERE CLEARED ";
             resultType = BannerHeader.Failed;
         }
 
@@ -1581,9 +1718,9 @@ public class TwoPlayerManager : MonoBehaviour
         int goal = Mathf.Clamp(roundsToWin, 1, gameManager.ActiveLevels.Length);
 
         if (winText != null)
-            winText.text = "PLAYER " + (winner + 1) + " WINS!";
+            winText.text = GetPlayerName(winner) + " WINS!";
         if (finalScoreText != null)
-            finalScoreText.text = "FINAL SCORE\nP1: " + progress[0] + "/" + goal + " | P2: " + progress[1] + "/" + goal;
+            finalScoreText.text = "FINAL SCORE\n" + GetPlayerName(0) + ": " + progress[0] + "/" + goal + " | " + GetPlayerName(1) + ": " + progress[1] + "/" + goal;
 
         if (winPanel != null)
         {
@@ -1601,10 +1738,10 @@ public class TwoPlayerManager : MonoBehaviour
             scoreText.gameObject.SetActive(false);
 
         if (playerHudText != null)
-            playerHudText.text = "PLAYER " + (currentPlayer + 1);
+            playerHudText.text = GetPlayerName(currentPlayer);
 
         if (pamanoPlayerText != null)
-            pamanoPlayerText.text = "PLAYER " + (currentPlayer + 1);
+            pamanoPlayerText.text = GetPlayerName(currentPlayer);
 
         if (tsinelasCountText != null)
             tsinelasCountText.text = tsinelasPrefix + left[currentPlayer] + "/" + tsinelasPerPlayer;
@@ -1619,6 +1756,8 @@ public class TwoPlayerManager : MonoBehaviour
     void HidePanels()
     {
         ResetHighlightBoxes();
+        if (nameWarningText != null) nameWarningText.gameObject.SetActive(false);
+        if (nameEntryPanel != null) nameEntryPanel.SetActive(false);
         if (turnBanner != null) turnBanner.SetActive(false);
         if (pamanoResultPanel != null) pamanoResultPanel.SetActive(false);
         if (winPanel != null) winPanel.SetActive(false);
@@ -1651,6 +1790,39 @@ public class TwoPlayerManager : MonoBehaviour
     // =====================================================
     //  MGA BUTTON LODS
     // =====================================================
+
+    void OnNameConfirmPressed()
+    {
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+
+        string errorMsg = GetNameValidationError(out bool p1Empty, out bool p2Empty);
+        if (!string.IsNullOrEmpty(errorMsg))
+        {
+            if (nameWarningText != null)
+            {
+                nameWarningText.text = errorMsg;
+                nameWarningText.color = nameWarningColor;
+                nameWarningText.gameObject.SetActive(true);
+            }
+
+            if (p1Empty && player1NameInput != null)
+            {
+                player1NameInput.Select();
+                player1NameInput.ActivateInputField();
+            }
+            else if (p2Empty && player2NameInput != null)
+            {
+                player2NameInput.Select();
+                player2NameInput.ActivateInputField();
+            }
+            return;
+        }
+
+        if (nameWarningText != null)
+            nameWarningText.gameObject.SetActive(false);
+
+        nameConfirmPressed = true;
+    }
 
     void OnContinuePressed()
     {

@@ -255,7 +255,8 @@ public class InteractiveTutorial : MonoBehaviour
         if (!TwoPlayerManager.Active || TwoPlayerManager.Instance == null) return false;
 
         TwoPlayerManager tpm = TwoPlayerManager.Instance;
-        return (tpm.turnBanner != null && tpm.turnBanner.activeInHierarchy) ||
+        return (tpm.nameEntryPanel != null && tpm.nameEntryPanel.activeInHierarchy) ||
+               (tpm.turnBanner != null && tpm.turnBanner.activeInHierarchy) ||
                (tpm.pamanoResultPanel != null && tpm.pamanoResultPanel.activeInHierarchy) ||
                (tpm.winPanel != null && tpm.winPanel.activeInHierarchy);
     }
@@ -635,7 +636,7 @@ public class InteractiveTutorial : MonoBehaviour
         if (GameAudioManager.Instance != null)
             GameAudioManager.Instance.PlayCountdown();
 
-        if (countdownText != null)
+        if (countdownText != null)           //INI SI COUNTDOWN
         {
             countdownText.gameObject.SetActive(true);
 

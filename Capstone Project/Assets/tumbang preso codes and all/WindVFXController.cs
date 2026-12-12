@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class WindVFXController : MonoBehaviour
@@ -14,16 +15,44 @@ public class WindVFXController : MonoBehaviour
     [Tooltip("I-check ito kung baliktad ang lipad ng hangin kumpara sa Arrow UI.")]
     public bool invertDirection = false;
 
-    [Header("Wind Speed & Visibility")]
+    [Header("Wind Speed Sync (m/s)")]
     [Tooltip("Itago ang hangin VFX kapag 0 m/s (hal. sa 2-Player mode).")]
     public bool hideWhenZeroWind = true;
-    [Tooltip("I-adjust ang bilis ng lipad ng particles base sa lakas ng hangin (m/s).")]
-    public bool scaleSpeedWithWind = true;
-    public float minPlaybackSpeed = 0.6f;
-    public float maxPlaybackSpeed = 2.0f;
-    public float referenceMaxWind = 12f;
+    [Tooltip("Itugma ito sa pinakamataas na m/s sa laro mo (hal. 8 o 10 m/s).")]
+    public float referenceMaxWind = 8f;
 
-    private ParticleSystem[] allParticles;
+    [Header("Playback Speed Scaling")]
+    public bool scaleSpeedWithWind = true;
+    [Tooltip("Bilis ng galaw kapag mahina pa lang ang hangin (1 m/s).")]
+    public float minPlaybackSpeed = 0.22f;
+    [Tooltip("Bilis ng galaw kapag sagad na ang hangin.")]
+    public float maxPlaybackSpeed = 1.35f;
+
+    [Header("Particle Density / Emission Scaling")]
+    [Tooltip("Binabawasan ang dami ng lumilipad na particles kapag mahina pa ang hangin.")]
+    public bool scaleEmissionWithWind = true;
+    [Range(0.05f, 1f)]
+    public float minEmissionMultiplier = 0.15f;
+    [Range(0.1f, 2f)]
+    public float maxEmissionMultiplier = 1.0f;
+
+    [Header("Wind Intensity Tiers (Para hindi mukhang bagyo sa simula)")]
+    [Tooltip("Kapag naka-check, unti-unting bubukas ang dahon, petals, at fast trails habang lumalakas ang m/s.")]
+    public bool useWindTiers = true;
+    [Tooltip("Simula ng katamtamang hangin (m/s): bubukas ang grass blades at konting dahon/petals.")]
+    public float moderateWindThreshold = 2.5f;
+    [Tooltip("Simula ng malakas na hangin (m/s): bubukas lahat ng dahon at _Fast wind trails.")]
+    public float strongWindThreshold = 5.0f;
+
+    private struct ParticleEntry
+    {
+        public ParticleSystem ps;
+        public float baseRateOverTime;
+        public float baseRateOverDistance;
+        public int tier; // 0 = Light Breeze, 1 = Moderate Wind, 2 = Strong Wind
+    }
+
+    private readonly List<ParticleEntry> entries = new List<ParticleEntry>();
     private float lastWindX = float.NaN;
     private bool lastInvertState;
 
@@ -32,8 +61,57 @@ public class WindVFXController : MonoBehaviour
         if (playerThrow == null)
             playerThrow = FindObjectOfType<PlayerThrow>();
 
-        allParticles = GetComponentsInChildren<ParticleSystem>(true);
+        CacheAndClassifyParticles();
         lastInvertState = invertDirection;
+    }
+
+    void CacheAndClassifyParticles()
+    {
+        entries.Clear();
+        ParticleSystem[] found = GetComponentsInChildren<ParticleSystem>(true);
+
+        int leafCounter = 0;
+        int petalCounter = 0;
+
+        for (int i = 0; i < found.Length; i++)
+        {
+            ParticleSystem ps = found[i];
+            if (ps == null) continue;
+
+            var emission = ps.emission;
+            string lowerName = ps.gameObject.name.ToLowerInvariant();
+
+            int tier = 0;
+            if (lowerName.Contains("fast"))
+            {
+                // _02_Fast flows at trails: lalabas lang kapag malakas na talaga ang hangin
+                tier = 2;
+            }
+            else if (lowerName.Contains("leaf") || lowerName.Contains("leaves"))
+            {
+                // Unang 2 leaf emitters sa moderate wind; natitirang 4 sa strong wind
+                tier = (leafCounter < 2) ? 1 : 2;
+                leafCounter++;
+            }
+            else if (lowerName.Contains("petal"))
+            {
+                // Unang petal emitter sa moderate wind; natitira sa strong wind
+                tier = (petalCounter < 1) ? 1 : 2;
+                petalCounter++;
+            }
+            else if (lowerName.Contains("grass"))
+            {
+                tier = 1;
+            }
+
+            entries.Add(new ParticleEntry
+            {
+                ps = ps,
+                baseRateOverTime = emission.rateOverTimeMultiplier,
+                baseRateOverDistance = emission.rateOverDistanceMultiplier,
+                tier = tier
+            });
+        }
     }
 
     void Update()
@@ -52,12 +130,13 @@ public class WindVFXController : MonoBehaviour
 
     public void ApplyWindToVFX(float windX)
     {
-        bool hasWind = Mathf.Abs(windX) > 0.01f;
+        float absWind = Mathf.Abs(windX);
+        bool hasWind = absWind > 0.01f;
 
-        if (hideWhenZeroWind)
+        if (!hasWind && hideWhenZeroWind)
         {
-            SetParticlesPlaying(hasWind);
-            if (!hasWind) return;
+            StopAllParticles(true);
+            return;
         }
 
         bool goingRight = windX > 0f;
@@ -67,38 +146,68 @@ public class WindVFXController : MonoBehaviour
         euler.y = goingRight ? rightYRotation : leftYRotation;
         transform.localEulerAngles = euler;
 
-        if (scaleSpeedWithWind && allParticles != null)
-        {
-            float t = Mathf.Clamp01(Mathf.Abs(windX) / Mathf.Max(0.1f, referenceMaxWind));
-            float simSpeed = Mathf.Lerp(minPlaybackSpeed, maxPlaybackSpeed, t);
+        float rawT = Mathf.Clamp01(absWind / Mathf.Max(0.1f, referenceMaxWind));
+        float smoothT = Mathf.SmoothStep(0f, 1f, rawT);
 
-            for (int i = 0; i < allParticles.Length; i++)
+        float simSpeed = Mathf.Lerp(minPlaybackSpeed, maxPlaybackSpeed, smoothT);
+        float emissionMult = Mathf.Lerp(minEmissionMultiplier, maxEmissionMultiplier, smoothT);
+
+        for (int i = 0; i < entries.Count; i++)
+        {
+            ParticleEntry entry = entries[i];
+            if (entry.ps == null) continue;
+
+            bool tierAllowed = IsTierAllowed(entry.tier, absWind, hasWind);
+
+            if (!tierAllowed)
             {
-                if (allParticles[i] == null) continue;
-                var main = allParticles[i].main;
+                if (entry.ps.isPlaying)
+                    entry.ps.Stop(false, ParticleSystemStopBehavior.StopEmitting);
+                continue;
+            }
+
+            if (scaleSpeedWithWind)
+            {
+                var main = entry.ps.main;
                 main.simulationSpeed = simSpeed;
             }
+
+            if (scaleEmissionWithWind)
+            {
+                var emission = entry.ps.emission;
+                emission.rateOverTimeMultiplier = entry.baseRateOverTime * emissionMult;
+                emission.rateOverDistanceMultiplier = entry.baseRateOverDistance * emissionMult;
+            }
+
+            if (!entry.ps.isPlaying)
+                entry.ps.Play(false);
         }
     }
 
-    void SetParticlesPlaying(bool play)
+    bool IsTierAllowed(int tier, float absWind, bool hasWind)
     {
-        if (allParticles == null) return;
+        if (!useWindTiers)
+            return hasWind || !hideWhenZeroWind;
 
-        for (int i = 0; i < allParticles.Length; i++)
+        switch (tier)
         {
-            if (allParticles[i] == null) continue;
+            case 0: return hasWind || !hideWhenZeroWind;
+            case 1: return absWind >= moderateWindThreshold;
+            case 2: return absWind >= strongWindThreshold;
+            default: return hasWind;
+        }
+    }
 
-            if (play)
-            {
-                if (!allParticles[i].isPlaying)
-                    allParticles[i].Play(true);
-            }
-            else
-            {
-                if (allParticles[i].isPlaying)
-                    allParticles[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            }
+    void StopAllParticles(bool clearExisting)
+    {
+        ParticleSystemStopBehavior behavior = clearExisting
+            ? ParticleSystemStopBehavior.StopEmittingAndClear
+            : ParticleSystemStopBehavior.StopEmitting;
+
+        for (int i = 0; i < entries.Count; i++)
+        {
+            if (entries[i].ps != null && entries[i].ps.isPlaying)
+                entries[i].ps.Stop(false, behavior);
         }
     }
 }
