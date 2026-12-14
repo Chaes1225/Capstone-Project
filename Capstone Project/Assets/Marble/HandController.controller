@@ -38,7 +38,7 @@ AnimatorStateMachine:
   m_ChildStates:
   - serializedVersion: 1
     m_State: {fileID: -8818379292757095073}
-    m_Position: {x: 370, y: 110, z: 0}
+    m_Position: {x: 390, y: 120, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -1779613566291467372}
     m_Position: {x: 159.65271, y: 236.04639, z: 0}
@@ -59,7 +59,13 @@ AnimatorStateTransition:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: 
-  m_Conditions: []
+  m_Conditions:
+  - m_ConditionMode: 1
+    m_ConditionEvent: Flick
+    m_EventTreshold: 0
+  - m_ConditionMode: 3
+    m_ConditionEvent: FlickSpeed
+    m_EventTreshold: 0.15
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -1779613566291467372}
   m_Solo: 0
@@ -119,6 +125,12 @@ AnimatorController:
   - m_Name: FlickSpeed
     m_Type: 1
     m_DefaultFloat: 0.15
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: Throw
+    m_Type: 9
+    m_DefaultFloat: 0
     m_DefaultInt: 0
     m_DefaultBool: 0
     m_Controller: {fileID: 9100000}
