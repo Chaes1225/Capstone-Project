@@ -86278,6 +86278,52 @@ MonoBehaviour:
   modelRotationOffset: {x: 0, y: 180, z: 0}
   chargePullbackDistance: 0.08
   maxFlickDisplayDuration: 2
+--- !u!114 &647862385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 647862380}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ddfe457940399845a4cd685d81353a2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  rb: {fileID: 647862386}
+  animator: {fileID: 647862381}
+  launchForce: {x: 0, y: 5, z: 12}
+  flickTriggerName: Flick
+  useAnimationEvent: 0
+  flickFrame: 9
+  animationFps: 60
+--- !u!54 &647862386
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 647862380}
+  serializedVersion: 4
+  m_Mass: 1
+  m_Drag: 0
+  m_AngularDrag: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &647936633
 GameObject:
   m_ObjectHideFlags: 0
@@ -210133,6 +210179,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b85c87e9d2e46bd43a91cf003f51140e, type: 3}
       insertIndex: -1
       addedObject: {fileID: 647862383}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b85c87e9d2e46bd43a91cf003f51140e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 647862386}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b85c87e9d2e46bd43a91cf003f51140e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 647862385}
   m_SourcePrefab: {fileID: 100100000, guid: b85c87e9d2e46bd43a91cf003f51140e, type: 3}
 --- !u!1 &1618118510
 GameObject:
