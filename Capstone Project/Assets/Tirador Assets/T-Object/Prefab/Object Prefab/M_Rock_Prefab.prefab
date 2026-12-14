@@ -98,7 +98,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1256011854675933744}
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 13400000, guid: 550d2f561f184af4d835ec5850fb8358, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -137,7 +137,7 @@ Rigidbody:
   m_UseGravity: 1
   m_IsKinematic: 0
   m_Interpolate: 0
-  m_Constraints: 0
+  m_Constraints: 10
   m_CollisionDetection: 3
 --- !u!114 &-6117457143509388463
 MonoBehaviour:
@@ -159,7 +159,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1256011854675933744}
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 13400000, guid: 550d2f561f184af4d835ec5850fb8358, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -185,7 +185,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f10584b400cae848974385c00a657c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  weightKg: 1.8
+  weightKg: 0.05
   rockIcon2D: {fileID: 21300000, guid: 03d1313b848c57d4c9445df26da1403e, type: 3}
   weightPanel: {fileID: 3141576259225122864}
   weightText: {fileID: 8980681070108001150}
