@@ -86,10 +86,11 @@ public class TPPCamera : MonoBehaviour
         shakeT = 0f;
     }
 
-    /// <summary>A short kick + wobble. HitConfirmFeedback calls this when a target is counted.</summary>
+    /// <summary>A short kick + wobble. HitConfirmFeedback calls this when a target is counted.
+    /// The finisher (winning hit) passes more than 1 for a bigger kick; capped at 2.</summary>
     public void HitPunch(float strength = 1f)
     {
-        float s = Mathf.Clamp01(strength);
+        float s = Mathf.Clamp(strength, 0f, 2f);
         if (s > kickT) kickT = s;
         if (s > shakeT) shakeT = s;
     }

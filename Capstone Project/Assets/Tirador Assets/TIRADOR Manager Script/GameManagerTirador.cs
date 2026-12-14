@@ -1,6 +1,9 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using System.Collections;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 public enum RangeFailMode
 {
@@ -163,6 +166,44 @@ public class GameManagerTirador : MonoBehaviour
     /// <summary>Points earned this level (separate from currentScore, which stays the pure target count).</summary>
     public int CurrentPoints => currentPoints;
 
+    [Header("Finisher Slow-Mo (the winning hit)")]
+    [Tooltip("Time scale while the last target hangs in the air (1 = slow-mo off, 0.25 = quarter speed).")]
+    [SerializeField] private float finisherTimeScale = 0.25f;
+    [Tooltip("Seconds of real time the slow motion lasts before the win screen appears (0 = slow-mo off).")]
+    [SerializeField] private float finisherDuration = 0.7f;
+    private float finisherTimeLeft;   // counts down with unscaled time; 0 = not running
+
+    [Header("Combo / Points HUD (built at runtime - tune it here)")]
+    [Tooltip("Where the points/combo group sits, in pixels from the CENTER of the screen (x = right, y = up).")]
+    [SerializeField] private Vector2 comboHudPosition = new Vector2(0f, -150f);
+    [Tooltip("Overall size of the group box.")]
+    [SerializeField] private Vector2 comboHudSize = new Vector2(700f, 130f);
+    [SerializeField] private float comboHudPointsFontSize = 34f;
+    [SerializeField] private Vector2 comboHudPointsOffset = new Vector2(0f, 22f);
+    [SerializeField] private Color comboHudPointsColor = new Color(1f, 0.85f, 0.25f, 1f);
+    [SerializeField] private float comboHudComboFontSize = 46f;
+    [SerializeField] private Vector2 comboHudComboOffset = new Vector2(0f, -34f);
+    [SerializeField] private Color comboHudComboColor = new Color(1f, 0.55f, 0.15f, 1f);
+    [Tooltip("Seconds after the last hit before the text fades away. 0 = never fade.")]
+    [SerializeField] private float comboHudHideAfterSeconds = 3f;
+    [Tooltip("How long the fade-out itself takes, in seconds. 0 = vanish instantly.")]
+    [SerializeField] private float comboHudFadeSeconds = 0.4f;
+
+    [Header("Best Records (saved per level)")]
+    [Tooltip("ON: winning a level saves the best time, best accuracy and high score for that level (PlayerPrefs). Only better results overwrite an old record.")]
+    [SerializeField] private bool saveBestRecords = true;
+
+    /// <summary>Seconds spent on the current level so far (runs for timed AND untimed levels).</summary>
+    private float levelElapsedSeconds;
+    /// <summary>Which records the last win set - Step 6 shows 'New best!' from these.</summary>
+    private bool lastWinNewTime, lastWinNewAccuracy, lastWinNewScore;
+
+    /// <summary>Time of the last win in seconds (read-only; for the win report / records display).</summary>
+    public float LevelElapsedSeconds => levelElapsedSeconds;
+    public bool LastWinNewTime => lastWinNewTime;
+    public bool LastWinNewAccuracy => lastWinNewAccuracy;
+    public bool LastWinNewScore => lastWinNewScore;
+
     [Header("Prefabs")]
     public GameObject targetPrefab;
     public GameObject[] ammoPrefabs;
@@ -246,6 +287,7 @@ public class GameManagerTirador : MonoBehaviour
     private void Update()
     {
         CheckAmmoRestock();
+        PushComboHudSettings();   // Inspector tweaks apply live, even while the HUD is on screen
 
         // 1. Pause Menu Input Handling
         if (UIManagerTirador.Instance != null && !UIManagerTirador.Instance.IsLevelSelectActive())
@@ -281,6 +323,29 @@ public class GameManagerTirador : MonoBehaviour
                     UIManagerTirador.Instance.UpdateTimerDisplay(0f, true);
 
                 LevelFailed();
+            }
+        }
+
+        // 2b. Best-record clock: seconds spent on the level (timed AND untimed levels).
+        //     Stops while paused (timeScale 0) and once the finisher starts (the win is already earned).
+        if (levelInPlay && finisherTimeLeft <= 0f && Time.timeScale > 0f)
+        {
+            levelElapsedSeconds += Time.deltaTime;
+        }
+
+        // 3. Finisher slow-motion: the winning target hangs in the air, then the win screen appears.
+        //    Counts real (unscaled) time and waits while the game is paused (timeScale 0).
+        if (finisherTimeLeft > 0f && Time.timeScale > 0f)
+        {
+            finisherTimeLeft -= Time.unscaledDeltaTime;
+            if (finisherTimeLeft <= 0f)
+            {
+                finisherTimeLeft = 0f;
+                if (levelInPlay)   // not lost (or sent to a menu) while the slow motion was running
+                {
+                    Time.timeScale = 1f;
+                    LevelComplete();
+                }
             }
         }
     }
@@ -378,6 +443,9 @@ public class GameManagerTirador : MonoBehaviour
         combo = 0;
         currentPoints = 0;
         hitSinceLastShot = false;
+        finisherTimeLeft = 0f;
+        levelElapsedSeconds = 0f;
+        lastWinNewTime = lastWinNewAccuracy = lastWinNewScore = false;
         ComboHUD.ResetAll();
         UpdateMissionTracker();
         SetupRangeMission(currentLvl);
@@ -660,7 +728,7 @@ public class GameManagerTirador : MonoBehaviour
                 return;
             }
 
-            LevelComplete();
+            StartFinisherSlowMo();   // the finisher plays first, the win screen follows
         }
         else
         {
@@ -675,7 +743,7 @@ public class GameManagerTirador : MonoBehaviour
     /// </summary>
     public void TriggerTutorialWin()
     {
-        LevelComplete();
+        StartFinisherSlowMo();   // same finisher moment as every other win
     }
 
     /// <summary>Called by PlayerShoot every time a rock is fired. A shot that does not break a target ends the combo.</summary>
@@ -819,9 +887,59 @@ public class GameManagerTirador : MonoBehaviour
     // WIN & LOSE SEQUENCES
     // ==========================================
 
+    /// <summary>Hands the Inspector values to the runtime-built ComboHUD (cheap: only writes when a value changed).</summary>
+    private void PushComboHudSettings()
+    {
+        ComboHUD.Configure(
+            comboHudPosition, comboHudSize,
+            comboHudPointsFontSize, comboHudPointsOffset, comboHudPointsColor,
+            comboHudComboFontSize, comboHudComboOffset, comboHudComboColor,
+            comboHudHideAfterSeconds, comboHudFadeSeconds);
+    }
+
+    /// <summary>Stores this win's time / accuracy / score as the level's bests (only better results
+    /// overwrite). The newRecord flags stay available for the win report ("New best!", Step 6).</summary>
+    private void SaveBestRecords()
+    {
+        lastWinNewTime = lastWinNewAccuracy = lastWinNewScore = false;
+        if (!saveBestRecords) return;
+
+        // Accuracy from the lesson counters (0 shots = nothing to compare, not recorded)
+        float accuracy01 = 0f;
+        if (LessonUI.Instance != null && LessonUI.Instance.ShotsFiredInLevel > 0)
+            accuracy01 = Mathf.Min(LessonUI.Instance.HitsInLevel, LessonUI.Instance.ShotsFiredInLevel)
+                         / (float)LessonUI.Instance.ShotsFiredInLevel;
+
+        TiradorRecords.Submit(currentLevelIndex, levelElapsedSeconds, accuracy01, currentPoints,
+            out lastWinNewTime, out lastWinNewAccuracy, out lastWinNewScore);
+    }
+
+    /// <summary>
+    /// The winning hit hangs in the air: slow motion + a bigger camera kick + the finisher whoosh,
+    /// then the win screen appears (LevelComplete is called when the slow motion ends).
+    /// </summary>
+    private void StartFinisherSlowMo()
+    {
+        // Slow-mo disabled, or the game is paused/frozen already: keep the old instant behaviour
+        if (finisherDuration <= 0f || Time.timeScale <= 0f)
+        {
+            LevelComplete();
+            return;
+        }
+
+        isTimerRunning = false;   // the level is already won; the clock must not fail it mid-slow-mo
+        finisherTimeLeft = finisherDuration;
+        Time.timeScale = Mathf.Clamp(finisherTimeScale, 0.02f, 1f);
+
+        TPPCamera cam = FindObjectOfType<TPPCamera>();
+        if (cam != null) cam.HitPunch(1.8f);   // bigger than the normal hit kick
+        TiradorSfx.PlayFinisher();
+    }
+
     private void LevelComplete()
     {
         levelInPlay = false;
+        finisherTimeLeft = 0f;   // never run the win twice
         ComboHUD.ResetAll();   // the win panel must not be covered by the points/combo overlay
         ResetPlayerAmmo();
 
@@ -843,6 +961,8 @@ public class GameManagerTirador : MonoBehaviour
             PlayerPrefs.Save();
         }
 
+        SaveBestRecords();   // best time / accuracy / score for THIS level (only better results overwrite)
+
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
@@ -861,6 +981,7 @@ public class GameManagerTirador : MonoBehaviour
     public void LevelFailed()
     {
         levelInPlay = false;
+        finisherTimeLeft = 0f;   // no win screen can come out of a failed level
         ComboHUD.ResetAll();   // the fail panel must not be covered by the points/combo overlay
         if (LessonUI.Instance != null) LessonUI.Instance.HideAll();
         ResetPlayerAmmo();
@@ -1393,5 +1514,84 @@ public class GameManagerTirador : MonoBehaviour
             Gizmos.color = Color.green;
             Gizmos.DrawWireSphere(levels[currentLevelIndex].ammoSpawnAreaCenter.position, levels[currentLevelIndex].ammoSpawnRadius);
         }
+
+#if UNITY_EDITOR
+        DrawComboHudPreview();
+#endif
     }
+
+#if UNITY_EDITOR
+    // =====================================================================
+    // Layout preview for the runtime-built combo/points panel (edit mode).
+    // Select this GameManager in the Hierarchy: a magenta outline + three
+    // green drag dots appear in the Scene view, drawn as if the screen were
+    // the 1920x1080 canvas. Dragging writes the SAME Inspector fields the
+    // panel uses, so the layout is saved with the scene - no Play needed.
+    // During Play the real panel shows its own gizmo (ComboHUD/Group).
+    // =====================================================================
+
+    /// <summary>How far in front of the camera the preview is drawn (world units).</summary>
+    private const float ComboHudPreviewDepth = 10f;
+
+    private void DrawComboHudPreview()
+    {
+        Camera cam = Camera.current != null ? Camera.current : Camera.main;
+        if (cam == null) return;
+
+        const float refW = 1920f;   // matches the CanvasScaler reference resolution
+        const float refH = 1080f;
+
+        // Screen pixels (center-origin) -> world point in front of the camera
+        Vector3 ToWorld(Vector2 px)
+        {
+            return cam.ViewportToWorldPoint(new Vector3(0.5f + px.x / refW, 0.5f + px.y / refH, ComboHudPreviewDepth));
+        }
+
+        // World point -> screen pixels (center-origin)
+        Vector2 ToPixels(Vector3 world)
+        {
+            Vector3 v = cam.WorldToViewportPoint(world);
+            return new Vector2((v.x - 0.5f) * refW, (v.y - 0.5f) * refH);
+        }
+
+        // --- panel outline (magenta) ---
+        Vector2 half = comboHudSize * 0.5f;
+        Vector3 tl = ToWorld(comboHudPosition + new Vector2(-half.x, half.y));
+        Vector3 tr = ToWorld(comboHudPosition + new Vector2(half.x, half.y));
+        Vector3 br = ToWorld(comboHudPosition + new Vector2(half.x, -half.y));
+        Vector3 bl = ToWorld(comboHudPosition + new Vector2(-half.x, -half.y));
+
+        Gizmos.color = new Color(1f, 0.45f, 0.95f, 0.9f);
+        Gizmos.DrawLine(tl, tr);
+        Gizmos.DrawLine(tr, br);
+        Gizmos.DrawLine(br, bl);
+        Gizmos.DrawLine(bl, tl);
+
+        // --- sample text, so you can see what sits where ---
+        Handles.Label(ToWorld(comboHudPosition + comboHudPointsOffset), "POINTS  0");
+        Handles.Label(ToWorld(comboHudPosition + comboHudComboOffset), "COMBO  x2");
+
+        // --- drag dots ---
+        Handles.color = new Color(0.35f, 1f, 0.6f, 1f);
+
+        void HandleDot(string label, Vector2 px, System.Action<Vector2> apply)
+        {
+            Vector3 world = ToWorld(px);
+            float h = HandleUtility.GetHandleSize(world) * 0.13f;
+
+            EditorGUI.BeginChangeCheck();
+            Vector3 moved = Handles.FreeMoveHandle(world, h, Vector3.zero, Handles.DotHandleCap);
+            Handles.Label(world + Vector3.up * h * 2f, label);
+            if (!EditorGUI.EndChangeCheck()) return;
+
+            Undo.RecordObject(this, "Move Combo HUD");
+            apply(ToPixels(moved));
+            EditorUtility.SetDirty(this);
+        }
+
+        HandleDot("panel", comboHudPosition, v => comboHudPosition = v);
+        HandleDot("points", comboHudPosition + comboHudPointsOffset, v => comboHudPointsOffset = v - comboHudPosition);
+        HandleDot("combo", comboHudPosition + comboHudComboOffset, v => comboHudComboOffset = v - comboHudPosition);
+    }
+#endif
 }

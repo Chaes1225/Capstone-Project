@@ -128,6 +128,11 @@ public class LessonUI : MonoBehaviour
     private ZoneSetup station;                 // the station being played
     private readonly List<Shot> stationShots = new List<Shot>();
     private int shotsFiredInLevel, hitsInLevel;
+
+    /// <summary>Shots fired this level (TiradorRecords uses it for the accuracy best).</summary>
+    public int ShotsFiredInLevel => shotsFiredInLevel;
+    /// <summary>Counted hits this level (TiradorRecords uses it for the accuracy best).</summary>
+    public int HitsInLevel => hitsInLevel;
     private int stationHits;                   // targets broken at the current station
     private readonly List<TextMeshProUGUI> closeHints = new List<TextMeshProUGUI>();
     private string teaser = "";

@@ -86,6 +86,9 @@ public class TiradorSfx : MonoBehaviour
     [Tooltip("Played with the hit marker when a target is counted. Empty uses the default tick-ding.")]
     [SerializeField] private AudioClip hitConfirmSound;
     [Range(0f, 1f)][SerializeField] private float hitConfirmVolume = 0.5f;
+    [Tooltip("Played when the winning target breaks and the game goes into slow motion. Empty uses the default low whoosh.")]
+    [SerializeField] private AudioClip finisherSound;
+    [Range(0f, 1f)][SerializeField] private float finisherVolume = 0.85f;
 
     [Header("Round")]
     [Tooltip("Played when a level is cleared. Empty uses the default win phrase.")]
@@ -111,6 +114,7 @@ public class TiradorSfx : MonoBehaviour
     AudioClip clangClip;
     AudioClip penaltyClip;
     AudioClip hitConfirmClip;
+    AudioClip finisherClip;
     AudioClip winClip;
     AudioClip failClip;
     AudioClip cancelClip;
@@ -179,6 +183,7 @@ public class TiradorSfx : MonoBehaviour
         clangClip = MakeClang();
         penaltyClip = MakePenalty();
         hitConfirmClip = MakeHitConfirm();
+        finisherClip = MakeFinisher();
         winClip = MakeWin();
         failClip = MakeFail();
     }
@@ -212,6 +217,8 @@ public class TiradorSfx : MonoBehaviour
         penaltyVolume = other.penaltyVolume;
         hitConfirmSound = other.hitConfirmSound;
         hitConfirmVolume = other.hitConfirmVolume;
+        finisherSound = other.finisherSound;
+        finisherVolume = other.finisherVolume;
         winSound = other.winSound;
         winVolume = other.winVolume;
         failSound = other.failSound;
@@ -367,6 +374,14 @@ public class TiradorSfx : MonoBehaviour
         TiradorSfx sfx = Ensure();
         if (!sfx.Gate(13, 0.04f)) return;
         sfx.Play2D(sfx.Choose(sfx.hitConfirmSound, sfx.hitConfirmClip), sfx.hitConfirmVolume, sfx.Pitch(sfx.hitConfirmSound, pitch));
+    }
+
+    /// <summary>The low whoosh under the finisher slow-motion on the winning hit.</summary>
+    public static void PlayFinisher()
+    {
+        TiradorSfx sfx = Ensure();
+        if (!sfx.Gate(14, 0.2f)) return;
+        sfx.Play2D(sfx.Choose(sfx.finisherSound, sfx.finisherClip), sfx.finisherVolume, sfx.Pitch(sfx.finisherSound, 1f));
     }
 
     public static void PlayWin()
@@ -612,6 +627,23 @@ public class TiradorSfx : MonoBehaviour
         return MakeClip("Tirador Hit Tick", 0.14f, (time, duration) =>
         {
             return Note(time, 0f, 1180f, 30f) * 0.8f + Note(time, 0.035f, 1760f, 26f) * 0.5f;
+        });
+    }
+
+    // Finisher: a low descending whoosh (with a soft air tail) that hangs under the slow motion.
+    static AudioClip MakeFinisher()
+    {
+        uint noise = 0x5EEDu;
+        float low = 0f;
+        return MakeClip("Tirador Finisher", 0.7f, (time, duration) =>
+        {
+            noise = noise * 1664525u + 1013904223u;
+            float white = ((noise >> 8) & 0xFFFF) / 32768f - 1f;
+            low += (white - low) * 0.08f;   // heavily filtered = a soft rush of air
+
+            float sweep = Mathf.Lerp(400f, 70f, time / duration);
+            float body = Sine(sweep * time) * 0.8f + Sine(sweep * 0.5f * time) * 0.45f;
+            return body * Mathf.Exp(-time * 3f) + low * 0.35f * Mathf.Exp(-time * 2f);
         });
     }
 

@@ -32,9 +32,8 @@ public class AmmoHUDManager : MonoBehaviour
     [Tooltip("Rocks that are NOT selected are tinted with this color.")]
     [SerializeField] private Color unselectedTint = new Color(0.62f, 0.62f, 0.62f, 1f);
 
-    [Header("Weight Labels")]
-    [Tooltip("Show the weight of each rock on its icon, so the player can tell small, medium and big apart.")]
-    [SerializeField] private bool showWeightLabels = true;
+    [Header("Weight Labels (removed: the text was unreadable on the icon)")]
+    [Tooltip("Was: show the weight of each rock on its icon. The label creation was removed - see CreateWeightLabel, which is kept for reference.")]
     [SerializeField] private float weightFontSize = 18f;
     [Tooltip("Optional. Assign the same font your other HUD text uses.")]
     [SerializeField] private TMP_FontAsset weightFont;
@@ -632,11 +631,8 @@ public class AmmoHUDManager : MonoBehaviour
             outline.enabled = false;
         }
 
-        // 3. Weight label (e.g. "1.2 kg")
-        if (showWeightLabels && mass > 0f)
-        {
-            CreateWeightLabel(newIcon.transform, mass);
-        }
+        // 3. Weight label: REMOVED - the number was unreadable on the small icon.
+        //    CreateWeightLabel() is kept but no longer called, in case the label is ever wanted back.
 
         // 4. Add it to our list so we remember it is there
         spawnedIcons.Add(newIcon);
