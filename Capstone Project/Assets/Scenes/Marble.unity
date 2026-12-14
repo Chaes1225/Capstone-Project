@@ -46271,6 +46271,67 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 361078124}
   m_Mesh: {fileID: -6347684112932529714, guid: d23ae31da74505145b61b30b0e8a6d7f, type: 3}
+--- !u!1001 &361472197
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: ebdff14f83bcfb346b83ca400d32bfda, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ebdff14f83bcfb346b83ca400d32bfda, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ebdff14f83bcfb346b83ca400d32bfda, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ebdff14f83bcfb346b83ca400d32bfda, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ebdff14f83bcfb346b83ca400d32bfda, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ebdff14f83bcfb346b83ca400d32bfda, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ebdff14f83bcfb346b83ca400d32bfda, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ebdff14f83bcfb346b83ca400d32bfda, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ebdff14f83bcfb346b83ca400d32bfda, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ebdff14f83bcfb346b83ca400d32bfda, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ebdff14f83bcfb346b83ca400d32bfda, type: 3}
+      propertyPath: m_Name
+      value: Hand Rig - ThrowV2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: ebdff14f83bcfb346b83ca400d32bfda, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 373fb29db1cd1084a862a5b6f0248d82, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ebdff14f83bcfb346b83ca400d32bfda, type: 3}
 --- !u!1 &361988161
 GameObject:
   m_ObjectHideFlags: 0
@@ -86270,7 +86331,7 @@ MonoBehaviour:
   animator: {fileID: 647862381}
   flickTriggerName: Flick
   flickStateName: Armature|ArmatureAction
-  idleStateName: New State
+  idleStateName: Idle
   manualTargetMarble: {fileID: 0}
   stationarySpeedThreshold: 0.2
   launchSpeedThreshold: 0.45
@@ -90055,7 +90116,8 @@ MonoBehaviour:
   jolenPrefab: {fileID: 5350966920501171410}
   mainCamera: {fileID: 1214141382}
   tutorialSystem: {fileID: 0}
-  handAnimator: {fileID: 0}
+  flickHandAnimator: {fileID: 0}
+  throwHandAnimator: {fileID: 0}
   releaseTriggerName: Release
   show3DShooterIndicator: 1
   showHudShooterBadge: 1
@@ -277385,3 +277447,4 @@ SceneRoots:
   - {fileID: 161354293}
   - {fileID: 675874706}
   - {fileID: 1617580810}
+  - {fileID: 361472197}
