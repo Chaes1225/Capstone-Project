@@ -157693,6 +157693,75 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.009799501
   m_Center: {x: -0.0000000041909516, y: 0.0000000037252903, z: -4.656613e-10}
+--- !u!1 &1030075360
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1030075362}
+  - component: {fileID: 1030075361}
+  m_Layer: 0
+  m_Name: GameAudioManager for panels
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1030075361
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1030075360}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aec7a30dcc0316646ac89bc539332d55, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  panelSounds:
+  - panel: {fileID: 1110855426}
+    sfx: {fileID: 8300000, guid: dda05c962c0170245bcae88c45cc9f59, type: 3}
+    wasActive: 0
+  - panel: {fileID: 840022711}
+    sfx: {fileID: 8300000, guid: e24e2600974618348ae03ee59b51b8f3, type: 3}
+    wasActive: 0
+  - panel: {fileID: 572428857}
+    sfx: {fileID: 8300000, guid: c1cbca5de98b9b54889e65d1d6d9c5e1, type: 3}
+    wasActive: 0
+  - panel: {fileID: 1740543528}
+    sfx: {fileID: 8300000, guid: dda05c962c0170245bcae88c45cc9f59, type: 3}
+    wasActive: 0
+  - panel: {fileID: 427550799}
+    sfx: {fileID: 8300000, guid: dda05c962c0170245bcae88c45cc9f59, type: 3}
+    wasActive: 0
+  - panel: {fileID: 621981391}
+    sfx: {fileID: 8300000, guid: c1cbca5de98b9b54889e65d1d6d9c5e1, type: 3}
+    wasActive: 0
+  - panel: {fileID: 62862444}
+    sfx: {fileID: 8300000, guid: c1cbca5de98b9b54889e65d1d6d9c5e1, type: 3}
+    wasActive: 0
+  volume: 1
+  ignoreListenerPause: 1
+  audioSource: {fileID: 0}
+--- !u!4 &1030075362
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1030075360}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 3.1235766, y: -9.179937, z: 36.587704}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1030178278
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -227153,8 +227222,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -594.9, y: -377}
-  m_SizeDelta: {x: 743.8387, y: 325.6873}
+  m_AnchoredPosition: {x: -584, y: -324.04}
+  m_SizeDelta: {x: 995.5388, y: 325.6873}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1463668724
 MonoBehaviour:
@@ -227185,8 +227254,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4278242303
+  m_fontColor: {r: 1, g: 0.7971634, b: 0, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -326612,6 +326681,7 @@ SceneRoots:
   - {fileID: 469119365}
   - {fileID: 824573220}
   - {fileID: 1128127352}
+  - {fileID: 1030075362}
   - {fileID: 695212904}
   - {fileID: 1604672751}
   - {fileID: 1192413072}
